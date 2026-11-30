@@ -5,3 +5,4 @@ __pycache__/
 .tmp/
 .tmpfb/
 *.tmp
+.claude/settings.local.json

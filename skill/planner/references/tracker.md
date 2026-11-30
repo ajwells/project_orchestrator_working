@@ -19,7 +19,7 @@ Contents
   decisions/        D-007.md  (T4)
   chat/             BUG-001.md: a conversation about an item ("## you · time" / "## Claude · time" sections)
   explain/          TASK-011.md: Claude's saved explanations of an item, one section per "Explain more"
-  queue/            requests made while Claude wasn't running (T2)
+  queue/            requests made while no Claude session was listening; the next `wait` runs them first
   status/           claude.json: Claude's heartbeat and current step   (git-ignored)
   events/           requests from a folder-mode page                    (git-ignored)
 ```
@@ -66,10 +66,17 @@ Always append to `## History` when you change an item: `- YYYY-MM-DD HH:MM <who>
 ```
 py <skill>/scripts/planner.py init --repo . --name "Project" [--milestones ms.json]
 py <skill>/scripts/planner.py seed --repo .      # milestones' builds -> planned, TODO/FIXME -> inbox
+py <skill>/scripts/planner.py hook --repo .      # session-start hook (in .claude/settings.local.json)
 ```
 
 `ms.json` is `[{"id": "M1", "name": "…", "done": ["…"], "builds": ["…"]}]`, usually taken
-from the approved plan page's milestones. Add `plan: /<plan page>.html` to `project.md`.
+from the approved plan page's milestones. Add `plan: /<plan page>.html` to `project.md`
+(and `pages:` / `feedback:` if the round pages don't live in `.planner/rounds` and `.planner/feedback`).
+
+The hook runs `planner.py session-start` when a Claude session starts in the repo. It tells the
+session the commands to start the server and waiter, what's queued, what's in progress (with
+its progress note) and what waits on the user. When it shows queued requests, start the
+waiter right away: it hands them over first, oldest first.
 Seeding is safe to rerun. After seeding, triage the inbox items (section 5).
 
 ## 4. Running it
@@ -102,7 +109,7 @@ after handling every event**, or the page shows Claude as not connected.
 
 ### Starting an item (`planner-start-<ID>`)
 
-1. If `note` says `queue after X`, Claude is still busy with X. Leave the item planned, add `- <time> Claude queued it after X` to its history, and start it when X is done.
+1. If `note` says `queue after X` (the page has set `queued: after X` on the item), Claude is still busy with X. Leave it planned, and start it once X is verified and merged, so it builds on X. When you start it, delete the `queued:` field.
 2. Run `git status`. With uncommitted changes, don't branch or stash: ask in the item's chat (`chat/<ID>.md`) what to do with them, and stop.
 3. `git switch -c item/<ID>-<short-slug>` from `main`. Set `status: doing` and `branch:` in the header, and add a history line.
 4. Keep a `## Progress` section on the item as you go: **Now**, **Next** and **Blocked on**, a line each. A new session reads it to pick up where you stopped.
