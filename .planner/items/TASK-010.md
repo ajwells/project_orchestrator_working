@@ -2,7 +2,7 @@
 id: TASK-010
 type: task
 title: Queue + session-start prompt when Claude isn't running
-status: done
+status: verified
 links: T2
 source: plan
 created: 2026-11-29
@@ -28,3 +28,4 @@ When no Claude session is running, the buttons you press are saved in `.planner/
 - 2026-11-30 08:44 Claude queued it after TASK-024: it starts once you verify TASK-024 (that merges its branch, so this builds on it)
 - 2026-11-30 09:02 Claude started it on branch item/TASK-010-queue (TASK-024 is merged)
 - 2026-11-30 09:20 Claude marked it done on branch item/TASK-010-queue; waiting for you to verify
+- 2026-11-30 17:43 you verified it
