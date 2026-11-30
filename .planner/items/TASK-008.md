@@ -1,0 +1,17 @@
+---
+id: TASK-008
+type: task
+title: Seeding from plan milestones and TODO / FIXME
+links: T1
+source: plan
+created: 2026-11-29
+seed: plan:T1:Seeding from plan milestones and TODO / FIXME
+status: done
+---
+
+## Evidence
+- `planner.py seed`: milestones' builds -> planned tasks, real TODO / FIXME comments -> inbox; safe to rerun (this repo: 23 planned, 0 TODOs)
+
+## History
+- 2026-11-29 21:30 created by seeding (plan)
+- 2026-11-29 21:32 Claude marked it done; waiting for you to verify

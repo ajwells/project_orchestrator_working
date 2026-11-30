@@ -20,6 +20,8 @@ Two commands, both run by Claude as background tasks:
            GET  /__fs/list?dir=items       -> {"files": [{name, mtime}]}  (.md / .json only)
            GET  /__fs/read?path=items/X.md -> {"ok": true, "text": "..."}
            POST /__fs/write {path, text}   -> writes inside .planner only
+           POST /__planner_event {event, item, note} -> an event that wakes Claude
+                (folder-mode pages write <planner>/events/*.json instead; wait --planner picks those up)
 
   wait   Blocks until new event files appear in <out>/events, moves them to
          <out>/events/handled/, prints their paths, and exits 0. Exiting is what
@@ -184,6 +186,13 @@ def serve(args):
                 os.makedirs(os.path.dirname(p), exist_ok=True)
                 write_atomic(p, data["text"])
                 return self._json(200, {"ok": True})
+            if self.path == "/__planner_event":
+                # the Tracker asks Claude for something (triage a new item, …); wakes the waiter
+                kind = SAFE.sub("_", str(data.get("event", "event")))[:40]
+                item = SAFE.sub("_", str(data.get("item", "")))[:40]
+                event("planner", f"{kind}-{item}", {"kind": "planner", "event": kind, "item": item,
+                                                    "planner": planner, "note": str(data.get("note", ""))[:2000]})
+                return self._json(200, {"ok": True})
             board = SAFE.sub("_", str(data.get("board", "board")))
             if self.path == "/__feedback":
                 base = os.path.join(out, f"{board}-{datetime.now().strftime('%Y%m%d-%H%M%S')}")
@@ -252,6 +261,11 @@ def wait(args):
         if planner and time.time() - beat > 5:  # heartbeat: Claude is listening for buttons
             claude_status(planner, state="listening", step="")
             beat = time.time()
+        # folder-mode pages (no server) drop their events into <planner>/events
+        if planner and os.path.isdir(os.path.join(planner, "events")):
+            for f in os.listdir(os.path.join(planner, "events")):
+                if f.endswith(".json"):
+                    os.replace(os.path.join(planner, "events", f), os.path.join(events, f))
         files = sorted(f for f in os.listdir(events) if f.endswith(".json"))
         if files:
             claude_status(planner, state="working", step="reading your request")

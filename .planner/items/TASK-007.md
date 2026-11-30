@@ -1,0 +1,17 @@
+---
+id: TASK-007
+type: task
+title: Drag-and-drop planned column
+links: T1
+source: plan
+created: 2026-11-29
+seed: plan:T1:Drag-and-drop planned column
+status: done
+---
+
+## Evidence
+- Board: drag between columns changes status; in planned, drag sets the order (ranks 1..n rewritten; tested)
+
+## History
+- 2026-11-29 21:30 created by seeding (plan)
+- 2026-11-29 21:32 Claude marked it done; waiting for you to verify
