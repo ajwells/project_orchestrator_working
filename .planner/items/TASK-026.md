@@ -2,7 +2,7 @@
 id: TASK-026
 type: task
 title: Package the planner as a Claude Code skill
-status: doing
+status: done
 source: you (chat)
 created: 2026-11-29
 ---
@@ -10,5 +10,9 @@ created: 2026-11-29
 ## Details
 - SKILL.md, round page template, server, Tracker and scripts in one installable folder.
 
+## Evidence
+- skill/planner/ with SKILL.md, references, assets, scripts; end-to-end run in a fresh repo: init, build a round, serve, Send, wait picks it up, status, seed
+
 ## History
 - 2026-11-29 21:31 created by you (chat)
+- 2026-11-29 21:35 Claude marked it done; waiting for you to verify
