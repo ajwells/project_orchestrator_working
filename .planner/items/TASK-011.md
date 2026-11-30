@@ -34,3 +34,4 @@ When Claude finishes an item, its page shows a short summary first (what changed
 - 2026-11-30 17:46 Claude started it on branch item/TASK-011-item-page (TASK-010 is merged)
 - 2026-11-30 17:46 Claude marked it done on branch item/TASK-011-item-page; waiting for you to review
 - 2026-11-30 17:46 you verified it
+- 2026-11-30 17:48 Claude merged item/TASK-011-item-page into main and deleted the branch (with two small fixes made after your verify: the summary now comes before the fields, and a false "diff cut short" note is gone)
