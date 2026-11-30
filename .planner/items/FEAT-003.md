@@ -2,12 +2,15 @@
 id: FEAT-003
 type: feature
 title: Need to be able to cancel a current task, dequeue a queued task, and re-order queued tasks
-status: inbox
+status: planned
 source: you
 created: 2026-11-30
 suggest_links: T2
 suggest_priority: high
 suggest_why: Right now a pressed Start can't be taken back, and the order is fixed by when you pressed it, so with five tasks queued this is the missing control. Three parts: Cancel on the item in doing (Claude stops, keeps the branch, moves it back to planned); Dequeue on a queued item (clears queued:, back to ▶ Start); and drag to reorder the queued ones (the order goes in the queued: chain). Same area as FEAT-002 (when the queue moves on), so the two fit in one pass.
+approved: Proposed fix · 2026-11-30 17:55
+queued: after FEAT-002
+rank: 27
 ---
 
 ## Proposed fix · 2026-11-30 17:55
@@ -28,3 +31,5 @@ suggest_why: Right now a pressed Start can't be taken back, and the order is fix
 - 2026-11-30 17:54 created by you (quick-add)
 - 2026-11-30 17:57 Claude suggested triage: links T2, priority high (pairs with FEAT-002)
 - 2026-11-30 17:55 Claude proposed a fix (Stop, dequeue, Up next with drag to reorder); waiting for your approval
+- 2026-11-30 17:57 you approved Claude's fix (Proposed fix · 2026-11-30 17:55) and it's queued after TASK-014
+- 2026-11-30 17:58 Claude queued it after FEAT-002, which it pairs with (one task at a time, in the order you pressed Start)
