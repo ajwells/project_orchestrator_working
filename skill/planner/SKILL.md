@@ -112,6 +112,7 @@ The page's buttons arrive as `planner-<event>-<ID>` events (details in the refer
 - `explain`: append a saved section to `explain/<ID>.md`, going deeper each time.
 - `chat`: a message on an item. Append your reply to `chat/<ID>.md`.
 - `start`: ▶ Start on a planned item. Make a branch, move it to doing, keep a progress note, then mark it done with a summary and evidence, and save its diff (`planner.py review`).
+- `investigate`, `propose`, `evidence`: look into an item without changing code. Add a `## Findings`, `## Proposed fix` or `## Evidence gathered` section; an approved proposal arrives as `start`.
 - `reopen`: a done item came back with a note. Fix it on the same branch and mark it done again.
 - `merge`: the user verified an item that has a branch. Merge it into `main`.
 
