@@ -34,6 +34,8 @@
   .tab.on { background: var(--accent-soft); color: var(--accent); }
   .tab:disabled { cursor: default; opacity: .55; }
   .sp { flex: 1; }
+  .pbtn { cursor: pointer; background: none; font-family: var(--ui); } .pbtn:hover { color: var(--accent); border-color: var(--accent); }
+  .pch { opacity: .7; margin-left: 2px; } .pch::before { content: "· "; }
   .pill { font-size: 12px; color: var(--muted); border: 1px solid var(--line); border-radius: 999px; padding: 2px 9px; white-space: nowrap; }
   .pill.off { color: var(--bad); border-color: var(--bad); background: var(--bad-soft); }
   .badge { background: var(--accent); color: #fff; border-radius: 999px; padding: 1px 8px; font-size: 12px; font-weight: 650; }
@@ -254,11 +256,11 @@
       if (!r.ok) throw new Error("the server refused to write " + p);
     }
   };
-  function DirFS(root) {
+  function DirFS(root, label) {
     async function dir(path, create) { let d = root; for (const part of path.split("/").filter(Boolean)) d = await d.getDirectoryHandle(part, { create }); return d; }
     const split = p => { const a = p.split("/"); const name = a.pop(); return [a.join("/"), name]; };
     return {
-      kind: "folder", name: root.name,
+      kind: "folder", name: label || root.name,
       async list(path) {
         try {
           const d = await dir(path, false), out = [];
@@ -660,7 +662,7 @@
           <div class="tabs">${[["plan", "Plan"], ["tracker", "Tracker"], ["decisions", "Decisions"]].map(([k, t]) => `<button class="tab ${UI.tab === k ? "on" : ""}" data-tab="${k}">${t}</button>`).join("")}</div>
           <span class="sp"></span>${inbox + review ? `<button class="badge" data-view="needs" title="Waiting on you">needs you ${inbox + review}</button>` : ""}
           ${offline ? `<span class="pill off" title="Retrying every 2 seconds">${FS.kind === "server" ? "server offline · retrying" : "folder unavailable · retrying"}</span>`
-            : `<span class="pill" title="${FS.kind === "server" ? "Files go through the local server" : "Files are read directly from the folder you picked"}">${FS.kind === "server" ? "files: server" : "files: " + esc(FS.name)}</span>`}</div>
+            : `<button class="pill pbtn" data-changefolder title="${FS.kind === "server" ? "Files go through the local server. Click to open a project folder instead" : "Files are read straight from the folder you picked. Click to open another project's folder"}">${FS.kind === "server" ? "files: server" : "📁 " + esc(FS.name)} <span class="pch">change</span></button>`}</div>
         ${strip()}
         ${tr ? `<div class="views">${VIEWS.map(([k, t]) => `<button class="vt ${UI.view === k && !UI.item ? "on" : ""}" data-view="${k}">${t}${k === "needs" && inbox + review ? `<small>${inbox + review}</small>` : ""}</button>`).join("")}</div>` : `<div style="height:12px"></div>`}
       </div></div>
@@ -720,6 +722,10 @@
       const i = I.find(x => x.h.id === id);
       run(async () => { await saveItem(i, {}, `you pressed Start${busy.length ? " (queued after " + busy.map(x => x.h.id).join(", ") + ")" : ""}`); await askClaude("start", id, note); },
           claudeOn() ? `Asked Claude to start ${id}` : `${id} queued: Claude starts it when a session connects`);
+    }
+    else if ("changefolder" in d) {
+      if (!("showDirectoryPicker" in window)) { flashMsg = "This browser can't open folders: use Chrome or Edge"; flashErr = true; render(); return; }
+      clearInterval(timer); const back = FS; FS = null; showConnect("pick", null, back);
     }
     else if (d.more) { UI.more[d.more] = !UI.more[d.more]; saveUI(); render(); }
     else if (d.explain) {
@@ -848,31 +854,35 @@
   });
 
   /* ---------- connecting ---------- */
-  function showConnect(mode, handle) {
+  function showConnect(mode, handle, back) {
     const text = {
       pick: `<p>Pick your repo's <code>.planner</code> folder (or the repo itself). The page reads and writes the files there directly, with no server. Your browser will ask for permission once.</p>
-             <button class="btn primary" id="pick">Choose folder…</button>`,
+             <button class="btn primary" id="pick">Choose folder…</button>${back ? ` <button class="btn" id="cback">Cancel, stay on ${esc(back.name === "server" || back.kind === "server" ? "the server" : back.name)}</button>` : ""}`,
       reconnect: `<p>The browser needs your OK again to open <code>${esc(handle && handle.name)}</code>.</p>
              <button class="btn primary" id="again">Open ${esc(handle && handle.name)}</button> <button class="btn" id="pick">Choose another folder…</button>`,
       unsupported: `<p>This browser can't open folders from a web page. Open this page in Chrome or Edge, or start the local server:<br><code>py serve_board.py serve … --planner &lt;repo&gt;/.planner</code> and go to <code>/planner</code>.</p>`
     }[mode];
     app.innerHTML = `<div class="connect"><h1>Open a project</h1>${text}<div class="flash err" id="cerr"></div></div>`;
     const err = m => { document.getElementById("cerr").textContent = m; };
+    const cback = document.getElementById("cback");
+    if (cback) cback.onclick = () => { FS = back; start(); };
     const pick = document.getElementById("pick");
     if (pick) pick.onclick = async () => {
       try {
         let d = await window.showDirectoryPicker({ mode: "readwrite", id: "planner" });
+        const label = d.name;
         if (d.name !== ".planner") {
           try { d = await d.getDirectoryHandle(".planner"); }
           catch { if (!confirm(`There's no .planner folder in “${d.name}”. Create one?`)) return; d = await d.getDirectoryHandle(".planner", { create: true }); }
         }
         idbSet("root", d).catch(() => {}); /* remembering is a bonus: never wait on it */
-        FS = DirFS(d); start();
+        try { localStorage.setItem("planner-folder", label); } catch {}
+        openProject(DirFS(d, label));
       } catch (e) { if (e.name !== "AbortError") err(e.message); }
     };
     const again = document.getElementById("again");
     if (again) again.onclick = async () => {
-      try { if ((await handle.requestPermission({ mode: "readwrite" })) === "granted") { FS = DirFS(handle); start(); } else err("Permission was not given."); }
+      try { if ((await handle.requestPermission({ mode: "readwrite" })) === "granted") { openProject(DirFS(handle, localStorage.getItem("planner-folder"))); } else err("Permission was not given."); }
       catch (e) { err(e.message); }
     };
   }
@@ -895,12 +905,18 @@
     /* never let the browser store hang the page: give up after 1.5 s and ask for the folder */
     const h = await Promise.race([idbGet("root").catch(() => null), new Promise(r => setTimeout(() => r(null), 1500))]);
     if (h) {
-      try { if ((await h.queryPermission({ mode: "readwrite" })) === "granted") { FS = DirFS(h); return start(); } } catch {}
+      try { if ((await h.queryPermission({ mode: "readwrite" })) === "granted") { FS = DirFS(h, localStorage.getItem("planner-folder")); return start(); } } catch {}
       return showConnect("reconnect", h);
     }
     showConnect("pick");
   }
   let timer = null;
+  /* switch to another project: forget what was shown, then load the new folder */
+  function openProject(fs) {
+    FS = fs; M = []; I = []; D = []; X = {}; C = {}; P = null; claude = null;
+    UI.item = null; UI.editing = null; UI.reopening = null; UI.starting = {}; UI.pending = {}; saveUI();
+    start();
+  }
   async function start() {
     sig = ""; await refresh(true);
     clearInterval(timer); timer = setInterval(() => refresh(false), 2000);
