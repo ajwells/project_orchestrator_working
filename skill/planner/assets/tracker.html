@@ -157,6 +157,23 @@
   .rhead { display: flex; align-items: center; gap: 8px; } .rhead .sub { flex: 1; }
   .ract { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; background: var(--soft); border-radius: 10px; padding: 10px 12px; margin: 12px 0; font-size: 13.5px; }
   .ract .sp { flex: 1; }
+  .rvcard { border: 1px solid var(--good); background: var(--good-soft); border-radius: 12px; padding: 12px 14px 4px; margin: 12px 0; }
+  .rvcard .rvt { font: 700 12px var(--ui); text-transform: uppercase; letter-spacing: .05em; color: var(--good); }
+  .rvcard .ract { background: var(--card); }
+  .ch4 { margin: 18px 0 6px; font-size: 14px; }
+  .chg { border: 1px solid var(--line); border-radius: 10px; background: var(--card); overflow: hidden; }
+  .chgh { display: flex; gap: 8px; align-items: baseline; padding: 8px 12px; background: var(--soft); font-size: 13px; font-weight: 600; flex-wrap: wrap; }
+  .chgh small { font-weight: 400; color: var(--muted); } .chgh .sp, .dfile summary .sp { flex: 1; }
+  .dcommits { padding: 4px 12px; font-size: 13px; border-top: 1px solid var(--line); } .dcommits ul { margin: 4px 0; padding-left: 18px; }
+  .dcommits summary, .dhist summary { cursor: pointer; color: var(--muted); }
+  .dfile { border-top: 1px solid var(--line); }
+  .dfile summary { display: flex; gap: 8px; align-items: center; padding: 7px 12px; cursor: pointer; font-size: 13px; }
+  .dtag { font-size: 11px; color: var(--muted); border: 1px solid var(--line); border-radius: 6px; padding: 0 5px; }
+  .dad { color: var(--good); font: 600 12px var(--mono, monospace); } .ddl { color: var(--bad); font: 600 12px var(--mono, monospace); }
+  .dbody { overflow-x: auto; max-height: 520px; overflow-y: auto; border-top: 1px solid var(--line); font: 12px/1.45 ui-monospace, Consolas, monospace; }
+  .dln { white-space: pre; padding: 0 12px; min-width: max-content; }
+  .dln.ad { background: var(--good-soft); } .dln.dl { background: var(--bad-soft); } .dln.hk { color: var(--accent); background: var(--accent-soft); }
+  .dhist { margin: 14px 0 4px; font-size: 13px; }
   /* roadmap: more info + saved explanations */
   .rr { display: grid; gap: 0; }
   .rrr { display: flex; gap: 6px; align-items: center; } .rrr .it { flex: 1; min-width: 0; }
@@ -280,15 +297,15 @@
   const idbSet = async (k, v) => { const db = await idb(); return new Promise(res => { const t = db.transaction("h", "readwrite"); t.objectStore("h").put(v, k); t.oncomplete = res; t.onerror = res; }); };
 
   /* ---------- state ---------- */
-  let FS = null, M = [], I = [], D = [], X = {}, C = {}, Q = [], P = null, bad = [], claude = null, sig = "", busy = false, offline = false;
+  let FS = null, M = [], I = [], D = [], X = {}, C = {}, R = {}, Q = [], P = null, bad = [], claude = null, sig = "", busy = false, offline = false;
   const UI = JSON.parse(localStorage.getItem("planner-ui") || "{}");
   UI.view = UI.view || "roadmap"; UI.tab = UI.tab || "tracker"; UI.open = UI.open || {}; UI.more = UI.more || {}; UI.pending = UI.pending || {}; UI.starting = UI.starting || {};
   const saveUI = () => localStorage.setItem("planner-ui", JSON.stringify(UI));
   let flashMsg = "", flashErr = false;
 
   async function load(force) {
-    const [mf, itf, df, xf, cf] = await Promise.all([FS.list("milestones"), FS.list("items"), FS.list("decisions"), FS.list("explain").catch(() => []), FS.list("chat").catch(() => [])]);
-    const s = JSON.stringify([mf, itf, df, xf, cf].map(a => a.filter(f => f.name.endsWith(".md")).map(f => f.name + ":" + f.mtime).sort()));
+    const [mf, itf, df, xf, cf, rf] = await Promise.all([FS.list("milestones"), FS.list("items"), FS.list("decisions"), FS.list("explain").catch(() => []), FS.list("chat").catch(() => []), FS.list("review").catch(() => [])]);
+    const s = JSON.stringify([mf, itf, df, xf, cf, rf].map(a => a.filter(f => f.name.endsWith(".md")).map(f => f.name + ":" + f.mtime).sort()));
     const st = await FS.read("status/claude.json");
     let c = null; try { c = st ? JSON.parse(st) : null; } catch { c = null; }
     const qf = (await FS.list("queue").catch(() => [])).filter(f => f.name.endsWith(".json")).sort((a, b) => a.name.localeCompare(b.name));
@@ -310,7 +327,8 @@
     M = (await readAll("milestones", mf)).sort((a, b) => (+a.h.order || 0) - (+b.h.order || 0) || a.h.id.localeCompare(b.h.id));
     I = (await readAll("items", itf)).sort((a, b) => a.h.id.localeCompare(b.h.id, undefined, { numeric: true }));
     D = (await readAll("decisions", df)).sort((a, b) => a.h.id.localeCompare(b.h.id, undefined, { numeric: true }));
-    X = {}; C = {};
+    X = {}; C = {}; R = {};
+    for (const f of rf.filter(f => f.name.endsWith(".md"))) { const t = await FS.read("review/" + f.name), d = t != null && parseDoc(t); if (d && d.h.id) R[d.h.id] = d; }
     for (const f of cf.filter(f => f.name.endsWith(".md"))) { const t = await FS.read("chat/" + f.name), d = t != null && parseDoc(t); if (d && d.h.id) C[d.h.id] = d; }
     for (const f of xf.filter(f => f.name.endsWith(".md"))) { const t = await FS.read("explain/" + f.name), d = t != null && parseDoc(t); if (d && d.h.id) X[d.h.id] = d; }
     const pj = await FS.read("project.md"); P = pj && parseDoc(pj);
@@ -408,8 +426,10 @@
     return `<form class="rnote" data-reopen="${esc(i.h.id)}"><input data-rnote placeholder="What isn't right? Claude gets this note (optional)" maxlength="500" autofocus>
       <button class="rbtn">Reopen</button><button type="button" class="rbtn" data-cancel>Cancel</button></form>`;
   }
+  const verifyLabel = i => i.h.branch && !/merged/.test(i.h.branch) ? "✓ Merge & done" : "✓ Verify";
+  const verifyBtn = i => `<button class="rbtn ok" data-verify="${esc(i.h.id)}" title="${i.h.branch && !/merged/.test(i.h.branch) ? `Confirm it's done; Claude merges ${esc(i.h.branch)} into main` : "Confirm it's done"}">${verifyLabel(i)}</button>`;
   function reviewRow(i) {
-    return `<div><div class="rvr">${itemRow(i)}<button class="rbtn ok" data-verify="${esc(i.h.id)}" title="Confirm it's done">✓ Verify</button>
+    return `<div><div class="rvr">${itemRow(i)}${verifyBtn(i)}
       <button class="rbtn" data-reopenask="${esc(i.h.id)}" title="Send it back to doing">Reopen</button></div>
       ${UI.reopening === i.h.id ? reopenForm(i) : ""}</div>`;
   }
@@ -610,6 +630,61 @@
     if (ul) out.push("</ul>");
     return out.join("");
   }
+  /* "## Heading" sections of a body, in order */
+  function sections(body) {
+    const out = []; let cur = { h: "", lines: [] };
+    for (const line of (body || "").split("\n")) {
+      const m = /^## (.+)/.exec(line);
+      if (m) { out.push(cur); cur = { h: m[1].trim(), lines: [] }; } else cur.lines.push(line);
+    }
+    out.push(cur);
+    return out.filter(s => s.h || s.lines.join("").trim()).map(s => ({ h: s.h, text: s.lines.join("\n").trim() }));
+  }
+  const joinSecs = ss => ss.map(s => (s.h ? `## ${s.h}\n` : "") + s.text).join("\n\n");
+  /* a git diff as one collapsible block per file, lines coloured */
+  function diffHtml(diff) {
+    const files = diff.split(/^(?=diff --git )/m).filter(s => s.startsWith("diff --git"));
+    if (!files.length) return `<p class="none">No changes outside <code>.planner</code>.</p>`;
+    const many = files.length > 4;
+    return files.map(f => {
+      const lines = f.replace(/\n$/, "").split("\n");
+      const name = ((/^\+\+\+ b\/(.+)$/m.exec(f) || /^--- a\/(.+)$/m.exec(f) || /^diff --git a\/(\S+)/.exec(f)) || [, "?"])[1];
+      const add = lines.filter(l => l.startsWith("+") && !l.startsWith("+++")).length, del = lines.filter(l => l.startsWith("-") && !l.startsWith("---")).length;
+      const tag = /^new file/m.test(f) ? "new" : /^deleted file/m.test(f) ? "deleted" : /^rename from/m.test(f) ? "renamed" : "";
+      const body = lines.filter(l => !/^(diff --git|index |--- |\+\+\+ |new file mode|deleted file mode|similarity index)/.test(l)).map(l => {
+        const c = l.startsWith("@@") ? "hk" : l.startsWith("+") ? "ad" : l.startsWith("-") ? "dl" : /^Binary files/.test(l) ? "hk" : "";
+        return `<div class="dln ${c}">${esc(l) || " "}</div>`;
+      }).join("");
+      return `<details class="dfile"${many ? "" : " open"}><summary><code>${esc(name)}</code>${tag ? `<span class="dtag">${tag}</span>` : ""}<span class="sp"></span><span class="dad">+${add}</span><span class="ddl">−${del}</span></summary><div class="dbody">${body}</div></details>`;
+    }).join("");
+  }
+  function changesBox(i) {
+    const r = R[i.h.id];
+    if (!r) return `<p class="none">${i.h.branch ? `Claude hasn't saved the changes for <code>${esc(i.h.branch)}</code> yet. To see them yourself: <code>git diff main...${esc(i.h.branch.split(" ")[0])}</code>` : "This item has no branch, so there's no diff to show."}</p>`;
+    const ss = sections(r.body), get = h => (ss.find(s => s.h === h) || {}).text || "";
+    const fence = /^(`{3,})diff\n([\s\S]*?)^\1\s*$/m.exec(r.body), diff = fence ? fence[2] : "";
+    const commits = get("Commits").split("\n").filter(l => l.trim() && l !== "(none)");
+    const stat = get("Stat").split("\n").filter(Boolean), total = stat.length ? stat[stat.length - 1].trim() : "";
+    const cut = /The diff is cut at/.test(r.body);
+    return `<div class="chg"><div class="chgh"><span>${esc(total || "No changes")}</span><span class="sp"></span><small>${commits.length} commit${commits.length === 1 ? "" : "s"} on <code>${esc(r.h.branch || "")}</code> · saved ${esc(r.h.made || "")}</small></div>
+      ${commits.length ? `<details class="dcommits"><summary>Commits</summary><ul>${commits.map(c => `<li><code>${esc(c.slice(0, c.indexOf(" ")))}</code> ${esc(c.slice(c.indexOf(" ") + 1))}</li>`).join("")}</ul></details>` : ""}
+      ${diffHtml(diff)}${cut ? `<p class="none">The diff is cut short here; the rest is in git (<code>git diff ${esc(r.h.base || "main")}...${esc(r.h.branch || "")}</code>).</p>` : ""}</div>`;
+  }
+  /* done item: what Claude says changed (Summary, else Evidence), the decision, the diff, the rest */
+  function reviewPanel(i) {
+    const ss = sections(i.body);
+    const top = ss.find(s => /^summary$/i.test(s.h)) || ss.find(s => /^evidence$/i.test(s.h));
+    const rest = ss.filter(s => s !== top && !/^history$/i.test(s.h)), hist = ss.find(s => /^history$/i.test(s.h));
+    const merges = i.h.branch && !/merged/.test(i.h.branch);
+    return `<div class="rvcard"><div class="rvt">Ready for your review</div>
+        <div class="md">${top ? mdLite(top.text) : `<p class="none">Claude left no summary. Check the changes below.</p>`}</div>
+        <div class="ract"><span>${merges ? `<b>Merge &amp; done</b> merges <code>${esc(i.h.branch)}</code> into main and closes the item.` : "Looks right?"}</span><span class="sp"></span>
+          ${verifyBtn(i)}<button class="rbtn" data-reopenask="${esc(i.h.id)}" title="Send it back with a note">Reopen</button></div>
+        ${UI.reopening === i.h.id ? reopenForm(i) : ""}</div>
+      ${i.h.branch ? `<h4 class="ch4">What changed</h4>${changesBox(i)}` : ""}
+      ${rest.length ? `<h4 class="ch4">Details</h4><div class="md">${mdLite(joinSecs(rest))}</div>` : ""}
+      ${hist ? `<details class="dhist"><summary>History</summary><div class="md">${mdLite(hist.text)}</div></details>` : ""}`;
+  }
   function itemPage(id) {
     const i = I.find(x => x.h.id === id);
     if (!i) return `<button class="back" data-back>← Back</button><p class="none">No item ${esc(id)}.</p>`;
@@ -619,12 +694,10 @@
         ${UI.editing === i.h.id ? "" : startBtn(i, "more") + `<button class="btn" data-tri="edit" data-id="${esc(i.h.id)}">Edit</button>`}</div>
         ${UI.editing === i.h.id ? editForm(i, false) : `<div class="kv">${keys.map(k => `<span>${esc(k)}</span><span>${esc(i.h[k])}</span>`).join("")}</div>`}
         ${i.h.status === "inbox" ? suggestBox(i) : ""}
-        ${i.h.status === "done" && UI.editing !== i.h.id ? `<div class="ract"><span>Claude marked this done. Check the evidence below, then:</span><span class="sp"></span>
-          <button class="rbtn ok" data-verify="${esc(i.h.id)}">✓ Verify</button><button class="rbtn" data-reopenask="${esc(i.h.id)}">Reopen</button></div>
-          ${UI.reopening === i.h.id ? reopenForm(i) : ""}` : ""}
-        <div class="md">${mdLite(i.body) || `<p class="none">No details yet.</p>`}</div>
+        ${i.h.status === "done" && UI.editing !== i.h.id ? reviewPanel(i)
+          : `<div class="md">${mdLite(i.body) || `<p class="none">No details yet.</p>`}</div>`}
         <h4 style="margin:18px 0 4px;font-size:14px">Claude's explanation</h4>${explainBox(i)}${chatBox(i)}
-        <p class="foot">Claude's buttons (start, investigate, propose a fix …) and the review arrive in T2. File: <code>.planner/${esc(i.file)}</code></p></div>`;
+        <p class="foot">File: <code>.planner/${esc(i.file)}</code>${R[i.h.id] ? ` · changes: <code>.planner/review/${esc(i.h.id)}.md</code>` : ""}</p></div>`;
   }
   function planTab() {
     const link = P && P.h.plan;

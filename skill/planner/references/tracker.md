@@ -19,6 +19,7 @@ Contents
   decisions/        D-007.md  (T4)
   chat/             BUG-001.md: a conversation about an item ("## you · time" / "## Claude · time" sections)
   explain/          TASK-011.md: Claude's saved explanations of an item, one section per "Explain more"
+  review/           TASK-011.md: the item branch's changes against main (written by `planner.py review`)
   queue/            requests made while no Claude session was listening; the next `wait` runs them first
   status/           claude.json: Claude's heartbeat and current step   (git-ignored)
   events/           requests from a folder-mode page                    (git-ignored)
@@ -50,6 +51,9 @@ suggest_why: One or two sentences: why these links and this priority.
 
 ## Repro
 - replay capture-0412.bin, frame 37 fails CRC
+
+## Summary
+- what changed and why, in plain words: the first thing the user reads when reviewing
 
 ## Evidence
 - what shows it works (Claude proposes; the user accepts by setting verified)
@@ -114,7 +118,14 @@ after handling every event**, or the page shows Claude as not connected.
 3. `git switch -c item/<ID>-<short-slug>` from `main`. Set `status: doing` and `branch:` in the header, and add a history line.
 4. Keep a `## Progress` section on the item as you go: **Now**, **Next** and **Blocked on**, a line each. A new session reads it to pick up where you stopped.
 5. Report each step with `serve_board.py progress` (below), so the strip shows `Claude · <ID> · <step>`.
-6. When it's finished: commit on the branch, set `status: done` and write `## Evidence` (tests run, what you checked). It waits in To review. Verify sends `planner-merge-<ID>`, and Reopen sends `planner-reopen-<ID>`: continue on the same branch.
+6. When it's finished: commit on the branch, set `status: done`, replace `## Progress` with:
+   - `## Summary`: 2–4 bullets in plain words: what changed for the user and why. The item page shows it first.
+   - `## Evidence`: tests run, what you checked, and how the user can check it.
+
+   Then save the diff for the page: `py <skill>/scripts/planner.py review --repo . --item <ID>` (writes
+   `review/<ID>.md`; run it again after any later commit on the branch). It waits in To review, where
+   the button reads **Merge & done**. That sends `planner-merge-<ID>`, and Reopen sends
+   `planner-reopen-<ID>`: continue on the same branch.
 
 One item at a time: never start a second item while one is in doing, unless the user asked for parallel work.
 
