@@ -553,7 +553,7 @@
     const inbox = I.filter(i => i.h.status === "inbox"), review = I.filter(i => i.h.status === "done");
     let out = "";
     if (review.length) out += `<div class="rhead"><h3 class="sub">To review <small>${review.length}</small></h3>${review.length > 1 ? `<button class="rbtn" data-verifyall>✓ Verify all ${review.length}</button>` : ""}</div>
-      <p class="foot" style="margin-top:0">Claude marked these done. Open one to see its evidence, then <b>✓ Verify</b> it, or <b>Reopen</b> it with a note for Claude.</p>
+      <p class="foot" style="margin-top:0">Claude marked these done. Open one to read Claude's summary and the changes, then <b>✓ Merge &amp; done</b> (or <b>✓ Verify</b> when there's no branch), or <b>Reopen</b> it with a note for Claude.</p>
       <div class="rv">${review.map(reviewRow).join("")}</div>`;
     out += `<div class="trh"><h3 class="sub">Triage <small>${inbox.length}</small></h3><span class="sp"></span>${inbox.length > 1 ? `<div class="seg"><button class="${UI.table ? "" : "on"}" data-table="0">One at a time</button><button class="${UI.table ? "on" : ""}" data-table="1">Table</button></div>` : ""}</div>`;
     if (!inbox.length) return out + `<p class="none">The inbox is empty. Nice.</p>`;
@@ -665,7 +665,7 @@
     const fence = /^(`{3,})diff\n([\s\S]*?)^\1\s*$/m.exec(r.body), diff = fence ? fence[2] : "";
     const commits = get("Commits").split("\n").filter(l => l.trim() && l !== "(none)");
     const stat = get("Stat").split("\n").filter(Boolean), total = stat.length ? stat[stat.length - 1].trim() : "";
-    const cut = /The diff is cut at/.test(r.body);
+    const cut = fence && /The diff is cut at/.test(r.body.slice(fence.index + fence[0].length));
     return `<div class="chg"><div class="chgh"><span>${esc(total || "No changes")}</span><span class="sp"></span><small>${commits.length} commit${commits.length === 1 ? "" : "s"} on <code>${esc(r.h.branch || "")}</code> · saved ${esc(r.h.made || "")}</small></div>
       ${commits.length ? `<details class="dcommits"><summary>Commits</summary><ul>${commits.map(c => `<li><code>${esc(c.slice(0, c.indexOf(" ")))}</code> ${esc(c.slice(c.indexOf(" ") + 1))}</li>`).join("")}</ul></details>` : ""}
       ${diffHtml(diff)}${cut ? `<p class="none">The diff is cut short here; the rest is in git (<code>git diff ${esc(r.h.base || "main")}...${esc(r.h.branch || "")}</code>).</p>` : ""}</div>`;
@@ -683,6 +683,7 @@
         ${UI.reopening === i.h.id ? reopenForm(i) : ""}</div>
       ${i.h.branch ? `<h4 class="ch4">What changed</h4>${changesBox(i)}` : ""}
       ${rest.length ? `<h4 class="ch4">Details</h4><div class="md">${mdLite(joinSecs(rest))}</div>` : ""}
+      <details class="dhist"><summary>Fields</summary><div class="kv">${Object.keys(i.h).filter(k => !["id", "title", "seed"].includes(k) && !SUGGEST.includes(k)).map(k => `<span>${esc(k)}</span><span>${esc(i.h[k])}</span>`).join("")}</div></details>
       ${hist ? `<details class="dhist"><summary>History</summary><div class="md">${mdLite(hist.text)}</div></details>` : ""}`;
   }
   function itemPage(id) {
@@ -692,7 +693,7 @@
     return `<button class="back" data-back>← Back</button>
       <div class="ipage"><div class="ih"><span class="iid ${typeOf(i)}">${esc(i.h.id)}</span><h2>${esc(i.h.title)}</h2><span class="st ${esc(i.h.status)}">${esc(i.h.status === "done" ? "review" : i.h.status)}</span>
         ${UI.editing === i.h.id ? "" : startBtn(i, "more") + `<button class="btn" data-tri="edit" data-id="${esc(i.h.id)}">Edit</button>`}</div>
-        ${UI.editing === i.h.id ? editForm(i, false) : `<div class="kv">${keys.map(k => `<span>${esc(k)}</span><span>${esc(i.h[k])}</span>`).join("")}</div>`}
+        ${UI.editing === i.h.id ? editForm(i, false) : i.h.status === "done" ? "" : `<div class="kv">${keys.map(k => `<span>${esc(k)}</span><span>${esc(i.h[k])}</span>`).join("")}</div>`}
         ${i.h.status === "inbox" ? suggestBox(i) : ""}
         ${i.h.status === "done" && UI.editing !== i.h.id ? reviewPanel(i)
           : `<div class="md">${mdLite(i.body) || `<p class="none">No details yet.</p>`}</div>`}
