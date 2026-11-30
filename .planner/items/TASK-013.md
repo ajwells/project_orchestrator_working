@@ -2,12 +2,11 @@
 id: TASK-013
 type: task
 title: Verified flow with evidence you accept
-status: done
+status: verified
 links: T3
 source: plan
 created: 2026-11-29
 seed: plan:T3:Verified flow with evidence you accept
-rank: 13
 branch: item/TASK-013-evidence
 ---
 
@@ -35,3 +34,4 @@ Done items carry evidence such as test runs, screenshots and steps to reproduce.
 - 2026-11-30 17:49 Claude queued it after TASK-012: one task at a time, in the order you pressed Start
 - 2026-11-30 17:52 Claude started it on branch item/TASK-013-evidence (TASK-012 is merged)
 - 2026-11-30 17:54 Claude marked it done on branch item/TASK-013-evidence; waiting for you to review
+- 2026-11-30 17:56 you verified it
