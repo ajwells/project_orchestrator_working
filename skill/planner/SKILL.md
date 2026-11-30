@@ -102,7 +102,8 @@ Markdown files with a small header, the page shows a roadmap, "Needs you" (revie
 and triage), a board, requirements and activity. You propose: triage suggestions
 (`suggest_*` fields), done with evidence, reorders. The user decides: planned,
 verified, links, order. Triage events (`planner-triage-<ID>`) arrive when the user
-quick-adds an item: fill in your suggestions.
+quick-adds an item: fill in your suggestions. Reopen events (`planner-reopen-<ID>`)
+arrive when the user sends a done item back with a note: fix it and mark it done again.
 
 ## Files
 

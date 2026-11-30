@@ -142,6 +142,18 @@
   .ef label { display: grid; gap: 4px; font-size: 12.5px; color: var(--muted); }
   .ef label small { font-size: 11.5px; }
   .ef input { width: 100%; }
+  /* review rows: one click to verify or reopen */
+  .rv { display: grid; gap: 6px; }
+  .rvr { display: flex; gap: 6px; align-items: center; }
+  .rvr .it { flex: 1; min-width: 0; }
+  .rbtn { font: 600 13px var(--ui); border-radius: 8px; padding: 7px 12px; cursor: pointer; border: 1px solid var(--line); background: var(--card); color: var(--ink); white-space: nowrap; }
+  .rbtn.ok { background: var(--good); border-color: var(--good); color: #fff; }
+  .rbtn:hover { filter: brightness(.96); }
+  .rnote { display: flex; gap: 6px; margin: 0 0 4px; }
+  .rnote input { flex: 1; font: 14px var(--ui); color: var(--ink); background: var(--soft); border: 1px solid var(--line); border-radius: 8px; padding: 7px 9px; }
+  .rhead { display: flex; align-items: center; gap: 8px; } .rhead .sub { flex: 1; }
+  .ract { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; background: var(--soft); border-radius: 10px; padding: 10px 12px; margin: 12px 0; font-size: 13.5px; }
+  .ract .sp { flex: 1; }
   .efr { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
   .efb { display: flex; gap: 8px; }
   .ih .btn { margin-left: 8px; }
@@ -332,6 +344,15 @@
       ${i.h.priority === "high" ? `<span class="meta">high</span>` : ""}${i.h.effort ? `<span class="meta">${esc(i.h.effort)}</span>` : ""}
       <span class="st ${esc(i.h.status)}">${esc(i.h.status === "done" ? "review" : i.h.status)}</span></button>`;
   }
+  function reopenForm(i) {
+    return `<form class="rnote" data-reopen="${esc(i.h.id)}"><input data-rnote placeholder="What isn't right? Claude gets this note (optional)" maxlength="500" autofocus>
+      <button class="rbtn">Reopen</button><button type="button" class="rbtn" data-cancel>Cancel</button></form>`;
+  }
+  function reviewRow(i) {
+    return `<div><div class="rvr">${itemRow(i)}<button class="rbtn ok" data-verify="${esc(i.h.id)}" title="Confirm it's done">✓ Verify</button>
+      <button class="rbtn" data-reopenask="${esc(i.h.id)}" title="Send it back to doing">Reopen</button></div>
+      ${UI.reopening === i.h.id ? reopenForm(i) : ""}</div>`;
+  }
   const coming = (ms, what) => `<div class="soon"><b>Arrives in ${ms}.</b> ${what}</div>`;
 
   function roadmap() {
@@ -386,7 +407,9 @@
   function needs() {
     const inbox = I.filter(i => i.h.status === "inbox"), review = I.filter(i => i.h.status === "done");
     let out = "";
-    if (review.length) out += `<h3 class="sub">To review <small>${review.length}</small></h3><p class="foot" style="margin-top:0">Claude marks work done; you confirm by setting it to verified (the full review page arrives in T2).</p><div class="items flat">${review.map(itemRow).join("")}</div>`;
+    if (review.length) out += `<div class="rhead"><h3 class="sub">To review <small>${review.length}</small></h3>${review.length > 1 ? `<button class="rbtn" data-verifyall>✓ Verify all ${review.length}</button>` : ""}</div>
+      <p class="foot" style="margin-top:0">Claude marked these done. Open one to see its evidence, then <b>✓ Verify</b> it, or <b>Reopen</b> it with a note for Claude.</p>
+      <div class="rv">${review.map(reviewRow).join("")}</div>`;
     out += `<div class="trh"><h3 class="sub">Triage <small>${inbox.length}</small></h3><span class="sp"></span>${inbox.length > 1 ? `<div class="seg"><button class="${UI.table ? "" : "on"}" data-table="0">One at a time</button><button class="${UI.table ? "on" : ""}" data-table="1">Table</button></div>` : ""}</div>`;
     if (!inbox.length) return out + `<p class="none">The inbox is empty. Nice.</p>`;
     if (UI.table) {
@@ -458,6 +481,9 @@
         ${UI.editing === i.h.id ? "" : `<button class="btn" data-tri="edit" data-id="${esc(i.h.id)}">Edit</button>`}</div>
         ${UI.editing === i.h.id ? editForm(i, false) : `<div class="kv">${keys.map(k => `<span>${esc(k)}</span><span>${esc(i.h[k])}</span>`).join("")}</div>`}
         ${i.h.status === "inbox" ? suggestBox(i) : ""}
+        ${i.h.status === "done" && UI.editing !== i.h.id ? `<div class="ract"><span>Claude marked this done. Check the evidence below, then:</span><span class="sp"></span>
+          <button class="rbtn ok" data-verify="${esc(i.h.id)}">✓ Verify</button><button class="rbtn" data-reopenask="${esc(i.h.id)}">Reopen</button></div>
+          ${UI.reopening === i.h.id ? reopenForm(i) : ""}` : ""}
         <div class="md">${mdLite(i.body) || `<p class="none">No details yet.</p>`}</div>
         <p class="foot">Claude's buttons (start, investigate, propose a fix …) and the review arrive in T2. File: <code>.planner/${esc(i.file)}</code></p></div>`;
   }
@@ -496,6 +522,7 @@
     const focus = document.activeElement && document.activeElement.id === "qat";
     const draft = document.getElementById("qat") ? document.getElementById("qat").value : "";
     const qtype = document.getElementById("qatype") ? document.getElementById("qatype").value : "bug";
+    const rnOld = app.querySelector("[data-rnote]"), rnDraft = rnOld ? rnOld.value : "", rnFocus = rnOld && document.activeElement === rnOld;
     const tr = UI.tab === "tracker";
     let body;
     if (UI.item && tr) body = itemPage(UI.item);
@@ -519,6 +546,8 @@
         ${bad.length ? `<div class="warnbox">Couldn't read ${bad.length} file${bad.length > 1 ? "s" : ""} (no header or no <code>id:</code>): ${bad.map(b => `<code>${esc(b)}</code>`).join(", ")}</div>` : ""}
         ${body}
       </main>`;
+    const rn = app.querySelector("[data-rnote]");
+    if (rn && rnDraft) { rn.value = rnDraft; if (rnFocus) rn.focus(); }
     const t = document.getElementById("qat");
     if (t) { t.value = draft; document.getElementById("qatype").value = qtype; if (focus) { t.focus(); t.setSelectionRange(t.value.length, t.value.length); } }
   }
@@ -551,7 +580,19 @@
       if (d.tri === "dismiss") run(() => dismiss(i), `${i.h.id} dismissed`);
       if (d.tri === "merge") run(() => merge(i, i.h.suggest_dup), `${i.h.id} merged into ${i.h.suggest_dup}`);
     }
-    else if ("cancel" in d) { UI.editing = null; saveUI(); render(); }
+    else if (d.verify) {
+      const i = I.find(x => x.h.id === d.verify); if (!i) return;
+      UI.reopening = null;
+      run(() => change(i.h.id, { status: "verified" }, "you verified it"), `${i.h.id} verified`);
+    }
+    else if ("verifyall" in d) {
+      const its = I.filter(i => i.h.status === "done");
+      if (!its.length || !confirm(`Mark all ${its.length} items verified?`)) return;
+      run(async () => { for (const i of its) await change(i.h.id, { status: "verified" }, "you verified it"); }, `${its.length} items verified`);
+    }
+    else if (d.reopenask) { UI.reopening = UI.reopening === d.reopenask ? null : d.reopenask; saveUI(); render();
+      const f = document.querySelector("[data-rnote]"); if (f) f.focus(); }
+    else if ("cancel" in d) { UI.editing = null; UI.reopening = null; saveUI(); render(); }
     else if (d.ask) run(() => askClaude("triage", d.ask), `Asked Claude to look at ${d.ask}`);
     else if (d.tnav) { UI.ti = Math.max(0, (UI.ti || 0) + +d.tnav); UI.editing = null; saveUI(); render(); }
     else if (d.table !== undefined) { UI.table = d.table === "1"; saveUI(); render(); }
@@ -572,6 +613,17 @@
     }
   });
   app.addEventListener("submit", e => {
+    const r = e.target.dataset.reopen;
+    if (r) {
+      e.preventDefault();
+      const note = (e.target.querySelector("[data-rnote]").value || "").trim();
+      UI.reopening = null; saveUI();
+      run(async () => {
+        await change(r, { status: "doing" }, `you reopened it${note ? ": " + note.replace(/\s+/g, " ") : ""}`);
+        await askClaude("reopen", r, note);
+      }, `${r} reopened${claudeOn() ? "; Claude was told" : "; Claude will see it when a session connects"}`);
+      return;
+    }
     const f = e.target; if (!f.dataset.edit) return;
     e.preventDefault();
     const i = I.find(x => x.h.id === f.dataset.edit); if (!i) return;

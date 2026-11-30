@@ -91,6 +91,7 @@ after handling every event**, or the page shows Claude as not connected.
 | `feedback-<board>` | a round was sent: see SKILL.md, "Handling a sent round" |
 | `explain-<board>-<qid>` | write the explanation HTML to `answer_file` (visuals welcome) |
 | `planner-triage-<ID>` | read `items/<ID>.md`; write `suggest_links`, `suggest_priority`, optionally `suggest_type`, `suggest_dup`, `suggest_why`. Look at milestones' "Done when", other items (duplicates), and the code. Keep `status: inbox`: the user decides. |
+| `planner-reopen-<ID>` | the user sent a done item back (status is now `doing`); `note` says what isn't right. Read the item, fix it, and mark it done again with new `## Evidence`. If the note is empty, ask on a round page what's wrong. |
 
 To show progress while working on something, update `status/claude.json`
 (`{"state": "working", "item": "BUG-014", "step": "running tests (3/5)"}`); `wait` sets it
