@@ -8,6 +8,7 @@ source: plan
 created: 2026-11-29
 seed: plan:T3:Draft items from a dropped log / capture
 rank: 14
+queued: after TASK-011
 ---
 
 ## What it is
@@ -15,3 +16,4 @@ Drop a log file or capture on the page and Claude drafts inbox items from what i
 
 ## History
 - 2026-11-29 21:30 created by seeding (plan)
+- 2026-11-30 17:44 you pressed Start (queued after TASK-011)

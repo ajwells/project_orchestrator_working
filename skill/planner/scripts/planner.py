@@ -39,7 +39,7 @@ import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 PAGE = os.path.join(HERE, "..", "assets", "tracker.html")
-DIRS = ["milestones", "items", "decisions", "explain", "chat", "queue", "status", "events", "rounds", "feedback"]
+DIRS = ["milestones", "items", "decisions", "explain", "chat", "review", "queue", "status", "events", "rounds", "feedback"]
 
 
 def header(fields, body=""):
@@ -285,6 +285,46 @@ def hook(args):
     return 0
 
 
+def git(repo, *a):
+    r = subprocess.run(["git", "-C", repo, *a], capture_output=True, text=True, encoding="utf-8", errors="replace")
+    if r.returncode:
+        sys.exit("git " + " ".join(a) + ": " + r.stderr.strip())
+    return r.stdout
+
+
+def review(args):
+    """Write .planner/review/<ID>.md: the item branch's changes against main (stat + diff,
+    leaving out .planner itself), which the item page shows under Claude's summary."""
+    repo = os.path.abspath(args.repo)
+    root = os.path.join(repo, ".planner")
+    it = next((h for h, _ in items(root) if h.get("id") == args.item), None)
+    if not it:
+        sys.exit(f"no item {args.item}")
+    branch = (it.get("branch") or "").split(" ")[0]
+    if not branch:
+        sys.exit(f"{args.item} has no branch: field")
+    base = args.base or "main"
+    rng = f"{base}...{branch}"
+    excl = ["--", ".", ":(exclude).planner"]
+    stat = git(repo, "diff", "--stat=100", rng, *excl).rstrip()
+    log = git(repo, "log", "--format=%h %s", f"{base}..{branch}").rstrip()
+    diff = git(repo, "diff", "--no-color", rng, *excl)
+    cut = ""
+    if len(diff) > args.max:
+        diff = diff[:args.max]
+        diff = diff[:diff.rfind("\n") + 1]
+        cut = f"\nThe diff is cut at {args.max // 1000} KB. The full one: `git diff {rng}`\n"
+    os.makedirs(os.path.join(root, "review"), exist_ok=True)
+    out = os.path.join(root, "review", args.item + ".md")
+    fence = "````" if "```" in diff else "```"
+    text = (f"---\nid: {args.item}\nbranch: {branch}\nbase: {base}\nmade: {datetime.now():%Y-%m-%d %H:%M}\n---\n\n"
+            f"## Commits\n{log or '(none)'}\n\n## Stat\n{stat or '(no changes outside .planner)'}\n\n"
+            f"## Diff\n{fence}diff\n{diff}{fence}\n{cut}")
+    with open(out, "w", encoding="utf-8", newline="\n") as fh:
+        fh.write(text)
+    print(out)
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = ap.add_subparsers(dest="cmd", required=True)
@@ -300,10 +340,15 @@ def main():
     ss.add_argument("--repo", required=True)
     hk = sub.add_parser("hook", help="install the session-start hook in <repo>/.claude/settings.local.json")
     hk.add_argument("--repo", required=True)
+    rv = sub.add_parser("review", help="write .planner/review/<ID>.md (the item branch's diff) for the item page")
+    rv.add_argument("--repo", required=True)
+    rv.add_argument("--item", required=True)
+    rv.add_argument("--base", help="branch to compare with (default main)")
+    rv.add_argument("--max", type=int, default=400000, help="cut the diff at this many characters")
     args = ap.parse_args()
     if not os.path.isfile(PAGE):
         sys.exit(f"missing {PAGE}")
-    return {"init": init, "seed": seed, "session-start": session_start, "hook": hook}[args.cmd](args)
+    return {"init": init, "seed": seed, "session-start": session_start, "hook": hook, "review": review}[args.cmd](args)
 
 
 if __name__ == "__main__":

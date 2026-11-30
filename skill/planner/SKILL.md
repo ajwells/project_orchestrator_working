@@ -111,7 +111,7 @@ The page's buttons arrive as `planner-<event>-<ID>` events (details in the refer
 - `triage`: the user quick-added an item. Fill in your `suggest_*` fields.
 - `explain`: append a saved section to `explain/<ID>.md`, going deeper each time.
 - `chat`: a message on an item. Append your reply to `chat/<ID>.md`.
-- `start`: ▶ Start on a planned item. Make a branch, move it to doing, keep a progress note, then mark it done with evidence.
+- `start`: ▶ Start on a planned item. Make a branch, move it to doing, keep a progress note, then mark it done with a summary and evidence, and save its diff (`planner.py review`).
 - `reopen`: a done item came back with a note. Fix it on the same branch and mark it done again.
 - `merge`: the user verified an item that has a branch. Merge it into `main`.
 
@@ -119,7 +119,7 @@ The page's buttons arrive as `planner-<event>-<ID>` events (details in the refer
 
 - `scripts/serve_board.py`: page server (Send, Explain, live status, Tracker files) and the event waiter.
 - `scripts/build_round.py`: ROUND data → page.
-- `scripts/planner.py`: `init` and `seed` for `.planner/`.
+- `scripts/planner.py`: `init`, `seed`, `session-start`, `hook` and `review` (an item branch's diff for its page).
 - `assets/round.html`: the one renderer behind every round, explore and plan page.
 - `assets/tracker.html`: the Tracker.
 - `references/rounds.md`: ROUND fields, question types, sketches, plan pages.
