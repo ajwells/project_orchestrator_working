@@ -17,3 +17,4 @@ rank: 24
 ## History
 - 2026-11-29 21:31 created by Claude
 - 2026-11-30 07:38 you accepted Claude's triage: links → T0, priority → high
+- 2026-11-30 07:48 you pressed Start

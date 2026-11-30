@@ -38,6 +38,7 @@ links: R2.2, M1                # requirements and milestones
 priority: high                 # high · medium · low
 effort: S                      # S · M · L (Claude guesses, the user adjusts)
 rank: 3                        # order in the planned column; the user sets it by dragging
+branch: item/BUG-014-crc-escape  # set by Claude when it starts the item
 source: CI                     # you · Claude · CI · code · plan
 created: 2026-11-29
 suggest_links: R2.2, M1        # Claude's triage suggestion, shown on the inbox card
@@ -95,7 +96,20 @@ after handling every event**, or the page shows Claude as not connected.
 | `planner-triage-<ID>` | read `items/<ID>.md`; write `suggest_links`, `suggest_priority`, optionally `suggest_type`, `suggest_dup`, `suggest_why`. Look at milestones' "Done when", other items (duplicates), and the code. Keep `status: inbox`: the user decides. |
 | `planner-explain-<ID>` | the user pressed Explain more on an item; `note` is `level N`. Append a section to `explain/<ID>.md` (create it with a `---` header holding `id: <ID>` and `updated:`): `## Level N · YYYY-MM-DD HH:MM`, then Markdown. Level 1: what it is, why it matters (cite their rounds and decisions), how it'll work, what's still open. For an inbox item (asked from triage), level 1 instead covers what it is, what it would take (rough effort, likely cause for a bug), where it fits the plan, and whether you'd plan, merge or dismiss it, so the user can decide. Each higher level goes deeper (design details, files, edge cases), never repeating earlier levels. Diagrams go in a fenced `html` block holding an `<svg viewBox=…>` (one `marker-end` path per arrow, text `fill="currentColor"`). Never rewrite earlier sections: they are kept and shown every time. |
 | `planner-chat-<ID>` | the user wrote on an item's chat; `note` is their message, already saved in `chat/<ID>.md`. Read the item, its explanation and the whole thread, then **append** `## Claude · YYYY-MM-DD HH:MM` and your reply in Markdown (short, conversational, diagrams in a fenced `html` block if they help). Never rewrite earlier messages. If the talk changes your triage view, update the `suggest_*` fields too and say so in the reply. Decisions stay the user's: don't change status or links from a chat. |
+| `planner-start-<ID>` | the user pressed ▶ Start. See "Starting an item" below. |
+| `planner-merge-<ID>` | the user verified an item that has a `branch:`. `git switch main`, `git merge --no-ff <branch>`, delete the branch, add a history line. On a conflict, stop and explain it in the item's chat. |
 | `planner-reopen-<ID>` | the user sent a done item back (status is now `doing`); `note` says what isn't right. Read the item, fix it, and mark it done again with new `## Evidence`. If the note is empty, ask on a round page what's wrong. |
+
+### Starting an item (`planner-start-<ID>`)
+
+1. If `note` says `queue after X`, Claude is still busy with X. Leave the item planned, add `- <time> Claude queued it after X` to its history, and start it when X is done.
+2. Run `git status`. With uncommitted changes, don't branch or stash: ask in the item's chat (`chat/<ID>.md`) what to do with them, and stop.
+3. `git switch -c item/<ID>-<short-slug>` from `main`. Set `status: doing` and `branch:` in the header, and add a history line.
+4. Keep a `## Progress` section on the item as you go: **Now**, **Next** and **Blocked on**, a line each. A new session reads it to pick up where you stopped.
+5. Report each step in `status/claude.json` (below), so the strip shows `Claude · <ID> · <step>`.
+6. When it's finished: commit on the branch, set `status: done` and write `## Evidence` (tests run, what you checked). It waits in To review. Verify sends `planner-merge-<ID>`, and Reopen sends `planner-reopen-<ID>`: continue on the same branch.
+
+One item at a time: never start a second item while one is in doing, unless the user asked for parallel work.
 
 To show progress while working on something, update `status/claude.json`
 (`{"state": "working", "item": "BUG-014", "step": "running tests (3/5)"}`); `wait` sets it
@@ -106,7 +120,7 @@ Each item should also have a short `## What it is` section (two or three sentenc
 ## 6. Rules
 
 - The user makes every call. Claude proposes (triage, done, evidence, reorders); the user accepts.
-- Claude may move an item from planned to doing when it starts work, and to done with
+- Claude may move an item from planned to doing when the user presses Start (or asks for it), and to done with
   `## Evidence` when finished. Never to verified, never dismissed, never reordered.
 - Only the user changes what an item links to; suggestions go in `suggest_*`.
 - `later` means a possible future task the user kept but didn't plan: never start one, and don't count it on a milestone. If an inbox item looks like one, say so in `suggest_why`; the user presses Later.

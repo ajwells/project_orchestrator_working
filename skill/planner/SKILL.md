@@ -101,11 +101,15 @@ Read `references/tracker.md` before working with `.planner/`. In short: items ar
 Markdown files with a small header, the page shows a roadmap, "Needs you" (reviews
 and triage), a board, requirements and activity. You propose: triage suggestions
 (`suggest_*` fields), done with evidence, reorders. The user decides: planned,
-verified, links, order. Triage events (`planner-triage-<ID>`) arrive when the user
-quick-adds an item: fill in your suggestions. Explain events (`planner-explain-<ID>`) ask you to
-explain an item: append a saved section to `explain/<ID>.md`. Chat events (`planner-chat-<ID>`) are a message on an item: append your reply
-to `chat/<ID>.md`. Reopen events (`planner-reopen-<ID>`)
-arrive when the user sends a done item back with a note: fix it and mark it done again.
+verified, links, order.
+
+The page's buttons arrive as `planner-<event>-<ID>` events (details in the reference):
+- `triage`: the user quick-added an item. Fill in your `suggest_*` fields.
+- `explain`: append a saved section to `explain/<ID>.md`, going deeper each time.
+- `chat`: a message on an item. Append your reply to `chat/<ID>.md`.
+- `start`: ▶ Start on a planned item. Make a branch, move it to doing, keep a progress note, then mark it done with evidence.
+- `reopen`: a done item came back with a note. Fix it on the same branch and mark it done again.
+- `merge`: the user verified an item that has a branch. Merge it into `main`.
 
 ## Files
 

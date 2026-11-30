@@ -173,6 +173,10 @@
   .xwait::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--accent); animation: pz 1.2s infinite; }
   @keyframes pz { 50% { opacity: .25; } }
   .tw { overflow-x: auto; margin: 6px 0; }
+  /* Start: hand a planned item to Claude */
+  .more.go { color: #fff; background: var(--accent); border-color: var(--accent); }
+  .more.go:hover { filter: brightness(1.08); color: #fff; }
+  .more.wait { color: var(--accent); border-style: dashed; cursor: default; }
   .mdt { border-collapse: collapse; font-size: 13px; width: 100%; }
   .mdt th, .mdt td { text-align: left; vertical-align: top; padding: 6px 9px; border-bottom: 1px solid var(--line); }
   .mdt th { font-size: 12px; color: var(--muted); font-weight: 600; }
@@ -274,7 +278,7 @@
   /* ---------- state ---------- */
   let FS = null, M = [], I = [], D = [], X = {}, C = {}, P = null, bad = [], claude = null, sig = "", busy = false, offline = false;
   const UI = JSON.parse(localStorage.getItem("planner-ui") || "{}");
-  UI.view = UI.view || "roadmap"; UI.tab = UI.tab || "tracker"; UI.open = UI.open || {}; UI.more = UI.more || {}; UI.pending = UI.pending || {};
+  UI.view = UI.view || "roadmap"; UI.tab = UI.tab || "tracker"; UI.open = UI.open || {}; UI.more = UI.more || {}; UI.pending = UI.pending || {}; UI.starting = UI.starting || {};
   const saveUI = () => localStorage.setItem("planner-ui", JSON.stringify(UI));
   let flashMsg = "", flashErr = false;
 
@@ -434,9 +438,17 @@
       ${ms && bullets(ms.body, "Done when").length ? `<p class="foot" style="margin:6px 0 0"><b>${esc(ms.h.id)} is done when:</b> ${bullets(ms.body, "Done when").map(esc).join(" · ")}</p>` : ""}
       ${explainBox(i)}</div>`;
   }
+  /* Start button: planned -> Claude takes it (branch, doing, progress note). Pending until the file says doing. */
+  function startBtn(i, cls) {
+    if (i.h.status !== "planned") return "";
+    const t = UI.starting[i.h.id];
+    if (t && Date.now() - t < 30 * 60e3)
+      return `<button class="${cls} wait" disabled title="${claudeOn() ? "Claude is picking it up" : "Queued: Claude starts it when a session connects"}">${claudeOn() ? "Starting…" : "Queued"}</button>`;
+    return `<button class="${cls} go" data-start="${esc(i.h.id)}" title="Claude starts this task: makes a branch, moves it to doing and keeps a progress note">▶ Start</button>`;
+  }
   function roadRow(i) {
     const on = !!UI.more[i.h.id], n = levels(i.h.id).length;
-    return `<div class="rr"><div class="rrr">${itemRow(i)}<button class="more ${on ? "on" : ""}" data-more="${esc(i.h.id)}" title="More about this task">${on ? "▾ Less" : "▸ More"}${n ? " · ✦" : ""}</button></div>${on ? details(i) : ""}</div>`;
+    return `<div class="rr"><div class="rrr">${itemRow(i)}${startBtn(i, "more")}<button class="more ${on ? "on" : ""}" data-more="${esc(i.h.id)}" title="More about this task">${on ? "▾ Less" : "▸ More"}${n ? " · ✦" : ""}</button></div>${on ? details(i) : ""}</div>`;
   }
   const coming = (ms, what) => `<div class="soon"><b>Arrives in ${ms}.</b> ${what}</div>`;
 
@@ -587,7 +599,7 @@
     const keys = Object.keys(i.h).filter(k => !["id", "title", "seed"].includes(k) && !SUGGEST.includes(k));
     return `<button class="back" data-back>← Back</button>
       <div class="ipage"><div class="ih"><span class="iid ${typeOf(i)}">${esc(i.h.id)}</span><h2>${esc(i.h.title)}</h2><span class="st ${esc(i.h.status)}">${esc(i.h.status === "done" ? "review" : i.h.status)}</span>
-        ${UI.editing === i.h.id ? "" : `<button class="btn" data-tri="edit" data-id="${esc(i.h.id)}">Edit</button>`}</div>
+        ${UI.editing === i.h.id ? "" : startBtn(i, "more") + `<button class="btn" data-tri="edit" data-id="${esc(i.h.id)}">Edit</button>`}</div>
         ${UI.editing === i.h.id ? editForm(i, false) : `<div class="kv">${keys.map(k => `<span>${esc(k)}</span><span>${esc(i.h[k])}</span>`).join("")}</div>`}
         ${i.h.status === "inbox" ? suggestBox(i) : ""}
         ${i.h.status === "done" && UI.editing !== i.h.id ? `<div class="ract"><span>Claude marked this done. Check the evidence below, then:</span><span class="sp"></span>
@@ -696,6 +708,18 @@
       if (d.tri === "later") run(() => later(i), `${i.h.id} kept for later (Roadmap, bottom)`);
       if (d.tri === "merge") run(() => merge(i, i.h.suggest_dup), `${i.h.id} merged into ${i.h.suggest_dup}`);
     }
+    else if (d.start) {
+      const id = d.start, busy = I.filter(x => x.h.status === "doing" && x.h.id !== id);
+      let note = "start";
+      if (busy.length) {
+        if (!confirm(`Claude is already on ${busy.map(x => x.h.id).join(", ")}. Queue ${id} to start when that's done?`)) return;
+        note = "queue after " + busy.map(x => x.h.id).join(", ");
+      }
+      UI.starting[id] = Date.now(); saveUI();
+      const i = I.find(x => x.h.id === id);
+      run(async () => { await saveItem(i, {}, `you pressed Start${busy.length ? " (queued after " + busy.map(x => x.h.id).join(", ") + ")" : ""}`); await askClaude("start", id, note); },
+          claudeOn() ? `Asked Claude to start ${id}` : `${id} queued: Claude starts it when a session connects`);
+    }
     else if (d.more) { UI.more[d.more] = !UI.more[d.more]; saveUI(); render(); }
     else if (d.explain) {
       const id = d.explain, level = levels(id).length + 1;
@@ -705,12 +729,13 @@
     else if (d.verify) {
       const i = I.find(x => x.h.id === d.verify); if (!i) return;
       UI.reopening = null;
-      run(() => change(i.h.id, { status: "verified" }, "you verified it"), `${i.h.id} verified`);
+      run(async () => { await change(i.h.id, { status: "verified" }, "you verified it"); if (i.h.branch) await askClaude("merge", i.h.id); },
+          `${i.h.id} verified${i.h.branch ? `; Claude merges ${i.h.branch}` : ""}`);
     }
     else if ("verifyall" in d) {
       const its = I.filter(i => i.h.status === "done");
       if (!its.length || !confirm(`Mark all ${its.length} items verified?`)) return;
-      run(async () => { for (const i of its) await change(i.h.id, { status: "verified" }, "you verified it"); }, `${its.length} items verified`);
+      run(async () => { for (const i of its) { await change(i.h.id, { status: "verified" }, "you verified it"); if (i.h.branch) await askClaude("merge", i.h.id); } }, `${its.length} items verified`);
     }
     else if (d.reopenask) { UI.reopening = UI.reopening === d.reopenask ? null : d.reopenask; saveUI(); render();
       const f = document.querySelector("[data-rnote]"); if (f) f.focus(); }
