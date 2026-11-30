@@ -1,0 +1,304 @@
+#!/usr/bin/env python3
+"""Planner board server + event waiter (standard library only, Python 3.8+).
+
+Two commands, both run by Claude as background tasks:
+
+  serve  Serves every board page in --dir and stays running across rounds, so the
+         browser origin (and each board's saved answers) never changes. Pages talk
+         to it with:
+           GET  /__ping                    -> {"ok": true, "live": true}
+           POST /__feedback  {board, text, state}
+                writes <out>/<board>-<ts>.md + .json and an event file
+           POST /__explain   {board, qid, question, level, state}
+                writes an event file and returns {"ok": true, "id": ...};
+                Claude answers by writing <out>/explain/<id>.html
+           GET  /__explain?id=<id>         -> {"ready": bool, "html": "..."}
+           GET  /__status?board=<board>    -> what Claude is doing with a sent round:
+                {"state": "sent"|"thinking"|"ready"|"done", "log": [{t, m}], "next": page}
+         With --planner <repo>/.planner it also serves the Tracker:
+           GET  /planner                   -> the Tracker page (planner/tracker.html)
+           GET  /__fs/list?dir=items       -> {"files": [{name, mtime}]}  (.md / .json only)
+           GET  /__fs/read?path=items/X.md -> {"ok": true, "text": "..."}
+           POST /__fs/write {path, text}   -> writes inside .planner only
+
+  wait   Blocks until new event files appear in <out>/events, moves them to
+         <out>/events/handled/, prints their paths, and exits 0. Exiting is what
+         wakes Claude up. Exit 2 on timeout. Marks sent rounds as "thinking".
+
+  status Claude reports progress on a sent round; the page shows it live and,
+         with --next, opens the next round automatically.
+
+Usage:
+  py serve_board.py serve --dir mockups --out feedback [--open board.html] [--port N] [--timeout S]
+  py serve_board.py wait  --out feedback [--timeout S]
+  py serve_board.py status --out feedback --board ID --message "..." [--state thinking|ready|done] [--next page.html]
+
+Binds to 127.0.0.1 only.
+"""
+import argparse
+import functools
+import json
+import os
+import re
+import sys
+import time
+import webbrowser
+import zlib
+from datetime import datetime
+from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
+from urllib.parse import parse_qs, urlparse
+
+MAX_BODY = 5 * 1024 * 1024
+SAFE = re.compile(r"[^A-Za-z0-9_.-]")
+PAGE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "planner", "tracker.html")
+FS_EXT = (".md", ".json")  # the only files the page may list, read or write inside .planner
+
+
+def stamp():
+    return datetime.now().strftime("%Y%m%d-%H%M%S-%f")[:-3]
+
+
+def write_atomic(path, text):
+    tmp = path + ".tmp"
+    with open(tmp, "w", encoding="utf-8") as f:
+        f.write(text)
+    os.replace(tmp, path)
+
+
+def set_status(out, board, message, state, nxt=None, reset=False):
+    d = os.path.join(out, "status")
+    os.makedirs(d, exist_ok=True)
+    p = os.path.join(d, SAFE.sub("_", board) + ".json")
+    st = {"state": state, "log": [], "next": None}
+    if not reset and os.path.isfile(p):
+        try:
+            with open(p, encoding="utf-8") as f:
+                st = json.load(f)
+        except Exception:
+            pass
+    st["state"] = state
+    st["log"].append({"t": time.time(), "m": message})
+    if nxt is not None:
+        st["next"] = nxt
+    write_atomic(p, json.dumps(st, indent=2, ensure_ascii=False))
+
+
+def serve(args):
+    root = os.path.abspath(args.dir)
+    out = os.path.abspath(args.out)
+    events = os.path.join(out, "events")
+    explain_dir = os.path.join(out, "explain")
+    for d in (out, events, explain_dir):
+        os.makedirs(d, exist_ok=True)
+    planner = os.path.realpath(args.planner) if args.planner else None
+    if planner and not os.path.isdir(planner):
+        sys.exit(f"--planner {planner} is not a folder (run planner.py init first)")
+
+    def event(kind, name, payload):
+        write_atomic(os.path.join(events, f"{stamp()}-{kind}-{SAFE.sub('_', name)}.json"),
+                     json.dumps(payload, indent=2, ensure_ascii=False))
+
+    class Handler(SimpleHTTPRequestHandler):
+        def log_message(self, *a):
+            pass
+
+        def end_headers(self):
+            self.send_header("Cache-Control", "no-store")
+            super().end_headers()
+
+        def _json(self, code, obj):
+            body = json.dumps(obj).encode()
+            self.send_response(code)
+            self.send_header("Content-Type", "application/json")
+            self.send_header("Content-Length", str(len(body)))
+            self.end_headers()
+            self.wfile.write(body)
+
+        def _body(self):
+            n = int(self.headers.get("Content-Length") or 0)
+            if n <= 0 or n > MAX_BODY:
+                raise ValueError("bad size")
+            return json.loads(self.rfile.read(n).decode("utf-8"))
+
+        def _fs_path(self, rel):
+            """Resolve a path inside the .planner folder, or None if it escapes it."""
+            if not planner or not rel or rel.startswith(("/", "\\")) or ".." in rel.replace("\\", "/").split("/"):
+                return None
+            p = os.path.realpath(os.path.join(planner, rel))
+            return p if p == planner or p.startswith(planner + os.sep) else None
+
+        def do_GET(self):
+            u = urlparse(self.path)
+            q = parse_qs(u.query)
+            if u.path == "/__ping":
+                return self._json(200, {"ok": True, "live": True, "waiting": True, "planner": bool(planner)})
+            if u.path in ("/planner", "/planner/"):
+                with open(PAGE, "rb") as f:
+                    body = f.read()
+                self.send_response(200)
+                self.send_header("Content-Type", "text/html; charset=utf-8")
+                self.send_header("Content-Length", str(len(body)))
+                self.end_headers()
+                return self.wfile.write(body)
+            if u.path == "/__fs/list":
+                d = self._fs_path((q.get("dir") or [""])[0])
+                if not d or not os.path.isdir(d):
+                    return self._json(200, {"files": []})
+                files = [{"name": n, "mtime": int(os.path.getmtime(os.path.join(d, n)) * 1000)}
+                         for n in sorted(os.listdir(d)) if n.endswith(FS_EXT) and os.path.isfile(os.path.join(d, n))]
+                return self._json(200, {"files": files})
+            if u.path == "/__fs/read":
+                p = self._fs_path((q.get("path") or [""])[0])
+                if not p or not os.path.isfile(p):
+                    return self._json(404, {"ok": False})
+                with open(p, encoding="utf-8") as f:
+                    return self._json(200, {"ok": True, "text": f.read()})
+            if u.path == "/__explain":
+                xid = SAFE.sub("_", (parse_qs(u.query).get("id") or [""])[0])
+                p = os.path.join(explain_dir, xid + ".html")
+                if xid and os.path.isfile(p):
+                    with open(p, encoding="utf-8") as f:
+                        return self._json(200, {"ready": True, "html": f.read()})
+                return self._json(200, {"ready": False})
+            if u.path == "/__status":
+                b = SAFE.sub("_", (parse_qs(u.query).get("board") or [""])[0])
+                p = os.path.join(out, "status", b + ".json")
+                if b and os.path.isfile(p):
+                    with open(p, encoding="utf-8") as f:
+                        return self._json(200, json.load(f))
+                return self._json(200, {"state": "none"})
+            if u.path in ("/", ""):
+                self.path = "/" + (args.open or "")
+            return super().do_GET()
+
+        def do_POST(self):
+            try:
+                data = self._body()
+            except Exception:
+                return self._json(400, {"ok": False, "error": "bad request"})
+            if self.path == "/__fs/write":
+                rel = str(data.get("path", ""))
+                p = self._fs_path(rel)
+                if not p or not rel.endswith(FS_EXT) or not isinstance(data.get("text"), str):
+                    return self._json(400, {"ok": False, "error": "bad path"})
+                os.makedirs(os.path.dirname(p), exist_ok=True)
+                write_atomic(p, data["text"])
+                return self._json(200, {"ok": True})
+            board = SAFE.sub("_", str(data.get("board", "board")))
+            if self.path == "/__feedback":
+                base = os.path.join(out, f"{board}-{datetime.now().strftime('%Y%m%d-%H%M%S')}")
+                write_atomic(base + ".md", data.get("text", ""))
+                write_atomic(base + ".json", json.dumps(data.get("state", {}), indent=2, ensure_ascii=False))
+                set_status(out, board, "Sent your answers", "sent", reset=True)
+                event("feedback", board, {"kind": "feedback", "board": board, "text": base + ".md", "state": base + ".json"})
+                return self._json(200, {"ok": True})
+            if self.path == "/__explain":
+                qid = SAFE.sub("_", str(data.get("qid", "q")))
+                xid = f"{board}-{qid}-{stamp()}"
+                event("explain", f"{board}-{qid}", {
+                    "kind": "explain", "id": xid, "board": board, "qid": qid,
+                    "question": data.get("question", ""), "level": data.get("level", 1),
+                    "answer_file": os.path.join(explain_dir, xid + ".html"),
+                    "state": data.get("state", {})})
+                return self._json(200, {"ok": True, "id": xid})
+            return self._json(404, {"ok": False})
+
+    port = args.port
+    if port is None:  # stable per folder, so the origin (and saved answers) survive restarts
+        port = 40000 + zlib.crc32(root.lower().encode()) % 20000
+    try:
+        httpd = ThreadingHTTPServer(("127.0.0.1", port), functools.partial(Handler, directory=root))
+    except OSError:
+        print(f"note: port {port} busy; using a random port (saved answers won't carry over)", flush=True)
+        httpd = ThreadingHTTPServer(("127.0.0.1", 0), functools.partial(Handler, directory=root))
+    base_url = f"http://127.0.0.1:{httpd.server_address[1]}/"
+    print(f"Serving {root} at {base_url}", flush=True)
+    if args.open:
+        print(f"Board: {base_url}{args.open}", flush=True)
+        webbrowser.open(base_url + args.open)
+    httpd.timeout = 1
+    end = time.time() + args.timeout
+    while time.time() < end:
+        httpd.handle_request()
+    print(f"Server stopped after {args.timeout}s.", flush=True)
+    return 2
+
+
+def claude_status(planner, **fields):
+    """Write <planner>/status/claude.json so the Tracker can show whether Claude is listening."""
+    if not planner:
+        return
+    d = os.path.join(planner, "status")
+    os.makedirs(d, exist_ok=True)
+    p = os.path.join(d, "claude.json")
+    st = {}
+    try:
+        with open(p, encoding="utf-8") as f:
+            st = json.load(f)
+    except Exception:
+        pass
+    st.update(fields, heartbeat=int(time.time() * 1000))
+    write_atomic(p, json.dumps(st, indent=2, ensure_ascii=False))
+
+
+def wait(args):
+    events = os.path.join(os.path.abspath(args.out), "events")
+    handled = os.path.join(events, "handled")
+    os.makedirs(handled, exist_ok=True)
+    planner = os.path.abspath(args.planner) if args.planner else None
+    end = time.time() + args.timeout
+    beat = 0
+    while time.time() < end:
+        if planner and time.time() - beat > 5:  # heartbeat: Claude is listening for buttons
+            claude_status(planner, state="listening", step="")
+            beat = time.time()
+        files = sorted(f for f in os.listdir(events) if f.endswith(".json"))
+        if files:
+            claude_status(planner, state="working", step="reading your request")
+            time.sleep(0.5)  # gather events that arrive together
+            files = sorted(f for f in os.listdir(events) if f.endswith(".json"))
+            for f in files:
+                dst = os.path.join(handled, f)
+                os.replace(os.path.join(events, f), dst)
+                if "-feedback-" in f:
+                    try:
+                        with open(dst, encoding="utf-8") as fh:
+                            set_status(os.path.abspath(args.out), json.load(fh)["board"], "Claude picked them up and is reading", "thinking")
+                    except Exception:
+                        pass
+                print(dst, flush=True)
+            return 0
+        time.sleep(1)
+    print(f"No events within {args.timeout}s.", flush=True)
+    return 2
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    sub = ap.add_subparsers(dest="cmd", required=True)
+    s = sub.add_parser("serve")
+    s.add_argument("--dir", required=True, help="folder with the board pages")
+    s.add_argument("--out", required=True, help="folder for feedback, events and explanations")
+    s.add_argument("--open", help="board page to open in the browser")
+    s.add_argument("--port", type=int, default=None)
+    s.add_argument("--timeout", type=int, default=12 * 3600)
+    s.add_argument("--planner", help="a repo's .planner folder: serves the Tracker at /planner and its files at /__fs/*")
+    w = sub.add_parser("wait")
+    w.add_argument("--out", required=True)
+    w.add_argument("--timeout", type=int, default=12 * 3600)
+    w.add_argument("--planner", help="a repo's .planner folder: write Claude's heartbeat to status/claude.json")
+    t = sub.add_parser("status")
+    t.add_argument("--out", required=True)
+    t.add_argument("--board", required=True)
+    t.add_argument("--message", required=True)
+    t.add_argument("--state", default="thinking", choices=["sent", "thinking", "ready", "done"])
+    t.add_argument("--next", default=None, help="page to open when ready, e.g. track-d3.html")
+    args = ap.parse_args()
+    if args.cmd == "status":
+        set_status(os.path.abspath(args.out), args.board, args.message, args.state, args.next)
+        return 0
+    return serve(args) if args.cmd == "serve" else wait(args)
+
+
+if __name__ == "__main__":
+    sys.exit(main())

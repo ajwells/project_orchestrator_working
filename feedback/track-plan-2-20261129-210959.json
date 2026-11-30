@@ -1,0 +1,19 @@
+{
+  "pb": {
+    "0": "y"
+  },
+  "pbfix": {},
+  "a": {},
+  "chips": {
+    "runtime": [
+      "C"
+    ]
+  },
+  "next": "approve",
+  "flag": {},
+  "fnote": {},
+  "rank": {},
+  "pairs": {},
+  "explain": {},
+  "xpending": {}
+}

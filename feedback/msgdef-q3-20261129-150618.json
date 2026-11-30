@@ -1,0 +1,39 @@
+{
+  "pb": {
+    "0": "y",
+    "1": "y",
+    "2": "y",
+    "3": "n"
+  },
+  "pbfix": {
+    "3": "all of the listed ones"
+  },
+  "a": {
+    "api": "A and C"
+  },
+  "chips": {
+    "gdlrole": [
+      "Receive: decode from an ADS-B receiver",
+      "Send: produce GDL 90 for an EFB / display",
+      "Simulate: generate test traffic",
+      "Decode recorded logs"
+    ],
+    "api": [
+      "A mix (say which in the note)"
+    ],
+    "crun": [
+      "Bare-metal microcontroller",
+      "RTOS",
+      "Embedded Linux",
+      "Desktop / server"
+    ],
+    "proof": [
+      "Matches an existing decoder's output",
+      "Encode → decode round-trip tests pass",
+      "An EFB app accepts the GDL 90 we produce",
+      "Decode live from a receiver (UDP / serial)",
+      "Decode a recorded capture from a real receiver"
+    ]
+  },
+  "next": "ask"
+}

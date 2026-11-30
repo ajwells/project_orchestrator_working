@@ -1,0 +1,31 @@
+{
+  "pb": {
+    "0": "y",
+    "1": "y",
+    "2": "y"
+  },
+  "pbfix": {},
+  "a": {
+    "missed": "how are previous decisions and design choices being logged?\nhow are new sessions of claude getting spun up on everything done in a project?"
+  },
+  "chips": {
+    "review": [
+      "A"
+    ],
+    "queue": [
+      "A"
+    ],
+    "ci": [
+      "Tests Claude runs while it builds"
+    ],
+    "adopt": [
+      "The approved plan's milestones",
+      "TODO / FIXME comments in the code"
+    ]
+  },
+  "next": "ask",
+  "rank": {},
+  "pairs": {},
+  "explain": {},
+  "xpending": {}
+}

@@ -1,0 +1,33 @@
+{
+  "pb": {
+    "0": "y",
+    "1": "y",
+    "2": "y",
+    "3": "y",
+    "4": "y"
+  },
+  "pbfix": {},
+  "a": {
+    "triage": "add b option as well"
+  },
+  "chips": {
+    "triage": [
+      "A"
+    ],
+    "verify": [
+      "Depends on the item: Claude proposes the evidence, you accept"
+    ],
+    "news": [
+      "The page updates live while it's open",
+      "A “since you were last here” summary at the top"
+    ],
+    "scope": [
+      "A"
+    ]
+  },
+  "next": "ask",
+  "rank": {},
+  "pairs": {},
+  "explain": {},
+  "xpending": {}
+}

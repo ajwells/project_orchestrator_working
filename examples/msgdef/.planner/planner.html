@@ -1,0 +1,475 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Planner</title>
+<style>
+  :root {
+    --bg: #f7f7f5; --card: #ffffff; --ink: #1d1d1f; --muted: #6b6b70; --line: #e2e2de; --soft: #f1f1ee;
+    --accent: #3b5bdb; --accent-soft: #e7ecff; --good: #2b8a3e; --good-soft: #e6f4ea; --bad: #c92a2a; --bad-soft: #fdecec;
+    --warn: #b7791f; --warn-soft: #fdf3e1; --radius: 12px;
+    --ui: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    --mono: ui-monospace, "Cascadia Code", Consolas, monospace;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg: #141416; --card: #1d1d20; --ink: #ececec; --muted: #9a9aa2; --line: #303036; --soft: #18181b;
+      --accent: #7b93ff; --accent-soft: #232b4a; --good: #69db7c; --good-soft: #1d3324; --bad: #ff8787; --bad-soft: #3d2020;
+      --warn: #f0b955; --warn-soft: #3a2e18; }
+  }
+  :root { color-scheme: light dark; }
+  * { box-sizing: border-box; scrollbar-width: thin; scrollbar-color: var(--line) transparent; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font: 15px/1.55 var(--ui); -webkit-font-smoothing: antialiased; }
+  button { font: inherit; color: inherit; }
+  main { max-width: 1120px; margin: 0 auto; padding: 0 24px 80px; }
+
+  /* top bar */
+  .top { position: sticky; top: 0; z-index: 5; background: color-mix(in srgb, var(--bg) 90%, transparent); backdrop-filter: blur(10px);
+    border-bottom: 1px solid var(--line); }
+  .topin { max-width: 1120px; margin: 0 auto; padding: 12px 24px 0; }
+  .row1 { display: flex; align-items: center; gap: 14px; }
+  .proj { font-size: 18px; font-weight: 700; letter-spacing: -.01em; }
+  .tabs { display: flex; gap: 4px; }
+  .tab { border: 0; background: none; padding: 5px 12px; border-radius: 999px; color: var(--muted); font-weight: 550; font-size: 14px; cursor: pointer; }
+  .tab.on { background: var(--accent-soft); color: var(--accent); }
+  .tab:disabled { cursor: default; opacity: .55; }
+  .sp { flex: 1; }
+  .pill { font-size: 12px; color: var(--muted); border: 1px solid var(--line); border-radius: 999px; padding: 2px 9px; white-space: nowrap; }
+  .pill.off { color: var(--bad); border-color: var(--bad); background: var(--bad-soft); }
+  .badge { background: var(--accent); color: #fff; border-radius: 999px; padding: 1px 8px; font-size: 12px; font-weight: 650; }
+
+  /* Claude status strip */
+  .strip { display: flex; align-items: center; gap: 8px; margin: 10px 0 0; padding: 7px 12px; border-radius: 9px; background: var(--soft);
+    border: 1px solid var(--line); font-size: 13.5px; color: var(--muted); }
+  .strip.live { background: var(--accent-soft); border-color: color-mix(in srgb, var(--accent) 35%, transparent); color: var(--ink); }
+  .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--muted); flex: none; }
+  .strip.live .dot { background: var(--accent); box-shadow: 0 0 0 4px color-mix(in srgb, var(--accent) 25%, transparent); animation: pulse 1.6s infinite; }
+  @keyframes pulse { 50% { box-shadow: 0 0 0 1px color-mix(in srgb, var(--accent) 25%, transparent); } }
+
+  /* view tabs */
+  .views { display: flex; gap: 18px; margin-top: 10px; }
+  .vt { border: 0; background: none; padding: 6px 0 9px; font-size: 14px; color: var(--muted); cursor: pointer; border-bottom: 2px solid transparent; display: flex; gap: 6px; align-items: center; }
+  .vt.on { color: var(--ink); font-weight: 600; border-color: var(--accent); }
+  .vt:disabled { cursor: default; opacity: .5; }
+  .vt small { font-size: 10.5px; color: var(--muted); border: 1px solid var(--line); border-radius: 999px; padding: 0 6px; font-weight: 500; }
+
+  /* quick add */
+  .qa { display: flex; gap: 8px; margin: 22px 0 18px; }
+  .qa select, .qa input { font: 14.5px var(--ui); color: var(--ink); background: var(--card); border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; }
+  .qa input { flex: 1; }
+  .qa input:focus, .qa select:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
+  .btn { font: 600 14px var(--ui); border-radius: 8px; padding: 8px 16px; cursor: pointer; border: 1px solid var(--line); background: var(--card); }
+  .btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .btn:disabled { opacity: .55; cursor: default; }
+  .flash { font-size: 13.5px; color: var(--good); min-height: 20px; margin: -10px 0 8px; }
+  .flash.err { color: var(--bad); }
+
+  /* roadmap */
+  .ms { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: 16px 18px; margin-bottom: 12px; }
+  .ms.cur { border-color: color-mix(in srgb, var(--accent) 55%, var(--line)); box-shadow: inset 3px 0 0 var(--accent); }
+  .ms.complete { opacity: .7; }
+  .mh { display: flex; align-items: center; gap: 12px; }
+  .mid { font: 700 13px var(--mono); color: var(--accent); min-width: 30px; }
+  .mname { font-weight: 650; font-size: 15.5px; }
+  .bar { flex: 1; max-width: 260px; height: 6px; border-radius: 3px; background: var(--soft); overflow: hidden; margin-left: auto; }
+  .bar i { display: block; height: 100%; background: var(--good); border-radius: 3px; }
+  .cnt { font-size: 13px; color: var(--muted); min-width: 64px; text-align: right; }
+  .dw { font-size: 12.5px; color: var(--muted); margin: 6px 0 0 42px; }
+  .dw b { font-weight: 600; }
+  .items { margin: 10px 0 0 42px; display: grid; gap: 6px; }
+  .it { display: flex; align-items: center; gap: 10px; padding: 7px 11px; border: 1px solid var(--line); border-radius: 8px; background: var(--card); font-size: 14px; }
+  .iid { font: 600 12px var(--mono); flex: none; }
+  .iid.bug { color: var(--bad); } .iid.feature { color: var(--accent); } .iid.task { color: var(--muted); }
+  .it .t { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .st { font-size: 11.5px; font-weight: 600; border-radius: 999px; padding: 1px 8px; background: var(--soft); color: var(--muted); flex: none; }
+  .st.doing { background: var(--accent-soft); color: var(--accent); }
+  .st.done { background: var(--warn-soft); color: var(--warn); }
+  .st.verified { background: var(--good-soft); color: var(--good); }
+  .meta { font-size: 12px; color: var(--muted); flex: none; }
+  .fold { border: 0; background: none; color: var(--muted); font-size: 12.5px; cursor: pointer; padding: 2px 0; text-align: left; }
+  .fold:hover { color: var(--ink); }
+  .empty { font-size: 13px; color: var(--muted); margin: 8px 0 0 42px; }
+  .warnbox { background: var(--warn-soft); color: var(--ink); border-radius: 10px; padding: 10px 14px; font-size: 13.5px; margin: 0 0 14px; }
+  .warnbox code { font: 12.5px var(--mono); }
+  .later { text-align: center; color: var(--muted); padding: 60px 20px; }
+
+  /* views */
+  .it { width: 100%; text-align: left; cursor: pointer; color: var(--ink); }
+  button.it:hover { border-color: var(--accent); }
+  .items.flat { margin-left: 0; }
+  .soon { background: var(--accent-soft); border-radius: 10px; padding: 10px 14px; font-size: 13.5px; margin: 0 0 16px; }
+  .sub { font-size: 13px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); margin: 22px 0 8px; }
+  .sub small { font-size: 12px; margin-left: 4px; }
+  .none { color: var(--muted); font-size: 13.5px; }
+  .foot { color: var(--muted); font-size: 12.5px; margin-top: 14px; }
+  .foot code, .none code, .soon code { font: 12px var(--mono); }
+  .board { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 10px; align-items: start; }
+  .col { background: var(--soft); border: 1px solid var(--line); border-radius: 10px; padding: 8px; display: grid; gap: 6px; min-height: 120px; }
+  .colh { font-size: 12px; font-weight: 650; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); padding: 2px 4px; }
+  .col .it { flex-wrap: wrap; } .col .it .t { white-space: normal; flex-basis: 100%; order: 2; }
+  .feed { display: grid; gap: 2px; }
+  .ev { font-size: 13.5px; padding: 6px 0; border-bottom: 1px solid var(--line); }
+  .when { font: 12px var(--mono); color: var(--muted); margin-right: 10px; }
+  .lnk { border: 0; background: none; color: var(--accent); font: 600 12.5px var(--mono); cursor: pointer; padding: 0; }
+  .back { border: 0; background: none; color: var(--accent); cursor: pointer; font-size: 14px; padding: 0; margin-bottom: 10px; }
+  .ipage, .card2 { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: 20px 22px; margin-bottom: 12px; }
+  .card2 h3 { margin: 0 0 6px; } .card2 p { margin: 4px 0; } .card2 a { color: var(--accent); }
+  .ih { display: flex; align-items: center; gap: 12px; } .ih h2 { margin: 0; font-size: 20px; flex: 1; letter-spacing: -.01em; }
+  .kv { display: grid; grid-template-columns: 110px 1fr; gap: 4px 12px; font-size: 13.5px; margin: 14px 0; padding: 12px 0; border-block: 1px solid var(--line); }
+  .kv span:nth-child(odd) { color: var(--muted); }
+  .md h4 { margin: 16px 0 4px; font-size: 14px; } .md p, .md ul { margin: 4px 0; font-size: 14px; }
+  .strip.on { color: var(--ink); } .strip.on .dot { background: var(--good); }
+  button.badge { border: 0; cursor: pointer; }
+  /* connect */
+  .connect { max-width: 560px; margin: 90px auto; background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: 28px 30px; }
+  .connect h1 { font-size: 22px; margin: 0 0 8px; letter-spacing: -.01em; }
+  .connect p { color: var(--muted); margin: 0 0 18px; font-size: 14.5px; }
+  .connect code { font: 13px var(--mono); background: var(--soft); padding: 1px 5px; border-radius: 4px; }
+</style>
+</head>
+<body>
+<div id="app"></div>
+<script>
+(() => {
+  "use strict";
+  const app = document.getElementById("app");
+  const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+
+  /* ---------- Markdown files with a small header ---------- */
+  function parseDoc(text) {
+    const m = String(text).match(/^---\r?\n([\s\S]*?)\r?\n---[ \t]*(?:\r?\n|$)([\s\S]*)$/);
+    if (!m) return null;
+    const h = {};
+    for (const line of m[1].split(/\r?\n/)) {
+      if (!line.trim() || line.trim().startsWith("#")) continue;
+      const i = line.indexOf(":");
+      if (i < 1) return null;
+      h[line.slice(0, i).trim()] = line.slice(i + 1).trim();
+    }
+    return { h, body: m[2] };
+  }
+  const oneLine = v => String(v).replace(/[\r\n]+/g, " ").trim();
+  function writeDoc(h, body) {
+    return "---\n" + Object.entries(h).filter(([, v]) => v !== undefined && v !== "")
+      .map(([k, v]) => `${k}: ${Array.isArray(v) ? v.map(oneLine).join(", ") : oneLine(v)}`).join("\n") + "\n---\n" + (body || "");
+  }
+  const list = v => String(v || "").split(",").map(s => s.trim()).filter(Boolean);
+  const bullets = (body, heading) => {
+    const m = String(body).match(new RegExp("^##\\s+" + heading + "\\s*$([\\s\\S]*?)(?=^##\\s|$(?![\\s\\S]))", "mi"));
+    return m ? m[1].split(/\r?\n/).filter(l => /^\s*[-*]\s+/.test(l)).map(l => l.replace(/^\s*[-*]\s+/, "")) : [];
+  };
+
+  /* ---------- file layer: the server, or a folder picked in the browser ---------- */
+  const HttpFS = {
+    kind: "server",
+    async list(dir) { const r = await fetch("/__fs/list?dir=" + encodeURIComponent(dir)); return r.ok ? (await r.json()).files : []; },
+    async read(p) { const r = await fetch("/__fs/read?path=" + encodeURIComponent(p)); return r.ok ? (await r.json()).text : null; },
+    async write(p, text) {
+      const r = await fetch("/__fs/write", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ path: p, text }) });
+      if (!r.ok) throw new Error("the server refused to write " + p);
+    }
+  };
+  function DirFS(root) {
+    async function dir(path, create) { let d = root; for (const part of path.split("/").filter(Boolean)) d = await d.getDirectoryHandle(part, { create }); return d; }
+    const split = p => { const a = p.split("/"); const name = a.pop(); return [a.join("/"), name]; };
+    return {
+      kind: "folder", name: root.name,
+      async list(path) {
+        try {
+          const d = await dir(path, false), out = [];
+          for await (const [name, h] of d.entries())
+            if (h.kind === "file" && /\.(md|json)$/.test(name)) out.push({ name, mtime: (await h.getFile()).lastModified });
+          return out;
+        } catch { return []; }
+      },
+      async read(p) { try { const [d, n] = split(p); return await (await (await (await dir(d, false)).getFileHandle(n)).getFile()).text(); } catch { return null; } },
+      async write(p, text) { const [d, n] = split(p); const fh = await (await dir(d, true)).getFileHandle(n, { create: true }); const w = await fh.createWritable(); await w.write(text); await w.close(); }
+    };
+  }
+  /* remember the picked folder between visits */
+  const idb = () => new Promise((res, rej) => { const r = indexedDB.open("planner", 1); r.onupgradeneeded = () => r.result.createObjectStore("h"); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); });
+  const idbGet = async k => { const db = await idb(); return new Promise(res => { const q = db.transaction("h").objectStore("h").get(k); q.onsuccess = () => res(q.result); q.onerror = () => res(null); }); };
+  const idbSet = async (k, v) => { const db = await idb(); return new Promise(res => { const t = db.transaction("h", "readwrite"); t.objectStore("h").put(v, k); t.oncomplete = res; t.onerror = res; }); };
+
+  /* ---------- state ---------- */
+  let FS = null, M = [], I = [], D = [], P = null, bad = [], claude = null, sig = "", busy = false, offline = false;
+  const UI = JSON.parse(localStorage.getItem("planner-ui") || "{}");
+  UI.view = UI.view || "roadmap"; UI.tab = UI.tab || "tracker"; UI.open = UI.open || {};
+  const saveUI = () => localStorage.setItem("planner-ui", JSON.stringify(UI));
+  let flashMsg = "", flashErr = false;
+
+  async function load(force) {
+    const [mf, itf, df] = await Promise.all([FS.list("milestones"), FS.list("items"), FS.list("decisions")]);
+    const s = JSON.stringify([mf, itf, df].map(a => a.filter(f => f.name.endsWith(".md")).map(f => f.name + ":" + f.mtime).sort()));
+    const st = await FS.read("status/claude.json");
+    let c = null; try { c = st ? JSON.parse(st) : null; } catch { c = null; }
+    const cChanged = JSON.stringify(c) !== JSON.stringify(claude); claude = c;
+    if (s === sig && !force) return cChanged;
+    sig = s; bad = [];
+    const readAll = async (dir, files) => (await Promise.all(files.filter(f => f.name.endsWith(".md")).map(async f => {
+      const p = dir + "/" + f.name, t = await FS.read(p), d = t != null && parseDoc(t);
+      if (!d || !d.h.id) { bad.push(p); return null; }
+      d.file = p; return d;
+    }))).filter(Boolean);
+    M = (await readAll("milestones", mf)).sort((a, b) => (+a.h.order || 0) - (+b.h.order || 0) || a.h.id.localeCompare(b.h.id));
+    I = (await readAll("items", itf)).sort((a, b) => a.h.id.localeCompare(b.h.id, undefined, { numeric: true }));
+    D = (await readAll("decisions", df)).sort((a, b) => a.h.id.localeCompare(b.h.id, undefined, { numeric: true }));
+    const pj = await FS.read("project.md"); P = pj && parseDoc(pj);
+    return true;
+  }
+  async function refresh(force) {
+    if (busy || !FS) return; busy = true;
+    try {
+      const changed = await load(force);
+      if (offline) { offline = false; render(); } else if (changed) render();
+    } catch (e) {
+      /* server gone (restart, reboot): say so and keep polling; it recovers by itself */
+      if (!offline) { offline = true; render(); }
+    } finally { busy = false; }
+  }
+
+  /* ---------- quick add ---------- */
+  const PREFIX = { bug: "BUG", feature: "FEAT", task: "TASK" };
+  async function quickAdd(type, title) {
+    const pre = PREFIX[type];
+    const used = I.map(i => i.h.id).filter(id => id.startsWith(pre + "-")).map(id => parseInt(id.split("-")[1], 10) || 0);
+    let n = Math.max(0, ...used) + 1, id;
+    for (;;) { id = `${pre}-${String(n).padStart(3, "0")}`; if ((await FS.read(`items/${id}.md`)) == null) break; n++; }
+    const now = new Date(), p2 = n => String(n).padStart(2, "0");
+    const day = `${now.getFullYear()}-${p2(now.getMonth() + 1)}-${p2(now.getDate())}`;  /* local date, like the time below */
+    const h = { id, type, title, status: "inbox", source: "you", created: day };
+    const when = `${day} ${now.toTimeString().slice(0, 5)}`;
+    await FS.write(`items/${id}.md`, writeDoc(h, `\n## History\n- ${when} created by you (quick-add)\n`));
+    return id;
+  }
+
+  /* ---------- render ---------- */
+  const CLOSED = ["done", "verified"];
+  const LIFE = ["inbox", "planned", "doing", "done", "verified"];
+  const typeOf = i => (i.h.type in PREFIX ? i.h.type : "task");
+  function itemRow(i) {
+    return `<button class="it" data-item="${esc(i.h.id)}" title="Open ${esc(i.h.id)}"><span class="iid ${typeOf(i)}">${esc(i.h.id)}</span><span class="t">${esc(i.h.title)}</span>
+      ${i.h.priority === "high" ? `<span class="meta">high</span>` : ""}${i.h.effort ? `<span class="meta">${esc(i.h.effort)}</span>` : ""}
+      <span class="st ${esc(i.h.status)}">${esc(i.h.status === "done" ? "review" : i.h.status)}</span></button>`;
+  }
+  const coming = (ms, what) => `<div class="soon"><b>Arrives in ${ms}.</b> ${what}</div>`;
+
+  function roadmap() {
+    const placed = new Set();
+    const ms = M.map(m => {
+      const its = I.filter(i => i.h.status !== "inbox" && list(i.h.links).includes(m.h.id));
+      its.forEach(i => placed.add(i.h.id));
+      const closed = its.filter(i => CLOSED.includes(i.h.status));
+      return { m, open: its.filter(i => !CLOSED.includes(i.h.status)), closed, total: its.length };
+    });
+    const cur = ms.find(x => x.open.length) || ms.find(x => !x.total);
+    const loose = I.filter(i => i.h.status !== "inbox" && !placed.has(i.h.id) && !CLOSED.includes(i.h.status));
+    if (!M.length) return `<div class="later">No milestones yet. Add files to <code>.planner/milestones/</code>, or let Claude seed them from the plan.</div>`;
+    return ms.map(x => {
+      const pct = x.total ? Math.round(100 * x.closed.length / x.total) : 0;
+      const dw = bullets(x.m.body, "Done when");
+      const fo = UI.open[x.m.h.id];
+      return `<div class="ms ${x === cur ? "cur" : ""} ${x.total && !x.open.length ? "complete" : ""}">
+        <div class="mh"><span class="mid">${esc(x.m.h.id)}</span><span class="mname">${esc(x.m.h.name)}</span>
+          <span class="bar"><i style="width:${pct}%"></i></span><span class="cnt">${x.total ? `${x.closed.length} / ${x.total} closed` : "no items"}</span></div>
+        ${dw.length ? `<div class="dw"><b>Done when:</b> ${dw.map(esc).join(" · ")}</div>` : ""}
+        ${x.open.length || x.closed.length ? `<div class="items">${x.open.map(itemRow).join("")}
+          ${x.closed.length ? `<button class="fold" data-fold="${esc(x.m.h.id)}">${fo ? "▾" : "▸"} ${x.closed.length} closed</button>${fo ? x.closed.map(itemRow).join("") : ""}` : ""}</div>` : ""}
+      </div>`;
+    }).join("") + (loose.length ? `<div class="ms"><div class="mh"><span class="mid">—</span><span class="mname">Not on a milestone</span></div><div class="items">${loose.map(itemRow).join("")}</div></div>` : "");
+  }
+  function needs() {
+    const inbox = I.filter(i => i.h.status === "inbox"), review = I.filter(i => i.h.status === "done");
+    return coming("T1", "Card-by-card triage with Claude's suggestions (links, priority, possible duplicates). For now this lists what's waiting; open an item to read it.")
+      + `<h3 class="sub">To review <small>${review.length}</small></h3>${review.length ? `<div class="items flat">${review.map(itemRow).join("")}</div>` : `<p class="none">Nothing to review.</p>`}`
+      + `<h3 class="sub">Inbox <small>${inbox.length}</small></h3>${inbox.length ? `<div class="items flat">${inbox.map(itemRow).join("")}</div>` : `<p class="none">The inbox is empty. Use quick add above.</p>`}`;
+  }
+  function board() {
+    return `<div class="board">${LIFE.map(s => { const its = I.filter(i => (i.h.status || "inbox") === s);
+      return `<div class="col"><div class="colh">${s === "done" ? "review" : s} <small>${its.length}</small></div>${its.map(itemRow).join("") || `<p class="none">—</p>`}</div>`; }).join("")}</div>`
+      + `<p class="foot">Dragging between columns arrives in T1.</p>`;
+  }
+  function reqs() {
+    const by = {};
+    I.forEach(i => list(i.h.links).filter(l => /^R\d/.test(l)).forEach(r => (by[r] = by[r] || []).push(i)));
+    const keys = Object.keys(by).sort((a, b) => a.localeCompare(b, undefined, { numeric: true }));
+    return coming("T5", "The full requirement tree from the plan, with each requirement's items and status.")
+      + (keys.length ? keys.map(r => `<h3 class="sub">${esc(r)} <small>${by[r].length}</small></h3><div class="items flat">${by[r].map(itemRow).join("")}</div>`).join("")
+        : `<p class="none">No item links to a requirement yet (a link like <code>R2.2</code> in an item's <code>links:</code>).</p>`);
+  }
+  function activity() {
+    const ev = [];
+    I.forEach(i => bullets(i.body, "History").forEach(line => { const m = line.match(/^(\d{4}-\d\d-\d\d(?: \d\d:\d\d)?)\s+(.*)$/); ev.push({ t: m ? m[1] : "", text: m ? m[2] : line, i }); }));
+    ev.sort((a, b) => b.t.localeCompare(a.t));
+    return coming("T5", "Claude's work and your decisions in one feed, plus “since you were last here”.")
+      + (ev.length ? `<div class="feed">${ev.slice(0, 100).map(e => `<div class="ev"><span class="when">${esc(e.t)}</span><button class="lnk" data-item="${esc(e.i.h.id)}">${esc(e.i.h.id)}</button> ${esc(e.text)}</div>`).join("")}</div>`
+        : `<p class="none">No history yet.</p>`);
+  }
+  function mdLite(body) {
+    const out = []; let ul = false;
+    for (const raw of String(body).split(/\r?\n/)) {
+      const line = raw.trimEnd();
+      const li = line.match(/^\s*[-*]\s+(.*)$/);
+      if (!li && ul) { out.push("</ul>"); ul = false; }
+      if (/^#{1,6}\s/.test(line)) out.push(`<h4>${esc(line.replace(/^#+\s*/, ""))}</h4>`);
+      else if (li) { if (!ul) { out.push("<ul>"); ul = true; } out.push(`<li>${esc(li[1])}</li>`); }
+      else if (line.trim()) out.push(`<p>${esc(line)}</p>`);
+    }
+    if (ul) out.push("</ul>");
+    return out.join("");
+  }
+  function itemPage(id) {
+    const i = I.find(x => x.h.id === id);
+    if (!i) return `<button class="back" data-back>← Back</button><p class="none">No item ${esc(id)}.</p>`;
+    const keys = Object.keys(i.h).filter(k => !["id", "title"].includes(k));
+    return `<button class="back" data-back>← ${UI.view === "roadmap" ? "Roadmap" : "Back"}</button>
+      <div class="ipage"><div class="ih"><span class="iid ${typeOf(i)}">${esc(i.h.id)}</span><h2>${esc(i.h.title)}</h2><span class="st ${esc(i.h.status)}">${esc(i.h.status === "done" ? "review" : i.h.status)}</span></div>
+        <div class="kv">${keys.map(k => `<span>${esc(k)}</span><span>${esc(i.h[k])}</span>`).join("")}</div>
+        <div class="md">${mdLite(i.body) || `<p class="none">No details yet.</p>`}</div>
+        <p class="foot">Read-only for now: changing status and links arrives in T1, Claude's buttons and the review in T2. File: <code>.planner/${esc(i.file)}</code></p></div>`;
+  }
+  function planTab() {
+    const link = P && P.h.plan;
+    return `<div class="card2"><h3>The plan</h3>
+        ${link ? `<p>The full plan page: <a href="${esc(link)}" target="_blank" rel="noopener">${esc(link)} ↗</a>${FS.kind !== "server" && !/^https?:/.test(link) ? ` <small>(needs the server)</small>` : ""}</p>`
+          : `<p class="none">No plan page linked yet. Add <code>plan: &lt;address&gt;</code> to <code>.planner/project.md</code>.</p>`}
+        <p class="foot">The plan living inside this page, with its change log, arrives with the plan-change work in T5. Below: the plan in brief.</p></div>`
+      + M.map(m => `<div class="ms"><div class="mh"><span class="mid">${esc(m.h.id)}</span><span class="mname">${esc(m.h.name)}</span></div>
+          ${bullets(m.body, "What gets built").length ? `<div class="dw"><b>Builds:</b> ${bullets(m.body, "What gets built").map(esc).join(" · ")}</div>` : ""}
+          ${bullets(m.body, "Done when").length ? `<div class="dw"><b>Done when:</b> ${bullets(m.body, "Done when").map(esc).join(" · ")}</div>` : ""}</div>`).join("");
+  }
+  function decisionsTab() {
+    const by = {};
+    D.forEach(d => (by[d.h.area || "General"] = by[d.h.area || "General"] || []).push(d));
+    return coming("T4", "Round answers logged as decisions automatically, Claude's choices waiting for your OK, and superseded links.")
+      + (D.length ? Object.keys(by).sort().map(a => `<h3 class="sub">${esc(a)}</h3><div class="items flat">${by[a].map(d =>
+          `<div class="it"><span class="iid task">${esc(d.h.id)}</span><span class="t" ${d.h.status === "superseded" ? 'style="text-decoration:line-through"' : ""}>${esc(d.h.title || "")}</span><span class="st">${esc(d.h.status || "")}</span></div>`).join("")}</div>`).join("")
+        : `<p class="none">No decisions recorded yet (files in <code>.planner/decisions/</code>).</p>`);
+  }
+  function strip() {
+    const c = claude || {}, age = Date.now() - (+c.heartbeat || 0);
+    const q = Array.isArray(c.queue) ? c.queue.length : 0, qs = `<span class="sp"></span>queue ${q}`;
+    if (c.state === "working" && age < 15 * 60e3)
+      return `<div class="strip live"><span class="dot"></span><b>Claude</b>&nbsp;${c.item ? esc(c.item) + " · " : ""}${esc(c.step || "working")}${qs}</div>`;
+    if (c.state === "listening" && age < 30e3)
+      return `<div class="strip on"><span class="dot"></span><b>Claude</b>&nbsp;connected · listening for your buttons${qs}</div>`;
+    return `<div class="strip"><span class="dot"></span><b>Claude</b>&nbsp;not connected to this project. The page still works; Claude's buttons (from T2) will queue until a session connects.${qs}</div>`;
+  }
+  const VIEWS = [["roadmap", "Roadmap"], ["needs", "Needs you"], ["board", "Board"], ["reqs", "Requirements"], ["activity", "Activity"]];
+  function render() {
+    const name = (P && P.h.name) || "Planner";
+    document.title = name + " · " + ({ plan: "Plan", tracker: "Tracker", decisions: "Decisions" }[UI.tab] || "Tracker");
+    const inbox = I.filter(i => i.h.status === "inbox").length, review = I.filter(i => i.h.status === "done").length;
+    const focus = document.activeElement && document.activeElement.id === "qat";
+    const draft = document.getElementById("qat") ? document.getElementById("qat").value : "";
+    const qtype = document.getElementById("qatype") ? document.getElementById("qatype").value : "bug";
+    const tr = UI.tab === "tracker";
+    let body;
+    if (UI.item && tr) body = itemPage(UI.item);
+    else if (UI.tab === "plan") body = planTab();
+    else if (UI.tab === "decisions") body = decisionsTab();
+    else body = ({ roadmap, needs, board, reqs, activity }[UI.view] || roadmap)();
+    app.innerHTML = `
+      <div class="top"><div class="topin">
+        <div class="row1"><span class="proj">${esc(name)}</span>
+          <div class="tabs">${[["plan", "Plan"], ["tracker", "Tracker"], ["decisions", "Decisions"]].map(([k, t]) => `<button class="tab ${UI.tab === k ? "on" : ""}" data-tab="${k}">${t}</button>`).join("")}</div>
+          <span class="sp"></span>${inbox + review ? `<button class="badge" data-view="needs" title="Waiting on you">needs you ${inbox + review}</button>` : ""}
+          ${offline ? `<span class="pill off" title="Retrying every 2 seconds">${FS.kind === "server" ? "server offline · retrying" : "folder unavailable · retrying"}</span>`
+            : `<span class="pill" title="${FS.kind === "server" ? "Files go through the local server" : "Files are read directly from the folder you picked"}">${FS.kind === "server" ? "files: server" : "files: " + esc(FS.name)}</span>`}</div>
+        ${strip()}
+        ${tr ? `<div class="views">${VIEWS.map(([k, t]) => `<button class="vt ${UI.view === k && !UI.item ? "on" : ""}" data-view="${k}">${t}${k === "needs" && inbox + review ? `<small>${inbox + review}</small>` : ""}</button>`).join("")}</div>` : `<div style="height:12px"></div>`}
+      </div></div>
+      <main>
+        ${tr && !UI.item ? `<form class="qa" id="qa"><select id="qatype" aria-label="Type"><option value="bug">Bug</option><option value="feature">Feature</option><option value="task">Task</option></select>
+          <input id="qat" placeholder="Quick add to the inbox: what's wrong, or what's needed?" autocomplete="off" maxlength="200"><button class="btn primary">Add</button></form>
+        <div class="flash ${flashErr ? "err" : ""}">${esc(flashMsg)}</div>` : `<div style="height:22px"></div>`}
+        ${bad.length ? `<div class="warnbox">Couldn't read ${bad.length} file${bad.length > 1 ? "s" : ""} (no header or no <code>id:</code>): ${bad.map(b => `<code>${esc(b)}</code>`).join(", ")}</div>` : ""}
+        ${body}
+      </main>`;
+    const t = document.getElementById("qat");
+    if (t) { t.value = draft; document.getElementById("qatype").value = qtype; if (focus) { t.focus(); t.setSelectionRange(t.value.length, t.value.length); } }
+  }
+
+  app.addEventListener("click", e => {
+    const b = e.target.closest("button"); if (!b) return;
+    const d = b.dataset;
+    if (d.fold) UI.open[d.fold] = !UI.open[d.fold];
+    else if (d.tab) { UI.tab = d.tab; UI.item = null; }
+    else if (d.view) { UI.tab = "tracker"; UI.view = d.view; UI.item = null; }
+    else if (d.item) { UI.tab = "tracker"; UI.item = d.item; scrollTo(0, 0); }
+    else if ("back" in d) UI.item = null;
+    else return;
+    saveUI(); render();
+  });
+  app.addEventListener("submit", async e => {
+    if (e.target.id !== "qa") return;
+    e.preventDefault();
+    const t = document.getElementById("qat"), title = t.value.trim(), type = document.getElementById("qatype").value;
+    if (!title) return;
+    try { const id = await quickAdd(type, title); t.value = ""; flashMsg = `${id} added to the inbox`; flashErr = false; }
+    catch (err) { flashMsg = "Couldn't save: " + err.message; flashErr = true; }
+    await refresh(true); render();
+    setTimeout(() => { flashMsg = ""; render(); }, 4000);
+  });
+
+  /* ---------- connecting ---------- */
+  function showConnect(mode, handle) {
+    const text = {
+      pick: `<p>Pick your repo's <code>.planner</code> folder (or the repo itself). The page reads and writes the files there directly, with no server. Your browser will ask for permission once.</p>
+             <button class="btn primary" id="pick">Choose folder…</button>`,
+      reconnect: `<p>The browser needs your OK again to open <code>${esc(handle && handle.name)}</code>.</p>
+             <button class="btn primary" id="again">Open ${esc(handle && handle.name)}</button> <button class="btn" id="pick">Choose another folder…</button>`,
+      unsupported: `<p>This browser can't open folders from a web page. Open this page in Chrome or Edge, or start the local server:<br><code>py serve_board.py serve … --planner &lt;repo&gt;/.planner</code> and go to <code>/planner</code>.</p>`
+    }[mode];
+    app.innerHTML = `<div class="connect"><h1>Open a project</h1>${text}<div class="flash err" id="cerr"></div></div>`;
+    const err = m => { document.getElementById("cerr").textContent = m; };
+    const pick = document.getElementById("pick");
+    if (pick) pick.onclick = async () => {
+      try {
+        let d = await window.showDirectoryPicker({ mode: "readwrite", id: "planner" });
+        if (d.name !== ".planner") {
+          try { d = await d.getDirectoryHandle(".planner"); }
+          catch { if (!confirm(`There's no .planner folder in “${d.name}”. Create one?`)) return; d = await d.getDirectoryHandle(".planner", { create: true }); }
+        }
+        await idbSet("root", d); FS = DirFS(d); start();
+      } catch (e) { if (e.name !== "AbortError") err(e.message); }
+    };
+    const again = document.getElementById("again");
+    if (again) again.onclick = async () => {
+      try { if ((await handle.requestPermission({ mode: "readwrite" })) === "granted") { FS = DirFS(handle); start(); } else err("Permission was not given."); }
+      catch (e) { err(e.message); }
+    };
+  }
+  async function connect() {
+    if (location.protocol.startsWith("http")) {
+      /* served by serve_board.py: keep trying until it answers, instead of falling back to the folder picker */
+      let p = null;
+      try { p = await (await fetch("/__ping", { cache: "no-store" })).json(); } catch {}
+      if (p && p.planner) { FS = HttpFS; return start(); }
+      app.innerHTML = `<div class="connect"><h1>Connecting to the server…</h1>
+        <p>${p ? `The server is running but has no project attached. Restart it with <code>--planner &lt;repo&gt;/.planner</code>.`
+               : `The planner server at <code>${esc(location.host)}</code> isn't answering. Retrying every 2 seconds; this page connects by itself once it's back.`}</p>
+        ${"showDirectoryPicker" in window ? `<button class="btn" id="usefolder">Use a folder instead…</button>` : ""}</div>`;
+      const uf = document.getElementById("usefolder");
+      if (uf) uf.onclick = () => { connect.folder = true; clearTimeout(connect.t); showConnect("pick"); };
+      clearTimeout(connect.t); connect.t = setTimeout(() => { if (!FS && !connect.folder) connect(); }, 2000);
+      return;
+    }
+    if (!("showDirectoryPicker" in window)) return showConnect("unsupported");
+    const h = await idbGet("root").catch(() => null);
+    if (h) {
+      try { if ((await h.queryPermission({ mode: "readwrite" })) === "granted") { FS = DirFS(h); return start(); } } catch {}
+      return showConnect("reconnect", h);
+    }
+    showConnect("pick");
+  }
+  let timer = null;
+  async function start() {
+    sig = ""; await refresh(true);
+    clearInterval(timer); timer = setInterval(() => refresh(false), 2000);
+  }
+  connect();
+})();
+</script>
+</body>
+</html>

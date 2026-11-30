@@ -1,0 +1,27 @@
+{
+  "pb": {
+    "0": "y",
+    "1": "y",
+    "2": "y"
+  },
+  "pbfix": {},
+  "a": {
+    "example": "modbus, adsb, NMEA, ublox, mavlink, gdl90, ais"
+  },
+  "chips": {
+    "links": [
+      "Serial (RS-232 / 422 / 485)",
+      "Ethernet UDP / TCP",
+      "CAN",
+      "MIL-STD-1553",
+      "ARINC 429",
+      "Files / logs"
+    ],
+    "langs": [
+      "C",
+      "C++",
+      "Python"
+    ]
+  },
+  "next": "ask"
+}

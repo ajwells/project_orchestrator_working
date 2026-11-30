@@ -1,0 +1,26 @@
+{
+  "pb": {},
+  "pbfix": {},
+  "a": {
+    "imports": "none there should be a skill to help generate yaml files"
+  },
+  "chips": {
+    "slice": [
+      "C++ first, then the others"
+    ],
+    "cstd": [
+      "C99",
+      "C11",
+      "C++11",
+      "C++17",
+      "MISRA C / C++",
+      "DO-178C or similar, now or later"
+    ],
+    "users": [
+      "My team / company"
+    ]
+  },
+  "next": "ask",
+  "rank": {},
+  "pairs": {}
+}

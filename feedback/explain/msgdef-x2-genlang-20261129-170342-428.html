@@ -1,0 +1,52 @@
+<h4>Where the generator runs, and where it doesn't</h4>
+<svg viewBox="0 0 760 170" role="img" aria-label="The generator runs on developer machines and CI; only the generated code reaches your products">
+  <rect x="8" y="8" width="486" height="150" rx="10" class="box" style="fill:none;stroke-dasharray:5 4"/>
+  <text x="22" y="28" class="m">Developer machines &amp; CI only</text>
+  <rect x="26" y="62" width="112" height="44" rx="7" class="box"/><text x="82" y="88" text-anchor="middle">gdl90.yaml</text>
+  <rect x="176" y="56" width="136" height="56" rx="7" class="acc"/><text x="244" y="80" text-anchor="middle">msgdef generator</text><text x="244" y="98" text-anchor="middle" class="m">← this question</text>
+  <rect x="350" y="50" width="128" height="68" rx="7" class="box"/><text x="414" y="76" text-anchor="middle">generated source</text><text x="414" y="94" text-anchor="middle" class="m">.hpp / .cpp / .c / .py</text>
+  <rect x="548" y="50" width="200" height="68" rx="7" class="ok"/><text x="648" y="76" text-anchor="middle">Your products</text><text x="648" y="94" text-anchor="middle" class="m">MCU · RTOS · Linux · desktop</text>
+  <path d="M138 84 H170" class="ln"/><path d="M170 84 l-7 -4 v8 z" style="fill:var(--muted)"/>
+  <path d="M312 84 H344" class="ln"/><path d="M344 84 l-7 -4 v8 z" style="fill:var(--muted)"/>
+  <path d="M478 84 H542" class="ln"/><path d="M542 84 l-7 -4 v8 z" style="fill:var(--muted)"/>
+  <text x="510" y="74" text-anchor="middle" class="m">compiled in</text>
+</svg>
+<p><b>The generator's language never reaches your targets.</b> Microcontrollers, RTOS builds and desktops only ever contain the <i>generated</i> C, C++ or Python. So this choice is about who builds and maintains the <i>tool</i>, how fast it can change, and certification of the tool itself. It isn't about the runtime environment.</p>
+
+<h4>Certification: why the generator usually doesn't need qualifying</h4>
+<div class="cols">
+  <div><span class="good">Path 1: verify the generated code</span><br>Generated code is reviewed and tested like hand-written code (requirements-based tests, coverage). The generator is then just a productivity tool and <b>needs no DO-330 qualification</b>. Most teams take this path.</div>
+  <div><span class="bad">Path 2: trust the generator's output</span><br>Skipping review or tests of generated code means the generator must be <b>qualified under DO-330</b>, up to TQL-1 for Level A software. That's a major effort, and a small tool with few, frozen dependencies helps a lot here, whatever the language.</div>
+</div>
+<p class="callout">So the language matters for certification mainly if you want Path 2. If you're planning on Path 1 (my assumption until you say otherwise), pick the language your team can maintain best.</p>
+
+<h4>How the options compare for msgdef specifically</h4>
+<table>
+  <tr><th></th><th>Python</th><th>C++</th><th>Rust</th><th>Go</th></tr>
+  <tr><td>Speed of building and changing the tool</td><td class="good">fast</td><td class="bad">slow</td><td>medium</td><td>medium</td></tr>
+  <tr><td>YAML errors with exact line/column</td><td class="good">ruamel.yaml keeps positions</td><td>yaml-cpp has marks</td><td>possible, fewer options</td><td>yaml.v3 node positions</td></tr>
+  <tr><td>Templating the output code</td><td class="good">Jinja2 (mature)</td><td>inja, or hand-written</td><td>Tera / Askama</td><td>text/template</td></tr>
+  <tr><td>Getting it to your team</td><td>pip / pipx from an internal index</td><td class="good">one binary</td><td class="good">one binary</td><td class="good">one binary</td></tr>
+  <tr><td>Evidence if Path 2 is ever needed</td><td class="bad">more dependencies to freeze</td><td>fewer dependencies</td><td>fewer dependencies</td><td>fewer dependencies</td></tr>
+  <tr><td>Who on your team can maintain it</td><td colspan="4" style="color:var(--muted)">only you can say. This is often the deciding factor</td></tr>
+</table>
+
+<h4>What a change looks like day to day</h4>
+<p>Most work on msgdef will be adding things to the YAML language and tweaking output templates. In Python, a new field option is typically a validation rule plus a few template lines:</p>
+<pre># validate.py
+if f.invalid is not None and not f.type.fits(f.invalid):
+    error(f, f"invalid value {f.invalid:#x} does not fit in {f.type}")
+
+{# cpp/field_decode.j2 #}
+{% if f.invalid is not none %}
+  out.{{ f.name }}_valid = (raw != {{ f.invalid }}u);
+{% endif %}</pre>
+<p>In C++ the same change usually means string-building code and recompiling the tool. It works, but every tweak to the output is slower.</p>
+
+<h4>My recommendation, and when I'd change it</h4>
+<ul>
+  <li><b>Python</b>, if your team can maintain Python. It's the fastest way to evolve a language like msgdef's YAML, it gives the best error messages, and you can still ship a single executable later (e.g. with PyInstaller) if pip is a hassle.</li>
+  <li><b>C++</b>, if your team is mostly C++ and nobody wants to own a Python tool.</li>
+  <li><b>Rust or Go</b>, only if someone on the team already knows it and a single dependency-free binary matters to you.</li>
+</ul>
+<p style="color:var(--muted)">Helpful to add in the note: which languages your team is comfortable maintaining, and whether you expect Path 1 or Path 2 for certification.</p>

@@ -1,0 +1,22 @@
+{
+  "pb": {
+    "0": "y",
+    "1": "y",
+    "2": "y"
+  },
+  "pbfix": {},
+  "a": {},
+  "chips": {
+    "landing": [
+      "B"
+    ],
+    "parallel": [
+      "C"
+    ]
+  },
+  "next": "ask",
+  "rank": {},
+  "pairs": {},
+  "explain": {},
+  "xpending": {}
+}

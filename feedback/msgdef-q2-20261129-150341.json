@@ -1,0 +1,24 @@
+{
+  "pb": {
+    "1": "y",
+    "2": "y",
+    "3": "y"
+  },
+  "pbfix": {},
+  "a": {},
+  "chips": {
+    "target": [
+      "Both: public protocols and private ICDs"
+    ],
+    "text": [
+      "Yes, binary and text from the start"
+    ],
+    "layers": [
+      "All of it (1–5)"
+    ],
+    "first": [
+      "GDL 90"
+    ]
+  },
+  "next": "ask"
+}

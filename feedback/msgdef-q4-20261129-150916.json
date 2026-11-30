@@ -1,0 +1,33 @@
+{
+  "pb": {
+    "0": "y",
+    "1": "y",
+    "2": "y",
+    "3": "y",
+    "4": "y"
+  },
+  "pbfix": {},
+  "a": {},
+  "chips": {},
+  "next": "ask",
+  "rank": {
+    "order": [
+      "GDL 90 (binary, framing, byte stuffing, CRC)",
+      "NMEA 0183 (text sentences, XOR checksum)",
+      "u-blox UBX (binary, sync bytes, Fletcher checksum)",
+      "ADS-B (bit-packed 112-bit frames, CRC-24)",
+      "AIS (bits inside NMEA text)",
+      "MAVLink (binary, CRC seeded per message)",
+      "Modbus (registers, request / response)",
+      "Our private ICDs"
+    ]
+  },
+  "pairs": {
+    "trade": {
+      "0": "b",
+      "1": "b",
+      "2": "a",
+      "3": "b"
+    }
+  }
+}

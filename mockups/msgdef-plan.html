@@ -1,0 +1,823 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>msgdef · explore round 2</title>
+<style>
+  :root {
+    --bg: #f7f7f5; --card: #ffffff; --ink: #1d1d1f; --muted: #6b6b70; --line: #e2e2de; --soft: #f1f1ee;
+    --accent: #3b5bdb; --accent-soft: #e7ecff; --good: #2b8a3e; --good-soft: #e6f4ea; --bad: #c92a2a; --bad-soft: #fdecec;
+    --warn: #b7791f; --warn-soft: #fdf3e1; --radius: 12px;
+    --ui: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    --mono: ui-monospace, "Cascadia Code", Consolas, monospace;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg: #141416; --card: #1d1d20; --ink: #ececec; --muted: #9a9aa2; --line: #303036; --soft: #18181b;
+      --accent: #7b93ff; --accent-soft: #232b4a; --good: #69db7c; --good-soft: #1d3324; --bad: #ff8787; --bad-soft: #3d2020;
+      --warn: #f0b955; --warn-soft: #3a2e18; }
+  }
+  :root { color-scheme: light dark; }
+  * { box-sizing: border-box; scrollbar-width: thin; scrollbar-color: var(--line) transparent; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font: 15px/1.55 var(--ui); -webkit-font-smoothing: antialiased; }
+  main { max-width: 1120px; margin: 0 auto; padding: 40px 24px 130px; }
+  h1 { font-size: 28px; font-weight: 700; letter-spacing: -.02em; margin: 0; }
+  .round { display: inline-block; font-weight: 600; font-size: 12px; background: var(--accent-soft); color: var(--accent);
+    border-radius: 999px; padding: 3px 10px; margin: 8px 0 24px; letter-spacing: .01em; }
+
+  /* cards */
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: 22px 24px 20px; margin-bottom: 18px; }
+  .card h2 { font-size: 17px; font-weight: 650; margin: 0 0 4px; letter-spacing: -.01em; display: flex; align-items: center; }
+  .num { display: inline-grid; place-items: center; flex: none; width: 24px; height: 24px; border-radius: 50%; background: var(--accent-soft);
+    color: var(--accent); font: 700 12px var(--ui); margin-right: 10px; }
+  .why { font-size: 13.5px; color: var(--muted); margin: 0 0 14px; }
+  .why b { font-weight: 600; color: var(--ink); }
+
+  /* playback */
+  .sticky { background: var(--card); border: 1px solid var(--line); border-left: 4px solid var(--accent); border-radius: var(--radius);
+    padding: 20px 24px; margin-bottom: 26px; }
+  .sticky h2 { font-size: 13px; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); margin: 0 0 10px; }
+  .pb { display: flex; gap: 14px; align-items: flex-start; padding: 10px 0; border-top: 1px solid var(--line); }
+  .pb:first-of-type { border-top: 0; padding-top: 2px; }
+  .pb .t { flex: 1; }
+  .pb.yes .t { color: var(--good); } .pb.no .t { text-decoration: line-through; color: var(--muted); }
+  .pbb { display: flex; gap: 6px; flex: none; }
+  .mini { font: 500 12px var(--ui); border: 1px solid var(--line); background: var(--card); color: var(--muted); border-radius: 6px; padding: 3px 9px; cursor: pointer; }
+  .mini:hover { color: var(--ink); border-color: var(--muted); }
+  .mini.on.y { background: var(--good); color: #fff; border-color: var(--good); }
+  .mini.on.n { background: var(--bad); color: #fff; border-color: var(--bad); }
+  .pbfix { width: 100%; margin-top: 8px; font: 14px var(--ui); padding: 7px 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--soft); color: var(--ink); }
+  .conf { margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--line); font-size: 13.5px; color: var(--muted); }
+  .meter { display: inline-block; width: 120px; height: 6px; border-radius: 3px; background: var(--line); vertical-align: middle; margin: 0 8px; overflow: hidden; }
+  .meter i { display: block; height: 100%; background: var(--accent); border-radius: 3px; }
+
+  /* inputs */
+  textarea, input[type=text] { width: 100%; font: 14.5px var(--ui); color: var(--ink); background: var(--soft); border: 1px solid var(--line);
+    border-radius: 8px; padding: 9px 12px; transition: border-color .15s, box-shadow .15s; }
+  textarea:focus, input[type=text]:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); background: var(--card); }
+  textarea { min-height: 96px; resize: vertical; }
+  textarea.mono { font: 13px/1.5 var(--mono); min-height: 160px; }
+  .chips { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
+  .chip { font: 500 14px var(--ui); background: var(--card); color: var(--ink); border: 1px solid var(--line); border-radius: 999px; padding: 5px 14px; cursor: pointer; transition: all .12s; }
+  .chip:hover { border-color: var(--accent); color: var(--accent); }
+  .chip.sel { background: var(--accent); border-color: var(--accent); color: #fff; }
+
+  /* what next */
+  .next { display: grid; gap: 12px; margin-bottom: 4px; }
+  .opt { border: 1px solid var(--line); border-radius: 10px; padding: 14px 16px; cursor: pointer; background: var(--card); text-align: left; color: var(--ink); font: inherit; transition: all .12s; }
+  .opt:hover { border-color: var(--accent); }
+  .opt b { font-size: 15px; font-weight: 650; display: block; margin-bottom: 2px; }
+  .opt small { color: var(--muted); font-size: 13px; }
+  .opt.sel { border-color: var(--accent); background: var(--accent-soft); box-shadow: 0 0 0 1px var(--accent); }
+
+  /* bottom bar */
+  .bar { position: fixed; left: 0; right: 0; bottom: 0; background: color-mix(in srgb, var(--card) 88%, transparent); backdrop-filter: blur(10px);
+    border-top: 1px solid var(--line); padding: 12px 24px; display: flex; gap: 12px; align-items: center; justify-content: center; z-index: 5; }
+  .bar .st { color: var(--muted); font-size: 13.5px; }
+  .btn { font: 600 14px var(--ui); border-radius: 8px; padding: 8px 18px; cursor: pointer; border: 1px solid var(--line); background: var(--card); color: var(--ink); }
+  .btn:hover { border-color: var(--muted); }
+  .btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .btn:disabled { opacity: .6; cursor: default; }
+  #msg { font-size: 13.5px; }
+  #msg.ok { color: var(--good); } #msg.err { color: var(--bad); }
+  details { margin-top: 14px; font-size: 13px; color: var(--muted); }
+  details summary { cursor: pointer; }
+  details pre { white-space: pre-wrap; font: 12px/1.5 var(--mono); background: var(--card); border: 1px solid var(--line); padding: 12px; border-radius: 8px; color: var(--ink); }
+
+  /* design options */
+  .fig { margin: 4px 0 16px; }
+  .dopts { display: grid; gap: 12px; margin-bottom: 12px; }
+  .dopt { min-width: 0; border: 1px solid var(--line); border-radius: 10px; padding: 14px; background: var(--card); display: flex; flex-direction: column; gap: 10px; transition: all .12s; }
+  .dopt:hover { border-color: color-mix(in srgb, var(--accent) 50%, var(--line)); }
+  .dopt.sel { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); background: color-mix(in srgb, var(--accent-soft) 40%, var(--card)); }
+  .dh { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; }
+  .dh b { font-size: 14.5px; font-weight: 650; }
+  .rec { font: 600 11px var(--ui); background: var(--accent-soft); color: var(--accent); border-radius: 999px; padding: 2px 8px; white-space: nowrap; }
+  .dopt pre { font: 12px/1.5 var(--mono); background: var(--soft); border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; margin: 0; overflow-x: auto; }
+  .dopt ul { margin: 0; padding-left: 18px; font-size: 13px; flex: 1; }
+  .dopt li { margin: 2px 0; }
+  .dopt li.pro::marker { content: "+  "; color: var(--good); font-weight: 700; }
+  .dopt li.con::marker { content: "−  "; color: var(--bad); font-weight: 700; }
+  .dopt .chip { align-self: flex-start; }
+  .dnote { font-size: 13px; color: var(--muted); background: var(--warn-soft); border-radius: 8px; padding: 8px 12px; margin: 4px 0 12px; }
+
+  /* ranking */
+  ol.rank { list-style: none; padding: 0; margin: 0 0 12px; }
+  .rank li { display: flex; align-items: center; gap: 10px; padding: 8px 10px; margin-bottom: 6px; border: 1px solid var(--line); border-radius: 8px; background: var(--card); }
+  .rank .rk { display: inline-grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; background: var(--accent-soft); color: var(--accent); font: 700 12px var(--ui); }
+  .rank .rl { flex: 1; font-size: 14px; }
+  .rank .mini:disabled { opacity: .3; cursor: default; }
+
+  /* trade-off pairs */
+  .pair { display: grid; grid-template-columns: 1fr auto 1fr auto; gap: 10px; align-items: stretch; margin-bottom: 10px; }
+  .side { font: 14px/1.4 var(--ui); text-align: left; padding: 10px 12px; border: 1px solid var(--line); border-radius: 8px; background: var(--card); color: var(--ink); cursor: pointer; }
+  .side:hover { border-color: var(--accent); }
+  .side.sel { border-color: var(--accent); background: var(--accent-soft); box-shadow: 0 0 0 1px var(--accent); }
+  .pair .vs { align-self: center; font-size: 12px; color: var(--muted); text-transform: uppercase; letter-spacing: .05em; }
+  .pair .dep { align-self: center; }
+
+  /* figures from earlier rounds */
+  .codes { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+  .codes > div { border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; background: var(--card); }
+  .codes b { font-size: 14px; font-weight: 650; }
+  .codes pre { font: 12px/1.45 var(--mono); margin: 6px 0; overflow-x: auto; }
+  .codes small { font-size: 12px; color: var(--muted); }
+  .spec { position: relative; height: 130px; }
+  .spec-bar { height: 8px; border-radius: 4px; background: linear-gradient(90deg, var(--accent), #9775fa 50%, var(--good)); }
+  .spec-ends { display: flex; justify-content: space-between; font-size: 12px; color: var(--muted); margin-top: 4px; }
+  .spec-items { position: relative; height: 92px; }
+  .spec-items span { position: absolute; top: 6px; font-size: 13.5px; font-weight: 600; white-space: nowrap; padding-left: 8px; border-left: 2px solid var(--line); }
+  .spec-items small { display: block; font-weight: 400; font-size: 11.5px; color: var(--muted); }
+  .layers { display: flex; align-items: stretch; gap: 6px; flex-wrap: wrap; }
+  .layers div { flex: 1; min-width: 110px; border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; font-size: 13.5px; font-weight: 600; background: var(--card); }
+  .layers div b { display: inline-grid; place-items: center; width: 18px; height: 18px; border-radius: 50%; background: var(--soft); color: var(--muted); font: 700 11px var(--ui); margin-right: 6px; }
+  .layers div small { display: block; font-weight: 400; font-size: 11.5px; color: var(--muted); margin-top: 2px; }
+  .layers div.hl { border-color: var(--accent); background: var(--accent-soft); }
+  .layers i { align-self: center; font-style: normal; color: var(--muted); }
+
+  @media (max-width: 900px) {
+    .dopts { grid-template-columns: 1fr !important; }
+    .next { grid-template-columns: 1fr !important; }
+    .pair { grid-template-columns: 1fr; }
+  }
+  /* "Explain more" button + Claude's explanation block */
+  .xbtn { margin-left: auto; flex: none; font: 600 12.5px var(--ui); border: 1px solid var(--line); background: var(--card); color: var(--accent);
+    border-radius: 999px; padding: 4px 12px; cursor: pointer; transition: all .12s; }
+  .xbtn:hover { border-color: var(--accent); background: var(--accent-soft); }
+  .xbtn:disabled { opacity: .5; cursor: default; }
+  .xslot:empty { display: none; }
+  .xp { border: 1px solid color-mix(in srgb, var(--accent) 30%, var(--line)); background: color-mix(in srgb, var(--accent-soft) 35%, var(--card));
+    border-radius: 10px; padding: 16px 18px; margin: 0 0 16px; font-size: 14px; animation: xin .35s ease; }
+  @keyframes xin { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: none; } }
+  .xpart + .xpart { margin-top: 16px; padding-top: 16px; border-top: 1px solid var(--line); }
+  .xlvl { font: 700 11px var(--ui); text-transform: uppercase; letter-spacing: .06em; color: var(--accent); margin-bottom: 8px; }
+  .xp h4 { margin: 14px 0 6px; font-size: 14px; } .xp h4:first-child { margin-top: 0; }
+  .xp p { margin: 6px 0; } .xp ul, .xp ol { margin: 6px 0; padding-left: 20px; } .xp li { margin: 3px 0; }
+  .xp code { font: 12.5px var(--mono); background: var(--soft); border: 1px solid var(--line); border-radius: 4px; padding: 0 4px; }
+  .xp pre { font: 12px/1.5 var(--mono); background: var(--soft); border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; overflow-x: auto; margin: 8px 0; }
+  .xp table { border-collapse: collapse; width: 100%; font-size: 13px; margin: 8px 0; }
+  .xp th, .xp td { text-align: left; padding: 6px 9px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  .xp th { font-size: 12px; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); }
+  .xp .cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; margin: 8px 0; }
+  .xp .cols > div { background: var(--card); border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; }
+  .xp .callout { background: var(--warn-soft); border-radius: 8px; padding: 8px 12px; margin: 8px 0; }
+  .xp .good { color: var(--good); font-weight: 600; } .xp .bad { color: var(--bad); font-weight: 600; }
+  .xp svg { display: block; width: 100%; height: auto; margin: 8px 0; }
+  .xp svg text { fill: var(--ink); font: 12px var(--ui); } .xp svg text.m { fill: var(--muted); font-size: 11px; }
+  .xp svg .box { fill: var(--card); stroke: var(--muted); stroke-width: 1.3; }
+  .xp svg .acc { fill: var(--accent-soft); stroke: var(--accent); stroke-width: 1.3; }
+  .xp svg .ok { fill: var(--good-soft); stroke: var(--good); stroke-width: 1.3; }
+  .xp svg .no { fill: var(--bad-soft); stroke: var(--bad); stroke-width: 1.3; }
+  .xp svg .ln { stroke: var(--muted); stroke-width: 1.4; fill: none; }
+  .xwait { display: flex; align-items: center; gap: 10px; font-size: 13.5px; color: var(--muted); padding: 10px 14px; margin: 0 0 14px;
+    border: 1px dashed var(--line); border-radius: 10px; }
+  .spin { width: 14px; height: 14px; border: 2px solid var(--line); border-top-color: var(--accent); border-radius: 50%; animation: sp .8s linear infinite; }
+  @keyframes sp { to { transform: rotate(360deg); } }
+  .xerr { font-size: 13px; color: var(--bad); background: var(--bad-soft); border-radius: 8px; padding: 8px 12px; margin: 0 0 14px; }
+
+/* ---- timeline ---- */
+.tl { position: sticky; top: 0; z-index: 5; margin: -8px -4px 18px; padding: 10px 12px 9px; background: color-mix(in srgb, var(--bg) 88%, transparent); backdrop-filter: blur(8px); border-bottom: 1px solid var(--line); }
+.tl .tlh { display: flex; justify-content: space-between; align-items: baseline; font-size: 12px; color: var(--muted); margin-bottom: 7px; }
+.tl .tlh b { color: var(--ink); font-weight: 600; }
+.tl .stages { display: grid; grid-template-columns: var(--cols); gap: 6px; }
+.tl .stg { min-width: 0; border-radius: 8px; padding: 6px 8px 7px; background: var(--soft); border: 1px solid var(--line); }
+.tl .stg.cur { border-color: var(--accent); background: var(--accent-soft); }
+.tl .stg.fut { opacity: .55; background: none; border-style: dashed; }
+.tl .sn { display: flex; justify-content: space-between; gap: 6px; font-size: 11.5px; font-weight: 600; white-space: nowrap; overflow: hidden; }
+.tl .sn span { font-weight: 400; color: var(--muted); overflow: hidden; text-overflow: ellipsis; }
+.tl .dots { display: flex; gap: 4px; margin-top: 6px; align-items: center; min-height: 14px; }
+.tl .dot { flex: 1; max-width: 46px; height: 6px; border-radius: 3px; background: var(--good); opacity: .8; position: relative; text-decoration: none; }
+.tl .dot:hover { opacity: 1; outline: 2px solid color-mix(in srgb, var(--good) 35%, transparent); }
+.tl .dot.skip { background: repeating-linear-gradient(90deg, var(--good) 0 4px, transparent 4px 7px); }
+.tl .dot.now { background: var(--accent); opacity: 1; animation: tlp 1.6s ease-in-out infinite; }
+@keyframes tlp { 50% { box-shadow: 0 0 0 4px color-mix(in srgb, var(--accent) 25%, transparent); } }
+.tl .none { font-size: 11px; color: var(--muted); }
+.tl .tip { position: absolute; top: 12px; left: 50%; transform: translateX(-50%); display: none; white-space: nowrap; font: 11.5px var(--ui); color: var(--ink); background: var(--card); border: 1px solid var(--line); border-radius: 6px; padding: 4px 7px; box-shadow: 0 4px 14px rgba(0,0,0,.12); }
+.tl .dot:hover .tip, .tl .dot:focus .tip { display: block; }
+@media (prefers-reduced-motion: reduce) { .tl .dot.now { animation: none; } }
+
+/* ---- plan ---- */
+.sech { font-size: 13px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); margin: 34px 0 10px; display: flex; align-items: center; gap: 10px; }
+.sech::after { content: ""; flex: 1; height: 1px; background: var(--line); }
+.vision { font-size: 19px; line-height: 1.5; font-weight: 500; letter-spacing: -.01em; margin: 0 0 16px; }
+.facts { display: grid; grid-template-columns: repeat(4, minmax(0,1fr)); gap: 10px; }
+.fact { background: var(--soft); border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; }
+.fact b { display: block; font-size: 24px; letter-spacing: -.02em; color: var(--accent); }
+.fact span { font-size: 12.5px; color: var(--muted); }
+.legend { display: flex; flex-wrap: wrap; gap: 14px; font-size: 12.5px; color: var(--muted); margin: 0 0 14px; }
+.tag { display: inline-block; font: 600 10.5px var(--ui); letter-spacing: .03em; border-radius: 999px; padding: 1px 7px; white-space: nowrap; }
+.tag.ok { background: var(--good-soft); color: var(--good); } .tag.dv { background: var(--soft); color: var(--muted); border: 1px solid var(--line); }
+.tag.as { background: var(--warn-soft); color: var(--warn); } .tag.op { background: var(--accent-soft); color: var(--accent); }
+.troot { text-align: center; margin: 0 auto; max-width: 640px; padding: 10px 16px; border-radius: 10px; border: 1px solid var(--accent); background: var(--accent-soft); font-weight: 600; font-size: 14px; position: relative; }
+.troot::after { content: ""; position: absolute; left: 50%; bottom: -15px; height: 14px; border-left: 1.5px solid var(--line); }
+.branches { display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap: 12px; margin-top: 14px; padding-top: 14px; border-top: 1.5px solid var(--line); }
+.br { background: var(--soft); border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; min-width: 0; }
+.br h3 { margin: 0 0 6px; font-size: 14px; } .br h3 small { color: var(--muted); font-weight: 600; margin-right: 6px; }
+.rq { display: grid; grid-template-columns: 34px 1fr auto; gap: 6px; align-items: start; padding: 6px 0; border-top: 1px solid var(--line); font-size: 13px; line-height: 1.4; }
+.rq .rid { font: 600 11px var(--mono); color: var(--muted); padding-top: 2px; }
+.rq .src { display: block; font-size: 11px; color: var(--muted); margin-top: 3px; }
+.fl { font: 600 12px var(--ui); border: 1px solid transparent; background: none; color: var(--muted); border-radius: 6px; padding: 1px 6px; cursor: pointer; opacity: .55; }
+.fl:hover { opacity: 1; border-color: var(--line); }
+.fl.on { opacity: 1; color: var(--bad); border-color: var(--bad); background: var(--bad-soft); }
+.flagged { box-shadow: inset 3px 0 0 var(--bad); padding-left: 8px !important; }
+.fnote { width: 100%; grid-column: 1 / -1; font: 13px var(--ui) !important; padding: 6px 9px !important; margin-top: 2px; }
+.arch svg { display: block; width: 100%; height: auto; }
+.arch svg text { fill: var(--ink); font: 12px var(--ui); } .arch svg text.m { fill: var(--muted); font-size: 11px; }
+.arch svg .box { fill: var(--card); stroke: var(--muted); stroke-width: 1.2; }
+.arch svg .acc { fill: var(--accent-soft); stroke: var(--accent); stroke-width: 1.3; }
+.arch svg .ok { fill: var(--good-soft); stroke: var(--good); stroke-width: 1.3; }
+.arch svg .ln { stroke: var(--muted); stroke-width: 1.4; fill: none; }
+.archnote { font-size: 13px; color: var(--muted); margin: 8px 0 0; }
+.road { display: grid; grid-template-columns: 104px repeat(var(--n), minmax(0,1fr)); gap: 5px 4px; align-items: stretch; font-size: 12px; }
+.road .ln-name { font-weight: 600; color: var(--muted); font-size: 11.5px; align-self: center; }
+.road .mh { text-align: center; font-weight: 700; font-size: 12px; padding: 4px 0; border-radius: 6px; background: var(--soft); }
+.road .mh small { display: block; font-weight: 400; color: var(--muted); font-size: 10.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; padding: 0 3px; }
+.road .mh.first { background: var(--accent-soft); color: var(--accent); }
+.road .bar2 { border-radius: 6px; padding: 5px 8px; font-size: 11.5px; line-height: 1.3; min-width: 0; }
+.road .bar2.acc { background: var(--accent-soft); color: var(--ink); border: 1px solid color-mix(in srgb, var(--accent) 40%, transparent); }
+.road .bar2.warn { background: var(--warn-soft); border: 1px solid color-mix(in srgb, var(--warn) 40%, transparent); }
+.road .bar2.good { background: var(--good-soft); border: 1px solid color-mix(in srgb, var(--good) 40%, transparent); }
+.mss { display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap: 12px; margin-top: 16px; }
+.ms { border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; background: var(--card); min-width: 0; }
+.ms.first { border-color: var(--accent); }
+.ms h3 { margin: 0; font-size: 14px; display: flex; gap: 8px; align-items: baseline; } .ms h3 .mid { font: 700 12px var(--mono); color: var(--accent); }
+.ms h3 .fl { margin-left: auto; }
+.ms h4 { margin: 8px 0 3px; font-size: 11px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); }
+.ms ul { margin: 0; padding-left: 17px; font-size: 12.5px; line-height: 1.45; }
+.ms ul.done li::marker { content: "✓  "; color: var(--good); }
+.lst .li { display: grid; grid-template-columns: 30px 1fr auto; gap: 8px; padding: 8px 0; border-top: 1px solid var(--line); font-size: 14px; align-items: start; }
+.lst .li:first-child { border-top: none; }
+.lst .rid { font: 600 11px var(--mono); color: var(--muted); padding-top: 3px; }
+.lst .mit { display: block; font-size: 13px; color: var(--muted); margin-top: 2px; } .lst .mit b { color: var(--good); font-weight: 600; }
+@media (max-width: 860px) { .branches, .mss { grid-template-columns: 1fr; } .facts { grid-template-columns: repeat(2, 1fr); } .road { overflow-x: auto; } }
+
+/* ---- after Send: live status from Claude ---- */
+.think { position: fixed; left: 50%; bottom: 84px; transform: translateX(-50%); z-index: 20; width: min(560px, 92vw);
+  background: var(--card); border: 1px solid color-mix(in srgb, var(--accent) 45%, var(--line)); border-radius: 14px;
+  box-shadow: 0 14px 40px rgba(0,0,0,.22); padding: 14px 16px 12px; animation: xin .3s ease; }
+.think .th { display: flex; align-items: center; gap: 10px; font-weight: 650; font-size: 15px; }
+.think .th .el { margin-left: auto; font: 500 12px var(--ui); color: var(--muted); }
+.think .th .x { border: none; background: none; color: var(--muted); cursor: pointer; font-size: 15px; padding: 0 2px; }
+.think ol { list-style: none; margin: 10px 0 0; padding: 0; font-size: 13.5px; }
+.think li { display: flex; gap: 9px; align-items: center; padding: 3px 0; color: var(--muted); }
+.think li.cur { color: var(--ink); }
+.think li .ic { flex: none; width: 16px; text-align: center; color: var(--good); }
+.think .dotsx::after { content: ""; animation: dd 1.4s steps(4) infinite; }
+@keyframes dd { 0% { content: ""; } 25% { content: "."; } 50% { content: ".."; } 75% { content: "..."; } }
+.think .go { display: flex; align-items: center; gap: 12px; margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--line); font-size: 13.5px; }
+.think .go a { text-decoration: none; }
+.think.ready { border-color: var(--good); }
+.think .ok { display: inline-grid; place-items: center; width: 18px; height: 18px; border-radius: 50%; background: var(--good); color: var(--card); font-size: 12px; }
+.thinking-dim main { opacity: .55; transition: opacity .3s; }
+@media (prefers-reduced-motion: reduce) { .think .dotsx::after { animation: none; content: "…"; } }
+</style>
+</head>
+<body>
+<main id="app"></main>
+<div class="bar"><span class="st" id="st"></span><button class="btn" id="copy">Copy instead</button><button class="btn primary" id="send">Send to Claude</button><span id="msg"></span></div>
+
+<script>
+/* ---- ROUND DATA: Claude writes this part each round ---- */
+const ROUND = {
+  id: "msgdef-plan-1",
+  project: "msgdef",
+  label: "Stage 3 · Plan · draft 1",
+  carryFrom: "msgdef-x2",
+  timeline: {
+    stages: [
+      { name: "Discover", note: "vision & requirements", rounds: [
+        { id: "msgdef-discover-v1", page: "message-parser-discover.html", topic: "Vision, users, requirements" },
+        { id: "msgdef-discover-r2", page: "msgdef-discover-r2.html", topic: "Requirements tree" },
+        { id: "msgdef-q1", page: "msgdef-q1.html", topic: "Show me one message" },
+        { id: "msgdef-q2", page: "msgdef-q2.html", topic: "Real targets: your ICDs" },
+        { id: "msgdef-q3", page: "msgdef-q3.html", topic: "Which side of GDL 90" },
+        { id: "msgdef-q4", page: "msgdef-q4.html", topic: "Build order" },
+        { id: "msgdef-q5", page: "msgdef-q5.html", topic: "First-release languages" },
+        { id: "msgdef-q6", page: "msgdef-q6.html", topic: "Contradictions to settle" } ] },
+      { name: "Explore", note: "design options", rounds: [
+        { id: "msgdef-x1", page: "msgdef-x1.html", topic: "YAML language (you asked about the generator first)", skipped: true },
+        { id: "msgdef-x2", page: "msgdef-x2.html", topic: "Generator language: C++ (YAML questions skipped)", skipped: true } ] },
+      { name: "Plan", note: "you started it", rounds: [
+        { id: "msgdef-plan-1", page: "msgdef-plan.html", topic: "Draft plan 1" } ] },
+      { name: "Build", note: "", rounds: [] }
+    ]
+  },
+  playback: {
+    title: "Assumptions built into this plan (still unconfirmed; tick ✓ or ✕)",
+    items: [
+      "msgdef has no built-in importers. Instead a Claude skill reads ICD documents and writes msgdef YAML, which a person reviews.",
+      "The embedded mode is the certifiable path (MISRA, no heap, traceable to the YAML). The convenient layer is for desktop and tooling only.",
+      "Embedded output targets C99 / C++11. Desktop C++ may use C++17.",
+      "The first release is GDL 90 in C++. Users are your team / company."
+    ],
+    confidence: 90,
+    gaps: "Here's the draft you asked for. Anything not settled yet is marked, and the plan uses my recommendation there for now. The three YAML questions are asked again at the bottom, along with two new ones the plan surfaced. Flag anything you'd change with ✎."
+  },
+  plan: {
+    vision: "Describe each ICD message once in YAML, reviewed against the ICD, and get verified encode + decode code in C, C++ and Python, from raw bytes to typed fields, on everything from bare-metal microcontrollers to desktop tools.",
+    facts: [["7", "public protocols in v1, plus your private ICDs"], ["3", "output languages (C++ first)"], ["9", "milestones, M0 to M8, in your build order"], ["5", "open decisions, below"]],
+    tree: [
+      { id: "R1", title: "Describe messages in YAML", items: [
+        ["R1.1", "Binary fields of any bit width: signed / unsigned, big / little endian", "dv", "needed by the 7 protocols"],
+        ["R1.2", "Fields are sequential, with at: offset checks", "op", "Q1"],
+        ["R1.3", "Text sentences use the same field-list model as binary", "op", "Q2"],
+        ["R1.4", "Scale, offset, units and invalid values, with expressions when keywords can't say it", "op", "Q3"],
+        ["R1.5", "Enums, optional fields, arrays, repeated / variable-length blocks, nesting", "dv", "needed by UBX, AIS, MAVLink"],
+        ["R1.6", "Comments and ICD references carry into generated code and docs", "dv", "traceability"] ] },
+      { id: "R2", title: "Raw bytes to fields: the whole path", items: [
+        ["R2.1", "Frame finding: sync / flag bytes, byte stuffing, length fields", "ok", "round 3"],
+        ["R2.2", "Checksums: CRC-16, CRC-24, XOR, Fletcher, per-message CRC seed", "ok", "round 3"],
+        ["R2.3", "Routing by message ID; request / response pairs (Modbus)", "ok", "round 3"],
+        ["R2.4", "Plain encode / decode functions, with a callback stream parser on top", "ok", "round 4"],
+        ["R2.5", "CPR, 6-bit armor and multi-sentence reassembly are msgdef built-ins", "op", "Q5"],
+        ["R2.6", "msgdef stops at bytes: your code owns ports and drivers", "op", "Q4"] ] },
+      { id: "R3", title: "Generated code", items: [
+        ["R3.1", "C, C++ and Python; C++ first", "ok", "rounds 1, 5"],
+        ["R3.2", "Embedded mode: no heap, MISRA C / C++, C99 / C++11, the certifiable path", "as", "round 6 reading"],
+        ["R3.3", "Convenient layer for desktop and tools: C++17, Python", "as", "round 6 reading"],
+        ["R3.4", "Runs on bare-metal, RTOS, embedded Linux and desktop", "ok", "round 3"],
+        ["R3.5", "Every generated function traces back to a YAML line", "as", "round 6 reading"] ] },
+      { id: "R4", title: "The generator", items: [
+        ["R4.1", "Written in C++", "ok", "Explore 2"],
+        ["R4.2", "Errors point to file:line:column, with a likely fix", "as", "discovery, not reviewed"],
+        ["R4.3", "Also generates docs with offset tables, and test vectors", "dv", "review + proof"],
+        ["R4.4", "Generated code is verified, so the tool itself needs no DO-330 qualification", "as", "Explore 2 explanation"] ] },
+      { id: "R5", title: "Authoring with Claude", items: [
+        ["R5.1", "No built-in importers", "ok", "round 5"],
+        ["R5.2", "A Claude skill drafts YAML from ICD documents (PDF, Excel, XML)", "ok", "round 5"],
+        ["R5.3", "A person reviews every drafted YAML against its ICD", "as", "round 6 reading"] ] },
+      { id: "R6", title: "Protocols and proof", items: [
+        ["R6.1", "v1 = all seven protocols end to end, plus your private ICDs", "ok", "round 4"],
+        ["R6.2", "Order: GDL 90 → NMEA → UBX → ADS-B → AIS → MAVLink → Modbus → private", "ok", "round 4"],
+        ["R6.3", "GDL 90 roles: receive, send, simulate, decode logs", "ok", "round 3"],
+        ["R6.4", "Proof: round-trip tests, match an existing decoder, live + recorded captures, EFB accepts our GDL 90", "ok", "rounds 3, 4"],
+        ["R6.5", "Users are your team: internal packaging and docs are enough", "as", "round 6 reading"] ] }
+    ],
+    arch: `<svg viewBox="0 0 900 300" role="img" aria-label="ICD documents go to the Claude ICD skill, which drafts msgdef YAML that you review. The C++ generator parses, validates and models the YAML and fills templates to produce C, C++, Python, docs and test vectors, using runtime built-ins. Generated code goes into products and desktop tools.">
+  <defs><marker id="ah" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L8 4 L0 8 z" style="fill:var(--muted)"/></marker></defs>
+  <rect x="8" y="104" width="112" height="62" rx="8" class="box"/><text x="64" y="130" text-anchor="middle">ICD documents</text><text x="64" y="148" text-anchor="middle" class="m">PDF · Excel · XML</text>
+  <rect x="142" y="104" width="112" height="62" rx="8" class="acc"/><text x="198" y="130" text-anchor="middle">ICD skill</text><text x="198" y="148" text-anchor="middle" class="m">Claude drafts</text>
+  <rect x="276" y="104" width="112" height="62" rx="8" class="ok"/><text x="332" y="130" text-anchor="middle">msgdef YAML</text><text x="332" y="148" text-anchor="middle" class="m">you review · in git</text>
+  <path d="M120 135 H138" class="ln" marker-end="url(#ah)"/><path d="M254 135 H272" class="ln" marker-end="url(#ah)"/><path d="M388 135 H406" class="ln" marker-end="url(#ah)"/>
+  <rect x="410" y="22" width="178" height="218" rx="10" class="acc" style="fill-opacity:.35"/>
+  <text x="499" y="44" text-anchor="middle">msgdef generator</text><text x="499" y="60" text-anchor="middle" class="m">C++ · runs on dev machines / CI</text>
+  <rect x="426" y="72" width="146" height="30" rx="6" class="box"/><text x="499" y="92" text-anchor="middle">parse (line / column)</text>
+  <rect x="426" y="110" width="146" height="30" rx="6" class="box"/><text x="499" y="130" text-anchor="middle">validate (at: checks)</text>
+  <rect x="426" y="148" width="146" height="30" rx="6" class="box"/><text x="499" y="168" text-anchor="middle">one message model</text>
+  <rect x="426" y="186" width="146" height="30" rx="6" class="box"/><text x="499" y="206" text-anchor="middle">templates per language</text>
+  <path d="M499 102 V108 M499 140 V146 M499 178 V184" class="ln"/>
+  <rect x="410" y="252" width="178" height="40" rx="8" class="ok"/><text x="499" y="270" text-anchor="middle">runtime built-ins</text><text x="499" y="285" text-anchor="middle" class="m">CRCs · CPR · 6-bit armor</text>
+  <g>
+  <rect x="616" y="22" width="150" height="34" rx="6" class="box"/><text x="691" y="44" text-anchor="middle">C99 · embedded</text>
+  <rect x="616" y="64" width="150" height="34" rx="6" class="box"/><text x="691" y="86" text-anchor="middle">C++ · embedded / conv.</text>
+  <rect x="616" y="106" width="150" height="34" rx="6" class="box"/><text x="691" y="128" text-anchor="middle">Python</text>
+  <rect x="616" y="148" width="150" height="34" rx="6" class="box"/><text x="691" y="170" text-anchor="middle">docs + offset tables</text>
+  <rect x="616" y="190" width="150" height="34" rx="6" class="box"/><text x="691" y="212" text-anchor="middle">test vectors</text>
+  </g>
+  <path d="M588 201 C600 201 600 39 612 39 M588 201 C600 201 600 81 612 81 M588 201 C600 201 600 123 612 123 M588 201 C600 201 600 165 612 165 M588 201 H612" class="ln"/>
+  <path d="M588 272 C604 272 604 140 612 140" class="ln" style="stroke-dasharray:4 3"/>
+  <rect x="790" y="30" width="104" height="62" rx="8" class="ok"/><text x="842" y="56" text-anchor="middle">Products</text><text x="842" y="74" text-anchor="middle" class="m">MCU · RTOS · Linux</text>
+  <rect x="790" y="114" width="104" height="62" rx="8" class="ok"/><text x="842" y="140" text-anchor="middle">Tools</text><text x="842" y="158" text-anchor="middle" class="m">desktop · tests · sim</text>
+  <path d="M766 39 H786 M766 81 H786" class="ln" marker-end="url(#ah)"/><path d="M766 123 C778 123 778 145 786 145" class="ln" marker-end="url(#ah)"/>
+  <path d="M766 207 C780 207 780 160 786 160" class="ln" style="stroke-dasharray:4 3" marker-end="url(#ah)"/>
+</svg>`,
+    archNote: "Only the generated code (and the runtime built-ins it calls) reaches your products. The ICD skill and the generator run on developer machines and CI.",
+    milestones: [
+      { id: "M0", name: "Foundation", proto: "toy message", engine: ["YAML core: integers, enums, bit fields, at: checks", "Message model + validation with file:line:col errors", "C++ generator skeleton, CMake, CI", "Golden-file tests of generator output"], done: ["A toy message round-trips in generated C++", "A deliberate YAML mistake gives a precise error"] },
+      { id: "M1", name: "GDL 90 in C++", proto: "GDL 90", engine: ["Flag bytes + byte stuffing", "CRC-16-CCITT", "Message-ID routing", "Stream parser with callbacks", "Embedded (no heap) + convenient C++ output"], done: ["Round-trip tests for every GDL 90 message", "Matches an existing decoder on a recorded capture", "Live decode from your receiver (UDP / serial)", "Your EFB accepts GDL 90 that msgdef produced", "Embedded output passes the MISRA checker"] },
+      { id: "M2", name: "NMEA 0183 + C and Python", proto: "NMEA", engine: ["Text encoding in the same field model", "XOR checksum, empty fields, talker IDs", "C and Python backends; GDL 90 brought up in both"], done: ["Recorded NMEA logs decode identically in C, C++ and Python", "GDL 90 tests pass in all three languages"] },
+      { id: "M3", name: "u-blox UBX", proto: "UBX", engine: ["Little-endian fields", "Fletcher checksum", "Repeated blocks counted by a field"], done: ["Decodes a live receiver or u-center log", "Round-trip for configuration messages"] },
+      { id: "M4", name: "ADS-B", proto: "ADS-B", engine: ["112-bit frames, bit-level fields", "CRC-24", "Cross-message state: CPR position"], done: ["Positions match a reference decoder on a recorded capture"] },
+      { id: "M5", name: "AIS", proto: "AIS", engine: ["6-bit armor inside NMEA", "Multi-sentence reassembly", "Binary message nested in text"], done: ["Matches a reference AIS decoder on a recorded feed"] },
+      { id: "M6", name: "MAVLink", proto: "MAVLink", engine: ["CRC seeded per message (CRC_EXTRA)", "v1 and v2 framing", "Trailing-zero payload truncation"], done: ["Talks to an autopilot or SITL simulator", "Interoperates with an existing MAVLink library"] },
+      { id: "M7", name: "Modbus", proto: "Modbus", engine: ["Request / response pairing", "RTU (CRC-16) and TCP (MBAP header)", "Register maps"], done: ["Reads and writes a Modbus device or simulator"] },
+      { id: "M8", name: "Private ICDs → v1", proto: "private ICDs", engine: ["Whatever your ICDs need, found while writing their YAML", "ARINC 429 / 1553 word formats if your ICDs use them", "Traceability report: YAML ↔ generated code"], done: ["Your private ICDs work end to end", "All v1 proof criteria met for all seven protocols"] }
+    ],
+    lanes: [
+      { name: "C++ output", items: [[0, 8, "embedded (C++11, no heap) + convenient (C++17)", "acc"]] },
+      { name: "C + Python", items: [[2, 8, "C99 embedded + Python, catching up on GDL 90 first", "acc"]] },
+      { name: "ICD skill", items: [[1, 8, "Claude drafts each protocol's YAML from its spec; you review it", "warn"]] },
+      { name: "Certification", items: [[1, 7, "MISRA checker on embedded output in CI", "good"], [8, 8, "trace report", "good"]] }
+    ],
+    defaults: [
+      ["D1", "Build with CMake; the generator itself uses C++17"],
+      ["D2", "YAML parsing with yaml-cpp, which keeps line / column positions for errors"],
+      ["D3", "Output through inja templates (Jinja-style for C++), so tweaking output never means changing generator code"],
+      ["D4", "Tests: GoogleTest for C / C++ output, pytest for Python output, golden files for the generator"],
+      ["D5", "MISRA checking with cppcheck's MISRA addon to start, swapped for your team's qualified checker when certification work begins"],
+      ["D6", "Python output uses the standard library only (dataclasses, struct), Python 3.8+"],
+      ["D7", "One repo: generator/, runtime/, protocols/*.yaml, tests/, skill/ (the ICD skill)"]
+    ],
+    risks: [
+      ["K1", "The YAML language grows too complex trying to express all seven protocols", "Keyword-first (Q3) plus named built-ins (Q5); review the language at the end of every milestone"],
+      ["K2", "The ICD skill drafts YAML that looks right but is subtly wrong", "at: checks, generated offset tables for review, and test vectors taken from the ICD's own examples"],
+      ["K3", "Proof needs hardware and reference tools (receiver, EFB, reference decoders, Modbus device)", "List what you have before M1; use simulators and recorded captures where hardware is missing"],
+      ["K4", "No time budget has been set", "Milestones are ordered, not dated. Each one ends with a working, tested protocol, so you can stop after any of them"]
+    ]
+  },
+  questions: [
+    { id: "pos", type: "options", title: "How are fields positioned in a binary message?",
+      why: "ICD reviewers think in byte offsets, but writing offsets by hand invites mistakes. Example: the first fields of a GDL 90 Traffic Report (message ID 20).",
+      options: [
+        { key: "A", title: "Explicit offsets", code:
+`TrafficReport:
+  id: 20
+  fields:
+    - { name: alert_status, at: "1.7", bits: 4 }
+    - { name: address_type, at: "1.3", bits: 4 }
+    - { name: address,      at: 2,     bits: 24 }
+    - { name: latitude,     at: 5,     bits: 24, signed: true }`,
+          pros: ["Matches the ICD table row by row", "Easy to review against the document"],
+          cons: ["Every offset is typed by hand", "Inserting a field means renumbering"] },
+        { key: "B", title: "Sequential, offsets computed", code:
+`TrafficReport:
+  id: 20
+  fields:
+    alert_status: u4
+    address_type: u4
+    address:      u24
+    latitude:     { type: i24, scale: 180 / 2^23, unit: deg }`,
+          pros: ["Shortest, with no offset bookkeeping", "Reads like a struct"],
+          cons: ["Offsets are invisible in the YAML", "A missed spare field silently shifts everything"] },
+        { key: "C", title: "Sequential + optional offset checks", rec: true, code:
+`TrafficReport:
+  id: 20
+  fields:
+    alert_status: u4
+    address_type: u4
+    address:      { type: u24, at: 2 }
+    latitude:     { type: i24, at: 5, scale: 180 / 2^23, unit: deg }`,
+          pros: ["Short like B", "at: is checked against the computed offset, so a missing field is caught", "Gives DO-178C the traceability it needs"],
+          cons: ["Two ways to write a field", "Authors must choose where to put checks"] }
+      ] },
+    { id: "text", type: "options", title: "How are text sentences like NMEA described?",
+      why: "NMEA is second in your build order, so this decides early whether text and binary share one model. Example: the classic GGA position sentence $GPGGA,123519,4807.038,N,01131.000,E,1,08,0.9,545.4,M,46.9,M,,*47",
+      options: [
+        { key: "A", title: "Field list, same shape as binary", rec: true, code:
+`GGA:
+  encoding: text
+  frame: { start: "$", delimiter: ",", checksum: { type: xor, after: "*" } }
+  fields:
+    time:     { type: time,  format: hhmmss.ss }
+    latitude: { type: angle, format: ddmm.mmmm }
+    lat_dir:  { type: enum,  values: [N, S] }
+    # …`,
+          pros: ["One model for binary and text, so one validator and one generator core", "Field options (units, enums, optional) work the same everywhere"],
+          cons: ["Longer than the sentence itself", "Less obvious at a glance what the line looks like"] },
+        { key: "B", title: "Sentence template", code:
+`GGA:
+  template: "$--GGA,{time:hhmmss.ss},{lat:ddmm.mmmm},{lat_dir:N|S},
+             {lon:dddmm.mmmm},{lon_dir:E|W},{fix:u8},{sats:u8},
+             {hdop:f},{alt:f},M,{geoid:f},M,{age:f?},{station:u16?}*{xor}"`,
+          pros: ["Looks exactly like the sentence", "Very compact"],
+          cons: ["A second mini-language to parse and validate", "Long sentences get hard to read and diff"] }
+      ] },
+    { id: "calc", type: "options", title: "How are conversions and special values expressed?",
+      why: "you chose “the YAML can express everything”. Example: GDL 90 altitude is a 12-bit raw value where feet = raw × 25 − 1000, and 0xFFF means “invalid”.",
+      options: [
+        { key: "A", title: "Fixed keywords only", code:
+`altitude: { type: u12, scale: 25, offset: -1000,
+            unit: ft, invalid: 0xFFF }`,
+          pros: ["Simple and easy to validate", "Generates straightforward MISRA-friendly code"],
+          cons: ["Hits a wall on unusual cases", "The keyword list keeps growing"] },
+        { key: "B", title: "Small expression language", code:
+`altitude: { type: u12, unit: ft,
+            value: "raw * 25 - 1000",
+            valid: "raw != 0xFFF" }`,
+          pros: ["Can express almost anything", "Still compiles to plain code in every language"],
+          cons: ["We have to design, document and test a small language", "Easier to write something unreviewable"] },
+        { key: "C", title: "Keywords first, expressions when needed", rec: true, code:
+`altitude: { type: u12, scale: 25, offset: -1000,
+            unit: ft, invalid: 0xFFF }
+# only when keywords can't say it:
+vertical_velocity: { type: i12, value: "raw * 64",
+                     valid: "raw != -2048" }`,
+          pros: ["Common cases stay simple and reviewable", "Covers the unusual ones without hand-written hooks"],
+          cons: ["Both mechanisms must be built", "Needs a rule for when to use which"] }
+      ],
+      note: "To be upfront: none of these alone handles ADS-B position decoding (CPR). It needs an even and an odd message combined, which is state kept across messages. I'll bring that up as its own topic." },
+    { id: "io", type: "options", title: "Where does msgdef stop: at bytes, or at the wire?",
+      why: "you listed serial, UDP / TCP, CAN, MIL-STD-1553, ARINC 429 and log files. This decides how much msgdef has to build, and how much hardware-specific code sits in the certifiable path. The plan assumes A.",
+      options: [
+        { key: "A", title: "Bytes in, fields out", rec: true, code:
+`// your code owns the port; msgdef owns the bytes
+gdl90::StreamParser p{on_message};
+while (auto n = udp.recv(buf, sizeof buf))
+  p.feed(buf, n);`,
+          pros: ["Generated code has no OS or driver dependencies, so it runs anywhere from bare-metal to desktop", "Nothing hardware-specific to certify", "1553 and ARINC 429 word formats are still described in YAML"],
+          cons: ["Each project writes its own port code", "Test and demo tools need small adapters (shipped as tools, not generated)"] },
+        { key: "B", title: "Generated transport adapters", code:
+`# gdl90.yaml
+transport: { udp: { port: 4000 } }
+
+// generated
+gdl90::UdpReceiver rx{4000, on_message};
+rx.run();`,
+          pros: ["Fastest way to get data flowing", "One consistent API per link"],
+          cons: ["Adapters per OS × link (serial, sockets, SocketCAN, 1553 and 429 cards)", "1553 / 429 card drivers differ by vendor", "Pulls OS code into the certifiable path"] }
+      ],
+      note: "Either way, ARINC 429 (32-bit words: label, SDI, data, SSM) and 1553 (16-bit data words) are message formats msgdef describes. The question is only who reads the hardware." },
+    { id: "state", type: "options", title: "How are the algorithmic parts handled (CPR, 6-bit armor, special CRCs)?",
+      why: "some protocols need more than a field layout. ADS-B position combines an even and an odd frame (CPR), AIS unpacks 6-bit text and joins multi-sentence messages, and MAVLink seeds its CRC per message. From round 5: “the YAML must express everything”, not hand-written hooks.",
+      options: [
+        { key: "A", title: "Built-in algorithms, named in YAML", rec: true, code:
+`position:
+  decode: cpr_airborne     # msgdef built-in
+  needs:  [even_frame, odd_frame]
+payload:
+  armor:  sixbit           # msgdef built-in
+crc: { type: crc16_x25, extra: 50 }`,
+          pros: ["Each algorithm written and tested once per output language, against reference vectors", "The YAML stays declarative and reviewable", "Fits MISRA: a small, fixed, reviewed runtime"],
+          cons: ["A new algorithm needs a msgdef release", "The runtime grows with each protocol"] },
+        { key: "B", title: "User hooks", code:
+`position:
+  decode: hook
+  function: my_cpr_decode  # you write it, per language`,
+          pros: ["Anything is possible without changing msgdef"],
+          cons: ["Written three times (C, C++, Python) by each project", "Outside msgdef's tests and traceability", "Goes against “the YAML must express everything”"] },
+        { key: "C", title: "A, with hooks as an escape hatch", code:
+`# built-ins as in A; hooks allowed,
+# but flagged in the traceability report
+# and refused in embedded / certified builds`,
+          pros: ["Private ICDs are never blocked by a missing built-in"],
+          cons: ["Two mechanisms", "Needs a clear rule for certified builds"] }
+      ],
+      note: "If your private ICDs contain anything unusual (vendor-specific checksums, compression), C becomes the safer choice." }
+  ],
+  nextWhy: "Nothing gets built until you approve. Revising is cheap, so flag anything that looks off.",
+  nextOptions: [
+    ["approve", "Approve the plan", "Start M0: set up the repo, the generator skeleton and CI. Open decisions use my picks unless answered."],
+    ["revise", "Revise the plan", "Another draft based on your flags, notes and decisions."],
+    ["explore", "Back to Explore", "Compare options on a topic first (say which in the note below)."]
+  ],
+  missed: "Anything missing from the plan, or anything you'd add?"
+};
+
+/* ---- generic round renderer ---- */
+(() => {
+  const KEY = "round-" + ROUND.id;
+  const $ = s => document.querySelector(s);
+  const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+  let S; try { S = JSON.parse(localStorage.getItem(KEY)); } catch {} S = S || { pb: {}, pbfix: {}, a: {}, chips: {}, next: "" };
+  S.flag = S.flag || {}; S.fnote = S.fnote || {}; S.rank = S.rank || {}; S.pairs = S.pairs || {}; S.explain = S.explain || {}; S.xpending = S.xpending || {};
+
+
+  if (ROUND.carryFrom) { try { const prev = JSON.parse(localStorage.getItem("round-" + ROUND.carryFrom)) || {};
+    ROUND.questions.forEach(q => { if (!S.explain[q.id] && prev.explain && prev.explain[q.id]) S.explain[q.id] = prev.explain[q.id]; }); } catch {} }
+  /* ---- "Explain more": Claude writes the detail, the page shows it in place ---- */
+  function xpHtml(q) {
+    const parts = S.explain[q.id] || [], p = S.xpending[q.id];
+    return (parts.length ? `<div class="xp">${parts.map((h, n) => `<div class="xpart">${n ? `<div class="xlvl">Even more detail</div>` : ""}${h}</div>`).join("")}</div>` : "")
+      + (p ? `<div class="xwait"><span class="spin"></span>Claude is writing a deeper explanation… <span class="xt" data-since="${p.since}"></span></div>` : "")
+      + (p && p.err ? `<div class="xerr">${esc(p.err)}</div>` : "");
+  }
+  const xRefresh = qid => { const q = ROUND.questions.find(x => x.id === qid), el = document.getElementById("xp-" + qid); if (q && el) el.innerHTML = xpHtml(q);
+    const b = document.querySelector(`[data-x="${qid}"]`); if (b) { b.textContent = S.explain[qid] ? "Explain even more" : "Explain more"; b.disabled = !!S.xpending[qid]; } };
+  async function askExplain(qid) {
+    if (!live) { S.xpending[qid] = { since: Date.now(), err: "“Explain more” needs the planner server. Open this page from the link Claude gave you." }; xRefresh(qid); delete S.xpending[qid]; return; }
+    const q = ROUND.questions.find(x => x.id === qid);
+    try {
+      const r = await fetch("/__explain", { method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ board: ROUND.id, qid, question: q.title, level: (S.explain[qid] || []).length + 1, state: S }) });
+      const j = await r.json(); if (!j.ok) throw new Error("server said no");
+      S.xpending[qid] = { id: j.id, since: Date.now() }; save(); xRefresh(qid);
+    } catch (err) { S.xpending[qid] = { since: Date.now(), err: "Couldn't reach Claude: " + err.message }; xRefresh(qid); delete S.xpending[qid]; }
+  }
+  setInterval(async () => {
+    for (const [qid, p] of Object.entries(S.xpending)) {
+      if (!p.id) continue;
+      try {
+        const j = await (await fetch("/__explain?id=" + encodeURIComponent(p.id))).json();
+        if (j.ready) { (S.explain[qid] = S.explain[qid] || []).push(j.html); delete S.xpending[qid]; save(); xRefresh(qid); }
+      } catch {}
+    }
+    document.querySelectorAll(".xt").forEach(el => { const s = Math.round((Date.now() - +el.dataset.since) / 1000); el.textContent = `(${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")})`; });
+  }, 2000);
+  const rankOf = q => S.rank[q.id] || q.options;
+  const NEXT = ROUND.nextOptions || [["ask", "Keep asking", "Another round of questions, based on these answers."],
+                                     ["plan", "I'm ready: draft the plan", "Move on to requirements and a plan with what you know."]];
+  const save = () => { localStorage.setItem(KEY, JSON.stringify(S)); summary(); };
+  document.title = `${ROUND.project} · ${ROUND.label}`;
+
+
+  const PL = {};
+  function flagBtn(k, label) { PL[k] = label; return `<button class="fl ${S.flag[k] ? "on" : ""}" data-fl="${k}" title="Flag this for a change">✎${S.flag[k] ? " flagged" : ""}</button>`; }
+  function flagNote(k) { return S.flag[k] ? `<input type="text" class="fnote" data-fn="${k}" placeholder="What should change?" value="${esc(S.fnote[k] || "")}">` : ""; }
+  const TAGS = { ok: "confirmed", dv: "follows from scope", as: "assumption", op: "open decision" };
+  function planHtml() {
+    const P = ROUND.plan; if (!P) return "";
+    const qn = id => ROUND.questions.findIndex(q => q.id === id) + 1;
+    const n = P.milestones.length;
+    return `
+      <div class="sech">1 · Vision</div>
+      <div class="card"><p class="vision">${esc(P.vision)}</p>
+        <div class="facts">${P.facts.map(([b, s]) => `<div class="fact"><b>${esc(b)}</b><span>${esc(s)}</span></div>`).join("")}</div></div>
+
+      <div class="sech">2 · Requirements</div>
+      <div class="card">
+        <div class="legend">${Object.entries(TAGS).map(([k, v]) => `<span><span class="tag ${k}">${v}</span></span>`).join("")}<span>✎ flags anything you'd change</span></div>
+        <div class="troot">msgdef: ICD message in YAML → verified encode / decode code</div>
+        <div class="branches">${P.tree.map(br => `<div class="br"><h3><small>${br.id}</small>${esc(br.title)}</h3>
+          ${br.items.map(([id, t, st, src]) => `<div class="rq ${S.flag[id] ? "flagged" : ""}"><span class="rid">${id}</span>
+            <span>${esc(t)}<span class="src"><span class="tag ${st}">${TAGS[st]}</span> ${st === "op" ? `see decision ${esc(src.replace("Q", ""))} below` : esc(src)}</span></span>
+            ${flagBtn(id, id + " " + t)}${flagNote(id)}</div>`).join("")}</div>`).join("")}</div></div>
+
+      <div class="sech">3 · How it fits together</div>
+      <div class="card arch">${P.arch}<p class="archnote">${esc(P.archNote)}</p></div>
+
+      <div class="sech">4 · Roadmap</div>
+      <div class="card">
+        <div class="road" style="--n:${n}"><span class="ln-name">Milestone</span>${P.milestones.map((m, i) => `<div class="mh ${i === 0 ? "first" : ""}">${m.id}<small>${esc(m.proto)}</small></div>`).join("")}
+          ${P.lanes.map(l => `<span class="ln-name">${esc(l.name)}</span>` + (() => { let cells = "", c = 0;
+            l.items.forEach(([f, t, label, cls]) => { if (f > c) cells += `<span style="grid-column:span ${f - c}"></span>`; cells += `<div class="bar2 ${cls}" style="grid-column:span ${t - f + 1}">${esc(label)}</div>`; c = t + 1; });
+            if (c < n) cells += `<span style="grid-column:span ${n - c}"></span>`; return cells; })()).join("")}
+        </div>
+        <div class="mss">${P.milestones.map((m, i) => `<div class="ms ${i === 0 ? "first" : ""} ${S.flag[m.id] ? "flagged" : ""}"><h3><span class="mid">${m.id}</span>${esc(m.name)}${flagBtn(m.id, m.id + " " + m.name)}</h3>
+          <h4>New in the engine</h4><ul>${m.engine.map(x => `<li>${esc(x)}</li>`).join("")}</ul>
+          <h4>Done when</h4><ul class="done">${m.done.map(x => `<li>${esc(x)}</li>`).join("")}</ul>${flagNote(m.id)}</div>`).join("")}</div>
+      </div>
+
+      <div class="sech">5 · Defaults I'll use unless you object</div>
+      <div class="card lst">${P.defaults.map(([id, t]) => `<div class="li ${S.flag[id] ? "flagged" : ""}"><span class="rid">${id}</span><span>${esc(t)}</span>${flagBtn(id, id + " " + t)}${flagNote(id)}</div>`).join("")}</div>
+
+      <div class="sech">6 · Risks</div>
+      <div class="card lst">${P.risks.map(([id, t, m]) => `<div class="li ${S.flag[id] ? "flagged" : ""}"><span class="rid">${id}</span><span>${esc(t)}<span class="mit"><b>Mitigation:</b> ${esc(m)}</span></span>${flagBtn(id, id + " " + t)}${flagNote(id)}</div>`).join("")}</div>
+
+      <div class="sech">7 · Open decisions (the plan uses my pick until you choose)</div>`;
+  }
+  function timelineHtml() {
+    const T = ROUND.timeline; if (!T) return "";
+    const ci = T.stages.findIndex(st => st.rounds.some(r => r.id === ROUND.id)); if (ci < 0) return "";
+    const total = T.stages.reduce((n, st) => n + st.rounds.length, 0);
+    const cols = T.stages.map(st => st.rounds.length ? `${Math.max(st.rounds.length, 2)}fr` : "minmax(150px,1.6fr)").join(" ");
+    return `<nav class="tl" aria-label="Planning timeline"><div class="tlh"><span><b>Round ${total}</b> · stage ${ci + 1} of ${T.stages.length}: <b>${esc(T.stages[ci].name)}</b></span><span>${T.stages.map((st, i) => `${esc(st.name)} ${st.rounds.length}`).join(" · ")}</span></div>
+      <div class="stages" style="--cols:${cols}">${T.stages.map((st, i) => `<div class="stg ${i === ci ? "cur" : i > ci ? "fut" : ""}">
+        <div class="sn">${i + 1} · ${esc(st.name)}<span>${st.rounds.length ? st.rounds.length + (st.rounds.length === 1 ? " round" : " rounds") : esc(st.note)}</span></div>
+        <div class="dots">${st.rounds.length ? st.rounds.map((r, j) => { const now = r.id === ROUND.id;
+          return `<a class="dot ${now ? "now" : ""} ${r.skipped ? "skip" : ""}" ${now ? "" : `href="${esc(r.page)}"`} aria-label="${esc(st.name)} round ${j + 1}: ${esc(r.topic)}"><span class="tip">${j + 1} · ${esc(r.topic)}${now ? " (this round)" : r.skipped ? " (partly skipped, re-asked)" : ""}</span></a>`; }).join("") : `<span class="none">${i > ci ? "not started" : ""}</span>`}</div></div>`).join("")}</div></nav>`;
+  }
+  function render() {
+    const P = ROUND.playback;
+    $("#app").innerHTML = `${timelineHtml()}
+      <h1>${esc(ROUND.project)}</h1><div class="round">${esc(ROUND.label)}</div>
+      <div class="sticky"><h2>${esc(P.title)}</h2>
+        ${P.items.map((t, i) => { const v = S.pb[i]; return `<div class="pb ${v === "y" ? "yes" : v === "n" ? "no" : ""}">
+          <div class="t">${esc(t)}${v === "n" ? `<input class="pbfix" data-fix="${i}" placeholder="What's actually true?" value="${esc(S.pbfix[i] || "")}">` : ""}</div>
+          <div class="pbb"><button class="mini y ${v === "y" ? "on" : ""}" data-pb="${i}" data-v="y">✓ right</button><button class="mini n ${v === "n" ? "on" : ""}" data-pb="${i}" data-v="n">✕ wrong</button></div></div>`; }).join("")}
+        <div class="conf">How well I understand the project: <span class="meter"><i style="width:${P.confidence}%"></i></span>${P.confidence < 50 ? "not enough to plan yet" : P.confidence < 80 ? "getting there" : "I think I could suggest a plan"}<br>${esc(P.gaps)}</div>
+      </div>
+      ${planHtml()}
+      ${ROUND.questions.map((q, i) => `<div class="card" id="card-${q.id}"><h2><span class="num">${i + 1}</span>${esc(q.title)}
+          <button class="xbtn" data-x="${q.id}" ${S.xpending[q.id] ? "disabled" : ""} title="Claude adds a deeper explanation here, with visuals where they help">${S.explain[q.id] ? "Explain even more" : "Explain more"}</button></h2>
+        <p class="why"><b>Why I'm asking:</b> ${esc(q.why)}</p>${q.figure ? `<div class="fig">${q.figure}</div>` : ""}
+        <div class="xslot" id="xp-${q.id}">${xpHtml(q)}</div>
+        ${q.type === "options" ? `<div class="dopts" style="grid-template-columns:repeat(${q.options.length},minmax(0,1fr))">${q.options.map(o => {
+            const on = (S.chips[q.id] || [])[0] === o.key;
+            return `<div class="dopt ${on ? "sel" : ""}"><div class="dh"><b>${o.key === o.title ? esc(o.title) : esc(o.key) + " · " + esc(o.title)}</b>${o.rec ? `<span class="rec">Claude's pick</span>` : ""}</div>
+              ${o.code ? `<pre>${esc(o.code)}</pre>` : ""}<ul>${o.pros.map(p => `<li class="pro">${esc(p)}</li>`).join("")}${o.cons.map(c => `<li class="con">${esc(c)}</li>`).join("")}</ul>
+              <button class="chip ${on ? "sel" : ""}" data-q="${q.id}" data-v="${esc(o.key)}">${on ? "✓ chosen" : "Choose " + esc(o.key)}</button></div>`; }).join("")}</div>
+          ${q.note ? `<p class="dnote">${esc(q.note)}</p>` : ""}
+          <input type="text" data-a="${q.id}" placeholder="A mix, a change, or a reason (optional)…" value="${esc(S.a[q.id] || "")}">`
+        : q.type === "rank" ? `<ol class="rank">${rankOf(q).map((o, j, a) => `<li><span class="rk">${j + 1}</span><span class="rl">${esc(o)}</span>
+            <button class="mini" data-rk="${q.id}" data-j="${j}" data-d="-1" ${j === 0 ? "disabled" : ""}>↑</button><button class="mini" data-rk="${q.id}" data-j="${j}" data-d="1" ${j === a.length - 1 ? "disabled" : ""}>↓</button></li>`).join("")}</ol>
+          <input type="text" data-a="${q.id}" placeholder="A note on the order (optional)…" value="${esc(S.a[q.id] || "")}">`
+        : q.type === "pairs" ? q.pairs.map((p, j) => { const v = (S.pairs[q.id] || {})[j]; return `<div class="pair">
+            <button class="side ${v === "a" ? "sel" : ""}" data-pr="${q.id}" data-j="${j}" data-v="a">${esc(p[0])}</button><span class="vs">or</span>
+            <button class="side ${v === "b" ? "sel" : ""}" data-pr="${q.id}" data-j="${j}" data-v="b">${esc(p[1])}</button>
+            <button class="mini dep ${v === "dep" ? "on y" : ""}" data-pr="${q.id}" data-j="${j}" data-v="dep">it depends</button></div>`; }).join("")
+          + `<input type="text" data-a="${q.id}" placeholder="Anything to explain? (especially for “it depends”)" value="${esc(S.a[q.id] || "")}">`
+        : q.type === "chips" ? `<div class="chips">${q.options.map(o => `<button class="chip ${(S.chips[q.id] || []).includes(o) ? "sel" : ""}" data-q="${q.id}" data-v="${esc(o)}"${q.multi ? " data-multi" : ""}>${esc(o)}</button>`).join("")}</div>
+          ${q.other ? `<input type="text" data-a="${q.id}" placeholder="Other, or a note…" value="${esc(S.a[q.id] || "")}">` : ""}`
+          : `<textarea class="${q.mono ? "mono" : ""}" data-a="${q.id}" placeholder="${esc(q.placeholder || "")}">${esc(S.a[q.id] || "")}</textarea>`}</div>`).join("")}
+      <div class="card"><h2>${esc(ROUND.missed)}</h2><textarea data-a="missed" placeholder="Optional">${esc(S.a.missed || "")}</textarea></div>
+      <div class="card"><h2>What next?</h2><p class="why">${esc(ROUND.nextWhy || "I'll tell you when I think I understand enough to plan, but you decide when that happens.")}</p>
+        <div class="next" style="grid-template-columns:repeat(${NEXT.length},1fr)">${NEXT.map(([k, t, s]) =>
+          `<button class="opt ${S.next === k ? "sel" : ""}" data-next="${k}"><b>${esc(t)}</b><small>${esc(s)}</small></button>`).join("")}
+        </div></div>
+      <details><summary>Preview what gets sent</summary><pre id="pv"></pre></details>`;
+    summary();
+  }
+
+  document.addEventListener("click", e => {
+    const t = e.target.closest("button"); if (!t) return;
+    const d = t.dataset;
+    if (d.x) { askExplain(d.x); return; }
+    if (d.fl) { S.flag[d.fl] = !S.flag[d.fl]; save(); render(); if (S.flag[d.fl]) { const f = document.querySelector(`[data-fn="${d.fl}"]`); f && f.focus(); } return; }
+    if (d.pb !== undefined) { S.pb[d.pb] = S.pb[d.pb] === d.v ? "" : d.v; }
+    else if (d.q) { const c = S.chips[d.q] || []; S.chips[d.q] = "multi" in d ? (c.includes(d.v) ? c.filter(x => x !== d.v) : [...c, d.v]) : [d.v]; }
+    else if (d.next) { S.next = S.next === d.next ? "" : d.next; }
+    else if (d.rk) {
+      const q = ROUND.questions.find(x => x.id === d.rk), a = [...rankOf(q)], j = +d.j, k = j + +d.d;
+      [a[j], a[k]] = [a[k], a[j]]; S.rank[d.rk] = a;
+    }
+    else if (d.pr) { const p = S.pairs[d.pr] = S.pairs[d.pr] || {}; p[d.j] = p[d.j] === d.v ? "" : d.v; }
+    else return;
+    save(); render();
+  });
+  document.addEventListener("input", e => {
+    const d = e.target.dataset;
+    if (d.a) S.a[d.a] = e.target.value; else if (d.fn) S.fnote[d.fn] = e.target.value; else if (d.fix) S.pbfix[d.fix] = e.target.value; else return;
+    save();
+  });
+
+  function text() {
+    const P = ROUND.playback, T = k => (S.a[k] || "").trim();
+    const L = [`${ROUND.project}: ${ROUND.label}`, "", "## Playback check"];
+    P.items.forEach((t, i) => L.push(`- ${S.pb[i] === "y" ? "RIGHT" : S.pb[i] === "n" ? "WRONG" : "not checked"}: ${t}${S.pb[i] === "n" && (S.pbfix[i] || "").trim() ? `\n    actually: ${S.pbfix[i].trim()}` : ""}`));
+    L.push("", ROUND.plan ? "## Open decisions" : "## Answers");
+    ROUND.questions.forEach((q, i) => {
+      if (q.type === "options") {
+        const k = (S.chips[q.id] || [])[0], o = q.options.find(x => x.key === k), rec = q.options.find(x => x.rec);
+        L.push(`${i + 1}. ${q.title}`, `   ${o ? `${o.key} · ${o.title}${o.rec ? " (Claude's pick)" : ""}` : "(no choice)"}${rec && !o ? `. Claude recommended ${rec.key} · ${rec.title}` : ""}`);
+        if (T(q.id)) L.push(`   note: ${T(q.id)}`);
+        L.push(""); return;
+      }
+      if (q.type === "rank") {
+        L.push(`${i + 1}. ${q.title}`, S.rank[q.id] ? "" : "   (not reordered: Claude's suggested order stands)");
+        rankOf(q).forEach((o, j) => L.push(`   ${j + 1}. ${o}`));
+        if (T(q.id)) L.push(`   note: ${T(q.id)}`);
+        L.push(""); return;
+      }
+      if (q.type === "pairs") {
+        L.push(`${i + 1}. ${q.title}`);
+        q.pairs.forEach((p, j) => { const v = (S.pairs[q.id] || {})[j]; L.push(`   - ${v === "a" ? p[0] : v === "b" ? p[1] : v === "dep" ? `IT DEPENDS (${p[0]} / ${p[1]})` : `(no answer) ${p[0]} vs ${p[1]}`}`); });
+        if (T(q.id)) L.push(`   note: ${T(q.id)}`);
+        L.push(""); return;
+      }
+      const v = q.type === "chips" ? [...(S.chips[q.id] || []), T(q.id)].filter(Boolean).join(", ") : T(q.id);
+      L.push(`${i + 1}. ${q.title}`, v ? (q.mono ? "```\n" + v + "\n```" : `   ${v}`) : "   (no answer)", "");
+    });
+    if (ROUND.plan) { const fl = Object.keys(S.flag).filter(k => S.flag[k]);
+      L.push("## Plan items flagged for change");
+      if (!fl.length) L.push("(none flagged; that is not the same as approved, see Next step)");
+      fl.forEach(k => L.push(`- ${PL[k] || k}${(S.fnote[k] || "").trim() ? `\n    change: ${S.fnote[k].trim()}` : ""}`));
+      L.push(""); }
+    if (T("missed")) L.push(`## You should also ask about`, T("missed"), "");
+    const nx = NEXT.find(([k]) => k === S.next);
+    L.push(`## Next step: ${nx ? `${nx[1].toUpperCase()}: ${nx[2]}` : "(not chosen; ask the user before doing anything big)"}`);
+    return L.join("\n");
+  }
+  const answered = () => ROUND.questions.filter(q => q.type === "options" ? (S.chips[q.id] || []).length || (S.a[q.id] || "").trim()
+    : q.type === "rank" ? S.rank[q.id] || (S.a[q.id] || "").trim()
+    : q.type === "pairs" ? Object.values(S.pairs[q.id] || {}).some(Boolean)
+    : q.type === "chips" ? (S.chips[q.id] || []).length || (S.a[q.id] || "").trim() : (S.a[q.id] || "").trim()).length;
+  function summary() {
+    const pv = $("#pv"); if (pv) pv.textContent = text();
+    $("#st").textContent = `${answered()} of ${ROUND.questions.length} decided · skipping keeps my pick`;
+  }
+
+  let live = false;
+  const msg = (t, cls) => { const m = $("#msg"); m.textContent = t; m.className = cls; };
+  if (location.protocol.startsWith("http")) {
+    const ping = () => fetch("/__ping", { cache: "no-store" }).then(r => r.json()).then(j => { live = !!j.waiting; $("#send").hidden = !live; })
+      .catch(() => { live = false; $("#send").hidden = true; }).finally(() => setTimeout(ping, live ? 15000 : 3000));
+    ping();
+  }
+  else $("#send").hidden = true;
+  $("#send").onclick = async () => {
+    const b = $("#send"); b.disabled = true; b.textContent = "Sending…";
+    try {
+      const r = await fetch("/__feedback", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ board: ROUND.id, text: text(), state: S }) });
+      if (!r.ok) throw new Error(r.status);
+      b.textContent = "Sent ✓"; msg("", "ok"); S.sentAt = Date.now(); save(); thClosed = false; thLast = null; watchThink();
+    } catch (err) { b.disabled = false; b.textContent = "Send to Claude"; $("#send").hidden = true; msg("Couldn't reach Claude. Use Copy and paste into the chat.", "err"); }
+  };
+  $("#copy").onclick = async () => {
+    try { await navigator.clipboard.writeText(text()); msg("Copied. Paste it into the chat.", "ok"); }
+    catch { msg("Copy failed. Open 'Preview what gets sent' and copy it from there.", "err"); }
+  };
+
+  /* ---- after Send: show what Claude is doing, then open the next round ---- */
+  const TH = document.createElement("div"); TH.className = "think"; TH.hidden = true; TH.setAttribute("role", "status"); document.body.appendChild(TH);
+  let thPoll = null, thLast = null, thClosed = false;
+  const ago = t => { const s = Math.max(0, Math.round(Date.now() / 1000 - t)); return s < 60 ? `${s}s` : `${Math.floor(s / 60)}m ${String(s % 60).padStart(2, "0")}s`; };
+  function drawThink(st) {
+    if (!st || st.state === "none" || thClosed) { TH.hidden = true; document.body.classList.remove("thinking-dim"); return; }
+    const done = st.state === "ready" || st.state === "done", log = st.log || [], t0 = log.length ? log[0].t : Date.now() / 1000;
+    const head = done ? `<span class="ok">✓</span>${st.state === "ready" ? "Next round is ready" : "Claude has replied"}`
+      : `<span class="spin"></span><span>${st.state === "sent" ? "Sent. Waiting for Claude to pick it up" : "Claude is thinking"}<span class="dotsx"></span></span>`;
+    TH.className = "think" + (done ? " ready" : "");
+    TH.innerHTML = `<div class="th">${head}<span class="el">${done ? "took " + ago(t0 + Date.now() / 1000 - log[log.length - 1].t) : ago(t0)}</span>${done ? `<button class="x" data-thx title="Hide">✕</button>` : ""}</div>
+      <ol>${log.map((l, i) => { const cur = i === log.length - 1 && !done; return `<li class="${cur ? "cur" : ""}"><span class="ic">${cur ? "•" : "✓"}</span><span>${esc(l.m)}${cur ? `<span class="dotsx"></span>` : ""}</span></li>`; }).join("")}</ol>
+      ${st.state === "ready" && st.next ? `<div class="go"><a class="btn primary" href="${esc(st.next)}">Open the next round →</a><span id="thcd"></span></div>`
+        : st.state === "done" ? `<div class="go">Claude's reply is in your terminal.</div>` : ""}`;
+    TH.hidden = false;
+    document.body.classList.toggle("thinking-dim", !done);
+    if (done) { clearInterval(thPoll); thPoll = null; }
+    if (st.state === "ready" && st.next && !(S.opened || {})[st.next] && (st.log || []).length && thLast !== "ready") {
+      S.opened = { ...(S.opened || {}), [st.next]: 1 }; save();
+      let n = 3; const cd = () => { const e = document.getElementById("thcd"); if (e) e.textContent = `opening in ${n}s…`; if (n-- <= 0) location.href = st.next; else setTimeout(cd, 1000); }; cd();
+    }
+    thLast = st.state;
+  }
+  async function pollThink() {
+    try { const r = await fetch("/__status?board=" + encodeURIComponent(ROUND.id)); drawThink(await r.json()); } catch {}
+  }
+  function watchThink() { thClosed = false; if (!thPoll) { pollThink(); thPoll = setInterval(pollThink, 1500); } }
+  document.addEventListener("click", e => { if (e.target.closest("[data-thx]")) { thClosed = true; TH.hidden = true; document.body.classList.remove("thinking-dim"); } });
+  if (location.protocol.startsWith("http") && S.sentAt) watchThink();
+  render();
+})();
+</script>
+</body>
+</html>

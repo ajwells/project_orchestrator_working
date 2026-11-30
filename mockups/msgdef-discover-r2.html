@@ -1,0 +1,905 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Discover: msgdef (round 2)</title>
+<style>
+  :root {
+    --bg: #f5f4ef; --dot: #cfcdc4; --ink: #2b2b2b; --muted: #77756d; --frame-bg: rgba(255,255,255,.4);
+    --panel: #ffffff; --panel-line: #d9d7cf; --paper: #ffffff; --paper-ink: #222; --code-bg: #f6f5f0;
+    --accent: #3b5bdb; --accent-soft: #dfe6ff; --tree: #9a988f;
+    --hand: "Segoe Print", "Ink Free", "Bradley Hand", "Chalkboard SE", "Comic Sans MS", cursive;
+    --ui: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    --mono: ui-monospace, "Cascadia Code", Consolas, monospace;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #1c1d20; --dot: #3a3b40; --ink: #e4e4e4; --muted: #a0a0a8; --frame-bg: rgba(255,255,255,.03);
+      --panel: #26272b; --panel-line: #3d3e44; --paper: #2a2b30; --paper-ink: #e8e8e8; --code-bg: #212226;
+      --accent: #8ea2ff; --accent-soft: #2b3360; --tree: #6c6c74;
+    }
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; overflow: hidden; background: var(--bg); color: var(--ink); font-family: var(--ui); }
+
+  #vp { position: fixed; inset: 0; cursor: grab; touch-action: none; background-image: radial-gradient(var(--dot) 1.3px, transparent 1.4px); }
+  #vp.panning { cursor: grabbing; }
+  #board { position: absolute; left: 0; top: 0; transform-origin: 0 0; display: grid; width: max-content;
+    grid-template-columns: repeat(6, 450px); gap: 70px 40px; padding: 60px 40px;
+    grid-template-areas:
+      "intro intro vision vision why why"
+      "icd icd ex ex ex ex"
+      "scen scen scen scen langs langs"
+      "scen scen scen scen cons cons"
+      "tree tree tree tree tree tree"
+      "success success success parking parking parking"; }
+  #board.anim { transition: transform .5s cubic-bezier(.2,.75,.2,1); }
+
+  .sk::before { content: ""; position: absolute; inset: 0; border: 2px dashed var(--ink); opacity: .45; border-radius: inherit; filter: url(#sketch); pointer-events: none; }
+  .frame { position: relative; align-self: start; border-radius: 16px; padding: 40px 26px 26px; background: var(--frame-bg); }
+  .ftitle { position: absolute; left: 22px; top: -24px; padding: 0 10px; background: var(--bg); font: 700 23px/1.4 var(--hand); white-space: nowrap; }
+  .ftitle .new { font: 700 11px var(--ui); background: #e03131; color: #fff; border-radius: 4px; padding: 1px 6px; vertical-align: middle; margin-left: 8px; letter-spacing: .05em; }
+  .fhint { margin: 0 0 14px; color: var(--muted); font-size: 14px; max-width: 980px; }
+  .lbl { font-weight: 600; font-size: 15px; margin: 0 0 4px; }
+  .why { font-size: 13px; color: var(--muted); margin: 0 0 4px; }
+  .why::before { content: "Why I'm asking: "; font-weight: 600; }
+  .cg, .cq { margin-bottom: 18px; }
+
+  /* intro */
+  .intro h1 { font: 700 54px/1.05 var(--hand); margin: 0 0 6px; }
+  .intro .sub { font: 17px/1.4 var(--hand); margin: 0 0 18px; color: var(--muted); }
+  .stepper { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-bottom: 18px; }
+  .step { border: 2px solid var(--panel-line); border-radius: 10px; padding: 8px 10px; opacity: .6; }
+  .step b { display: inline-grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; background: var(--panel-line); color: var(--ink); font-size: 13px; margin-right: 6px; }
+  .step span { font: 700 15px var(--hand); }
+  .step small { display: block; font-size: 12px; color: var(--muted); margin-top: 2px; }
+  .step.on { opacity: 1; border-color: var(--accent); background: var(--accent-soft); }
+  .step.on b { background: var(--accent); color: #fff; }
+  .heard { border-left: 4px solid var(--accent); background: var(--accent-soft); border-radius: 0 8px 8px 0; padding: 10px 14px; margin-bottom: 14px; font-size: 14px; line-height: 1.5; }
+  .heard q { font: 15px/1.45 var(--hand); display: block; margin: 4px 0 8px; }
+  .howto { font-size: 14px; line-height: 1.5; }
+  .howto ul { padding-left: 18px; margin: 6px 0 0; }
+  .howto li { margin: 4px 0; }
+  .demo-dashed { outline: 2px dashed rgba(0,0,0,.45); outline-offset: 1px; background: #fff3a8; color: #222; padding: 0 4px; border-radius: 2px; }
+
+  /* inputs */
+  .inp { width: 100%; font: 14px var(--ui); padding: 6px 9px; border: 1px solid var(--panel-line); border-radius: 6px; background: var(--panel); color: var(--ink); margin-top: 6px; }
+  textarea.inp { resize: vertical; min-height: 70px; }
+  textarea.paper { width: 100%; min-height: 150px; font: 16px/28px var(--hand); padding: 4px 12px; border: 1.5px solid var(--panel-line); border-radius: 6px; resize: vertical;
+    color: var(--paper-ink); background-color: var(--paper); background-image: repeating-linear-gradient(transparent 0 27px, rgba(59,91,219,.18) 27px 28px); }
+  .fs .inp, .rn .inp { background: rgba(255,255,255,.7); color: #222; border-color: rgba(0,0,0,.2); }
+
+  /* chips */
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+  .chip { font: 14px var(--hand); background: var(--panel); color: var(--ink); border: 1.5px solid var(--panel-line); border-radius: 16px; padding: 2px 12px; cursor: pointer; }
+  .chip:hover { border-color: var(--accent); }
+  .chip.sel, .chip.must { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .chip.nice { border: 2px dashed var(--accent); color: var(--accent); }
+  .chip small { font: 600 10px var(--ui); text-transform: uppercase; margin-left: 5px; letter-spacing: .04em; }
+
+  /* flow stickies */
+  .slist { display: flex; flex-wrap: wrap; gap: 14px; align-items: flex-start; }
+  .fs { position: relative; width: 205px; min-height: 130px; padding: 10px 12px; font: 14px/1.4 var(--hand); color: #262626; border-radius: 3px;
+    box-shadow: 0 1px 1px rgba(0,0,0,.08), 0 8px 16px -8px rgba(0,0,0,.4); display: flex; flex-direction: column; transition: opacity .2s; }
+  .slist .fs:nth-child(3n+1) { transform: rotate(-1.2deg); } .slist .fs:nth-child(3n+2) { transform: rotate(.8deg); } .slist .fs:nth-child(3n) { transform: rotate(-.4deg); }
+  .y { background: #fff3a8; } .g { background: #d4f5cf; } .p { background: #ffd5e5; } .b { background: #d0e6ff; } .o { background: #ffe2bf; } .v { background: #e4dbff; }
+  .by { font: 600 10.5px var(--ui); text-transform: uppercase; letter-spacing: .05em; color: rgba(0,0,0,.5); }
+  .txt { outline: none; flex: 1; min-height: 22px; cursor: text; white-space: pre-wrap; }
+  .txt:focus { background: rgba(255,255,255,.5); border-radius: 3px; }
+  .txt:empty::before { content: "Click to type…"; opacity: .45; }
+  .st-pending { outline: 2px dashed rgba(0,0,0,.4); outline-offset: -6px; }
+  .st-pending .by { color: #6a4fc9; }
+  .st-kept .by { color: #2b8a3e; }
+  .st-dismissed { opacity: .42; }
+  .st-dismissed .txt { text-decoration: line-through; }
+  .yours .by { color: #c2255c; }
+  .acts { display: flex; gap: 4px; flex-wrap: wrap; margin-top: 8px; }
+  .act { font: 12px var(--ui); border: 1px solid rgba(0,0,0,.25); background: rgba(255,255,255,.65); color: #222; border-radius: 5px; padding: 1px 8px; cursor: pointer; }
+  .act:hover { background: #fff; }
+  .act.on { background: #222; color: #fff; border-color: #222; }
+  .addcard { width: 205px; min-height: 130px; border: 2px dashed var(--panel-line); border-radius: 6px; background: transparent; color: var(--muted); font: 15px var(--hand); cursor: pointer; }
+  .addcard:hover { border-color: var(--accent); color: var(--accent); }
+  .vgrid { display: grid; grid-template-columns: 1fr 300px; gap: 22px; align-items: start; margin-bottom: 16px; }
+  .vgrid .fs { width: 100%; }
+
+  /* paper cards */
+  .card { position: relative; background: var(--paper); color: var(--paper-ink); border-radius: 3px; padding: 26px 16px 14px; box-shadow: 0 1px 2px rgba(0,0,0,.1), 0 10px 24px -12px rgba(0,0,0,.45); }
+  .card::after { content: ""; position: absolute; top: -11px; left: 50%; width: 100px; height: 22px; margin-left: -50px; background: rgba(255,228,120,.6); transform: rotate(-2.5deg); }
+  .card .ct { font: 700 17px var(--hand); margin-bottom: 6px; }
+  .card .cs { font-size: 12px; color: var(--muted); margin: -2px 0 8px; }
+  .card pre { font: 13px/1.5 var(--mono); background: var(--code-bg); border-radius: 6px; padding: 10px 12px; margin: 0; overflow-x: auto; cursor: text; user-select: text; }
+  .card .trade { font: 14px/1.4 var(--hand); color: var(--muted); margin: 10px 0 0; }
+  .card .act { background: var(--panel); color: var(--ink); border-color: var(--panel-line); }
+  .card .act.on { background: var(--ink); color: var(--bg); }
+  .tabs { display: flex; gap: 4px; margin-bottom: 8px; flex-wrap: wrap; }
+  .tab { font: 13px var(--hand); border: 1.5px solid var(--panel-line); background: transparent; color: var(--paper-ink); padding: 2px 12px; border-radius: 8px; cursor: pointer; }
+  .tab.active { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .pane { display: none; } .pane.active { display: block; }
+  .scen { display: flex; flex-wrap: wrap; gap: 20px; align-items: flex-start; }
+  .scard { width: 330px; }
+  .scard .txt { font: 14px/1.4 var(--hand); }
+  .scard.st-kept { box-shadow: 0 0 0 3px #2b8a3e, 0 10px 24px -12px rgba(0,0,0,.45); }
+  .scard.st-dismissed { opacity: .42; }
+  .scard .by { color: var(--muted); margin-bottom: 4px; }
+  svg.sketch { width: 100%; height: auto; display: block; margin: 2px 0 8px; }
+  .sb { fill: var(--code-bg); stroke: var(--ink); stroke-width: 1.6; }
+  .sd { fill: none; stroke: var(--muted); stroke-width: 1.4; stroke-dasharray: 5 4; }
+  .sa { stroke: var(--ink); stroke-width: 1.6; fill: none; }
+  .st { font: 12px var(--hand); fill: var(--paper-ink); }
+  .sl { font: 11px var(--hand); fill: var(--muted); }
+  #ahp { fill: var(--ink); }
+
+  /* ICD example */
+  .exgrid { display: grid; grid-template-columns: 820px 1fr; gap: 26px; align-items: start; margin-bottom: 28px; }
+  table.icd { border-collapse: collapse; width: 100%; font-size: 13px; }
+  .icd th, .icd td { border: 1px solid var(--panel-line); padding: 4px 8px; text-align: left; }
+  .icd th { background: var(--code-bg); font-weight: 600; }
+  .icd td:first-child, .icd td:nth-child(3) { font-family: var(--mono); font-size: 12px; white-space: nowrap; }
+  .bitmap { position: relative; width: 1440px; font-family: var(--mono); }
+  .bm-idx, .bm-row { display: flex; }
+  .bm-idx div { width: 120px; text-align: center; font-size: 11px; color: var(--muted); padding-bottom: 3px; }
+  .seg { height: 64px; border: 1.5px solid var(--ink); margin-left: -1.5px; display: flex; flex-direction: column; align-items: center; justify-content: center; color: #222; }
+  .seg b { font: 700 14px var(--hand); }
+  .seg code { font-size: 12px; opacity: .75; }
+  .k-hdr { background: #e9e9e4; } .k-flag { background: #ffe2bf; } .k-temp { background: #d4f5cf; } .k-att { background: #d0e6ff; } .k-crc { background: #e4dbff; }
+  .bm-lines { display: block; }
+  .bm-lines line { stroke: var(--ink); stroke-width: 1.5; stroke-dasharray: 4 3; }
+  .bm-zoom { margin-left: 360px; width: 360px; }
+  .bm-zoom .row { display: flex; }
+  .bm-zoom .bi { width: 45px; text-align: center; font-size: 11px; color: var(--muted); }
+  .bm-zoom .bv { width: 45px; height: 40px; border: 1.5px solid var(--ink); margin-left: -1.5px; display: grid; place-items: center; font-size: 15px; background: #ffe2bf; color: #222; }
+  .bm-zoom .bg { text-align: center; font: 13px var(--hand); border-top: 2px solid var(--ink); margin: 6px 3px 0; padding-top: 2px; color: var(--paper-ink); }
+  .decode { font: 14px/1.6 var(--hand); color: var(--muted); margin-top: 12px; }
+  .decode b { color: var(--paper-ink); }
+  .reacts { display: grid; grid-template-columns: repeat(3, 1fr); gap: 22px; margin-top: 24px; }
+  .reacts .card .act { font-size: 14px; padding: 2px 10px; }
+
+  /* requirements tree */
+  .tree { display: flex; flex-direction: column; align-items: center; }
+  .rootwrap { display: flex; flex-direction: column; align-items: center; }
+  .rootwrap::after { content: ""; width: 0; height: 26px; border-left: 2px solid var(--tree); }
+  .l1row { display: flex; gap: 22px; align-items: flex-start; }
+  .l1col { position: relative; width: 290px; padding-top: 26px; }
+  .l1col::before { content: ""; position: absolute; top: 0; left: 50%; height: 26px; border-left: 2px solid var(--tree); }
+  .l1col::after { content: ""; position: absolute; top: 0; left: -11px; right: -11px; border-top: 2px solid var(--tree); }
+  .l1col:first-child::after { left: 50%; } .l1col:last-child::after { right: 50%; }
+  .l1col:only-child::after { display: none; }
+  ul.kids { list-style: none; margin: 0 0 0 14px; padding: 0 0 0 16px; }
+  ul.kids li { position: relative; padding-top: 10px; }
+  ul.kids li::before { content: ""; position: absolute; left: -16px; top: 0; height: 100%; border-left: 2px solid var(--tree); }
+  ul.kids li:last-child::before { height: 32px; }
+  ul.kids li::after { content: ""; position: absolute; left: -16px; top: 32px; width: 16px; border-top: 2px solid var(--tree); }
+  .rn { position: relative; padding: 8px 10px 8px; font: 14px/1.35 var(--hand); color: #262626; border-radius: 4px;
+    box-shadow: 0 1px 1px rgba(0,0,0,.08), 0 6px 12px -7px rgba(0,0,0,.45); }
+  .rn.lv0 { width: 520px; background: #e4dbff; font-size: 17px; padding: 12px 16px; }
+  .rn.lv1 { background: #d0e6ff; font-size: 15px; }
+  .rn.lv2 { background: #fff3a8; }
+  .rn.lv3, .rn.lv4 { background: #fffef4; }
+  .rn.yours { background: #ffd5e5; }
+  .rn .rh { display: flex; align-items: center; gap: 6px; margin-bottom: 3px; flex-wrap: wrap; }
+  .rid { font: 700 11px var(--mono); background: rgba(0,0,0,.72); color: #fff; border-radius: 3px; padding: 0 5px; }
+  .prio { font: 600 10.5px var(--ui); border-radius: 999px; padding: 0 7px; cursor: pointer; border: 1px dashed rgba(0,0,0,.4); background: transparent; color: rgba(0,0,0,.55); }
+  .prio.must { background: #2b8a3e; color: #fff; border: 1px solid #2b8a3e; }
+  .prio.should { background: #3b5bdb; color: #fff; border: 1px solid #3b5bdb; }
+  .prio.could { background: #868e96; color: #fff; border: 1px solid #868e96; }
+  .prio.wont { background: #c92a2a; color: #fff; border: 1px solid #c92a2a; }
+  .rn .acts { margin-top: 5px; } .rn .act { font-size: 11px; padding: 0 6px; }
+  .treetools { display: flex; gap: 8px; margin: 0 0 18px; flex-wrap: wrap; align-items: center; }
+  .treelegend { display: flex; gap: 12px; font-size: 12px; color: var(--muted); margin-left: 10px; flex-wrap: wrap; }
+  .treelegend i { display: inline-block; width: 11px; height: 11px; border-radius: 2px; vertical-align: -1px; margin-right: 4px; }
+  .addl1 { margin-top: 26px; width: 290px; min-height: 70px; }
+
+  /* free notes */
+  .note { position: absolute; z-index: 20; width: 210px; min-height: 120px; padding: 22px 12px 10px; background: #fff3a8; color: #262626;
+    font: 14px/1.4 var(--hand); border-radius: 3px; box-shadow: 0 1px 1px rgba(0,0,0,.08), 0 10px 20px -8px rgba(0,0,0,.45); transform: rotate(var(--r)); }
+  .note .grip { position: absolute; left: 0; right: 0; top: 0; height: 20px; font: 11px var(--ui); color: #8a7a20; padding: 3px 8px; cursor: move; }
+  .note .del { position: absolute; top: 1px; right: 4px; border: 0; background: none; cursor: pointer; font-size: 15px; color: #8a7a20; }
+  .note .txt:empty::before { content: "Type a note for Claude…"; }
+
+  /* chrome */
+  .panel { background: var(--panel); border: 1px solid var(--panel-line); border-radius: 12px; box-shadow: 0 8px 24px -12px rgba(0,0,0,.35); }
+  #toolbar { position: fixed; top: 12px; left: 12px; right: 12px; display: flex; gap: 10px; align-items: center; padding: 8px 12px; font-size: 13px; z-index: 30; flex-wrap: wrap; }
+  #toolbar .ttl { font: 700 16px var(--hand); }
+  .stage { font-weight: 600; background: var(--accent-soft); color: var(--accent); border-radius: 999px; padding: 2px 10px; }
+  .tb { font: 13px var(--ui); border: 1px solid var(--panel-line); background: transparent; color: var(--ink); border-radius: 7px; padding: 4px 10px; cursor: pointer; }
+  .tb:hover { background: var(--bg); }
+  .tb.primary { background: var(--accent); color: #fff; border-color: var(--accent); }
+  select.tb { padding: 4px 6px; }
+  #zoomv { width: 44px; text-align: center; color: var(--muted); }
+  .prog { display: flex; align-items: center; gap: 8px; margin-left: auto; color: var(--muted); }
+  .meter { width: 120px; height: 6px; background: var(--panel-line); border-radius: 3px; overflow: hidden; }
+  .meter div { height: 100%; width: 0; background: var(--accent); transition: width .2s; }
+  #hint { position: fixed; left: 12px; bottom: 12px; padding: 8px 12px; font-size: 12px; color: var(--muted); z-index: 30; }
+  #drawer { position: fixed; top: 70px; right: 12px; bottom: 12px; width: 470px; padding: 16px; z-index: 31; display: flex; flex-direction: column; gap: 10px;
+    transform: translateX(calc(100% + 20px)); transition: transform .25s; }
+  #drawer.open { transform: none; }
+  #drawer h2 { margin: 0; font: 700 21px var(--hand); }
+  #drawer p { margin: 0; font-size: 13px; color: var(--muted); }
+  #drawer pre { flex: 1; overflow: auto; margin: 0; font: 12px/1.5 var(--mono); background: var(--bg); border: 1px solid var(--panel-line); border-radius: 8px; padding: 10px; white-space: pre-wrap; }
+  #drawer .row { display: flex; gap: 8px; flex-wrap: wrap; }
+  #sentMsg { display: none; background: #d3f5d0; color: #1f6f2a; border-radius: 8px; padding: 10px 12px; font-size: 14px; }
+  #sentMsg.err { background: #ffe3e3; color: #c92a2a; }
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <filter id="sketch" x="-5%" y="-5%" width="110%" height="110%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.035" numOctaves="2" seed="7" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="3" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <marker id="ah" viewBox="0 0 12 12" refX="10" refY="6" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path id="ahp" d="M0,1 L11,6 L0,11 L3,6 z"/></marker>
+  </defs>
+</svg>
+
+<div id="toolbar" class="panel">
+  <span class="ttl" id="tbTitle"></span>
+  <span class="stage" id="tbStage"></span>
+  <button class="tb" id="prev" title="Previous section (←)">◀</button>
+  <select class="tb" id="jump"></select>
+  <button class="tb" id="next" title="Next section (→)">▶</button>
+  <button class="tb" id="zout">−</button><span id="zoomv">100%</span><button class="tb" id="zin">+</button>
+  <button class="tb" id="fit">Fit all</button>
+  <span class="prog"><span id="progT"></span><span class="meter"><div id="progM"></div></span></span>
+  <button class="tb primary" id="openDrawer">Send to Claude</button>
+</div>
+<div id="hint" class="panel">Drag the background to pan · scroll to zoom · click any note's text to edit it · <b>double-click</b> empty space for a free note · ← → step through sections</div>
+<aside id="drawer" class="panel">
+  <h2>Send to Claude</h2>
+  <p>Everything you kept, dismissed, added, prioritized or answered. <span id="sendMode"></span></p>
+  <div class="row">
+    <button class="tb primary" id="send" hidden>Send to Claude</button>
+    <button class="tb" id="copy">Copy</button>
+    <button class="tb" id="reset">Start over</button>
+    <button class="tb" id="closeDrawer" style="margin-left:auto">Close</button>
+  </div>
+  <div id="sentMsg"></div>
+  <pre id="summary"></pre>
+</aside>
+
+<div id="vp"><div id="board"></div></div>
+
+<script>
+/* =====================================================================
+   BOARD DATA: the planning skill generates only this part.
+   ===================================================================== */
+const DATA = {
+  id: "msgdef-discover-r2",
+  title: "msgdef",
+  stage: "Stage 1 of 4 · Discover · round 2",
+  subtitle: "Describe the messages from an external system's ICD in YAML, and get encode/decode code generated for you.",
+  prefill: {
+    text: {
+      "vision.text": "Integrating sensors, other software, etc. always require writing code to decode and encode messages in various formats. This should generate the code for decoding and encoding as long as we can describe the message in a yaml format."
+    }
+  },
+  frames: [
+    { id: "intro", area: "intro", type: "intro", title: "Start here",
+      heard: "Integrating sensors, other software, etc. always require writing code to decode and encode messages in various formats… Message definitions come from ICDs of other real life systems.",
+      changed: "So I've reframed the board: <b>the ICD already defines the wire format</b>, and msgdef has to describe it exactly (byte order, bit fields, scaling, checksums). msgdef does not design a format of its own the way protobuf does. Sections marked <span class=\"new\" style=\"font:700 10px var(--ui);background:#e03131;color:#fff;border-radius:4px;padding:1px 5px\">NEW</span> come from that." },
+
+    { id: "vision", area: "vision", type: "vision", title: "1 · In your words",
+      prompt: "What is msgdef, and what problem does it solve for you? (Your text from round 1. Refine it freely.)",
+      placeholder: "Rough is fine…",
+      read: "A code generator for integrating with external systems: you describe each message from a system's ICD in YAML (exact bytes, bits, scaling, checksums), and msgdef generates the encode/decode code in the languages you need, so nobody hand-writes parsing code again.",
+      group: { key: "vision.kind", label: "What kind of project is this?", options: ["Learning / personal", "Tool for my team", "Open-source project", "Part of a larger product"] } },
+
+    { id: "why", area: "why", type: "suggest", color: "y", title: "2 · Why build it?",
+      hint: "What makes hand-written code (or existing tools) painful today? Keep what applies, dismiss the rest, add your own.",
+      seeds: [
+        "Hand-written encode/decode is slow and error-prone: byte order, bit masks, scaling",
+        "Every new system or ICD revision means rewriting and retesting code",
+        "The same messages are needed in several languages (firmware, tools, GUIs)",
+        "I want one source of truth that can be reviewed line by line against the ICD",
+        "Existing tools are decode-only or don't fit our ICDs",
+        "We need simulators and test tools that speak the other system's protocol" ],
+      extra: { key: "why.alternatives", label: "Have you tried Kaitai Struct, Wireshark dissectors or Python's construct? What made them fall short?" } },
+
+    { id: "icd", area: "icd", type: "chips", title: "3 · Your ICDs and interfaces", isNew: true,
+      groups: [
+        { key: "icd.format", multi: true, other: true, label: "Where do message definitions live today?",
+          why: "if they're already in tables (Excel/CSV/XML), msgdef could import them instead of someone retyping them into YAML.",
+          options: ["PDF documents", "Word documents", "Excel / CSV tables", "XML or other machine-readable", "It varies"] },
+        { key: "icd.domain", multi: true, other: true, label: "What kinds of interfaces?",
+          why: "each one brings its own conventions (word sizes, bit numbering, framing) that the YAML has to be able to express.",
+          options: ["Serial sensors (RS-232/422/485)", "Vendor UDP / TCP protocols", "CAN / CAN FD", "MIL-STD-1553", "ARINC 429", "Space (CCSDS)", "Industrial (Modbus…)"] },
+        { key: "icd.count", label: "How many messages does a typical system have?",
+          why: "with hundreds of messages, importing beats typing, and generated docs and diffs start to matter.",
+          options: ["A handful", "Dozens", "Hundreds or more"] },
+        { key: "icd.authors", multi: true, label: "Who will write or maintain the YAML?",
+          options: ["Me", "Software engineers", "Systems / ICD engineers", "Nobody: generate it from the ICD"] } ] },
+
+    { id: "ex", area: "ex", type: "figure", title: "4 · From ICD table to YAML: a worked example", isNew: true,
+      hint: "An invented but typical ICD message, two ways it could be written in YAML, and what it looks like on the wire. React to whatever is close to (or far from) your reality.",
+      html: `
+<div class="exgrid">
+  <div class="card"><div class="ct">ICD excerpt: IMU_STATUS (ID 0x21)</div>
+    <div class="cs">XYZ-ICD-004 rev C §4.3.2 · 12 bytes · big-endian · bit 7 = MSB (example invented for this board)</div>
+    <table class="icd"><thead><tr><th>Byte.bit</th><th>Field</th><th>Size</th><th>Type</th><th>LSB / scale</th><th>Units</th><th>Notes</th></tr></thead><tbody>
+      <tr><td>0</td><td>sync</td><td>8</td><td>uint</td><td>—</td><td>—</td><td>always 0xA5</td></tr>
+      <tr><td>1</td><td>msg_id</td><td>8</td><td>uint</td><td>—</td><td>—</td><td>0x21</td></tr>
+      <tr><td>2–3</td><td>length</td><td>16</td><td>uint</td><td>1</td><td>bytes</td><td>total message length</td></tr>
+      <tr><td>4.7–4.4</td><td>mode</td><td>4</td><td>enum</td><td>—</td><td>—</td><td>0 OFF · 1 INIT · 2 NAV · 3 FAULT</td></tr>
+      <tr><td>4.3</td><td>gps_lock</td><td>1</td><td>bool</td><td>—</td><td>—</td><td>1 = locked</td></tr>
+      <tr><td>4.2–4.0</td><td>spare</td><td>3</td><td>—</td><td>—</td><td>—</td><td>set to 0</td></tr>
+      <tr><td>5</td><td>temp</td><td>8</td><td>int</td><td>0.5</td><td>°C</td><td>−40 … +85</td></tr>
+      <tr><td>6–7</td><td>roll</td><td>16</td><td>int</td><td>0.01</td><td>deg</td><td>±180</td></tr>
+      <tr><td>8–9</td><td>pitch</td><td>16</td><td>int</td><td>0.01</td><td>deg</td><td>±90</td></tr>
+      <tr><td>10–11</td><td>crc</td><td>16</td><td>uint</td><td>—</td><td>—</td><td>CRC-16/CCITT over bytes 0–9</td></tr>
+    </tbody></table></div>
+  <div class="card"><div class="ct">The same message in YAML</div>
+    <div class="tabs" data-group="yaml"><button class="tab active" data-tab="a">A · mirrors the ICD table</button><button class="tab" data-tab="b">B · compact, positions computed</button></div>
+<pre class="pane active" data-group="yaml" data-pane="a">message: IMU_STATUS
+id: 0x21
+source: XYZ-ICD-004 rev C §4.3.2
+byte_order: big
+fields:
+  - { name: sync,     at: 0,     bits: 8,  type: uint, const: 0xA5 }
+  - { name: msg_id,   at: 1,     bits: 8,  type: uint, const: 0x21 }
+  - { name: length,   at: 2,     bits: 16, type: uint, unit: bytes }
+  - { name: mode,     at: "4.4", bits: 4,  type: Mode }
+  - { name: gps_lock, at: "4.3", bits: 1,  type: bool }
+  - { name: spare,    at: "4.0", bits: 3,  reserved: 0 }
+  - { name: temp,     at: 5,     bits: 8,  type: int, scale: 0.5,  unit: degC }
+  - { name: roll,     at: 6,     bits: 16, type: int, scale: 0.01, unit: deg }
+  - { name: pitch,    at: 8,     bits: 16, type: int, scale: 0.01, unit: deg }
+  - { name: crc,      at: 10,    bits: 16, crc: crc16-ccitt, over: [0, 9] }</pre>
+<pre class="pane" data-group="yaml" data-pane="b">IMU_STATUS:
+  id: 0x21
+  source: XYZ-ICD-004 rev C §4.3.2
+  endian: big
+  layout:
+    sync:     u8 = 0xA5
+    msg_id:   u8 = 0x21
+    length:   u16
+    mode:     u4 Mode
+    gps_lock: bool1
+    _spare:   u3 = 0
+    temp:     i8  * 0.5  degC
+    roll:     i16 * 0.01 deg
+    pitch:    i16 * 0.01 deg
+    crc:      crc16_ccitt(sync..pitch)</pre>
+    <div class="trade"><b>A</b> is easy to check against the ICD row by row, but verbose. Byte.bit positions must be quoted, or YAML reads 4.0 as the number 4.<br>
+      <b>B</b> reads like a spec sheet, but positions are implied by order, so the tool must confirm they match the ICD. It also needs its own mini-syntax (u4, * 0.5).</div></div>
+</div>
+<div class="card"><div class="ct">On the wire: IMU_STATUS with mode=NAV, gps_lock=1, temp=25.5 °C, roll=12.34°, pitch=−3.50°</div>
+  <div class="bitmap">
+    <div class="bm-idx"><div>byte 0</div><div>1</div><div>2</div><div>3</div><div>4</div><div>5</div><div>6</div><div>7</div><div>8</div><div>9</div><div>10</div><div>11</div></div>
+    <div class="bm-row">
+      <div class="seg k-hdr" style="width:120px"><b>sync</b><code>A5</code></div>
+      <div class="seg k-hdr" style="width:120px"><b>msg_id</b><code>21</code></div>
+      <div class="seg k-hdr" style="width:240px"><b>length</b><code>00 0C</code></div>
+      <div class="seg k-flag" style="width:120px"><b>flags</b><code>28</code></div>
+      <div class="seg k-temp" style="width:120px"><b>temp</b><code>33</code></div>
+      <div class="seg k-att" style="width:240px"><b>roll</b><code>04 D2</code></div>
+      <div class="seg k-att" style="width:240px"><b>pitch</b><code>FE A2</code></div>
+      <div class="seg k-crc" style="width:240px"><b>crc</b><code>(computed)</code></div>
+    </div>
+    <svg class="bm-lines" width="1440" height="34"><line x1="480" y1="0" x2="360" y2="34"/><line x1="600" y1="0" x2="720" y2="34"/></svg>
+    <div class="bm-zoom">
+      <div class="row"><div class="bi">bit 7</div><div class="bi">6</div><div class="bi">5</div><div class="bi">4</div><div class="bi">3</div><div class="bi">2</div><div class="bi">1</div><div class="bi">0</div></div>
+      <div class="row"><div class="bv">0</div><div class="bv">0</div><div class="bv">1</div><div class="bv">0</div><div class="bv">1</div><div class="bv">0</div><div class="bv">0</div><div class="bv">0</div></div>
+      <div class="row"><div class="bg" style="width:174px">mode = 2 (NAV)</div><div class="bg" style="width:39px">lock</div><div class="bg" style="width:129px">spare = 0</div></div>
+    </div>
+  </div>
+  <div class="decode">Decoding: <b>roll</b> 0x04D2 = 1234 × 0.01 = <b>12.34°</b> · <b>pitch</b> 0xFEA2 = −350 (two's complement) × 0.01 = <b>−3.50°</b> · <b>temp</b> 0x33 = 51 × 0.5 = <b>25.5 °C</b>.
+    These are exactly the details people get wrong by hand.</div>
+</div>`,
+      reacts: [
+        { id: "ex.like", label: "Does this look like your ICDs?", opts: [["close", "Very close"], ["rough", "Roughly"], ["diff", "Ours look different"]], ph: "What's different? (bit numbering, word-based offsets, LSB tables…)" },
+        { id: "ex.a", label: "YAML style A: mirrors the table", opts: [["up", "👍 Like"], ["mid", "🤔 Mixed"], ["down", "👎 No"]], ph: "What would you keep or change?" },
+        { id: "ex.b", label: "YAML style B: compact", opts: [["up", "👍 Like"], ["mid", "🤔 Mixed"], ["down", "👎 No"]], ph: "What would you keep or change?" } ] },
+
+    { id: "scen", area: "scen", type: "scenarios", title: "5 · Scenarios: which look like yours?", isNew: true,
+      hint: "Mark the ones that match, note what's different, or describe your own.",
+      seeds: [
+        { title: "Sensor over serial", text: "An IMU streams binary status messages over RS-422. Firmware in C decodes them, and a Python tool logs them.",
+          sketch: [["box",4,32,56,36,"IMU"],["arrow",62,50,104,50,"RS-422"],["box",106,32,84,36,"MCU · C"],["arrow",192,50,222,50,""],["box",224,32,72,36,"Py logger"]] },
+        { title: "Vendor telemetry over UDP", text: "A third-party system streams UDP packets defined in its ICD, and our app decodes and displays them.",
+          sketch: [["box",8,30,96,40,"vendor system"],["arrow",106,50,186,50,"UDP packets"],["box",188,30,104,40,"our app"]] },
+        { title: "Many messages, one link", text: "Dozens of message types share one bus or port, and a header ID decides which decoder runs.",
+          sketch: [["box",4,34,52,32,"link"],["arrow",58,50,90,50,""],["box",92,34,84,32,"switch (id)"],["arrow",178,50,218,18,""],["arrow",178,50,218,50,""],["arrow",178,50,218,82,""],["box",220,6,76,24,"0x21 IMU"],["box",220,38,76,24,"0x22 GPS"],["box",220,70,76,24,"0x30 CMD"]] },
+        { title: "Simulate the other system", text: "Encode messages exactly as the external system would, to test our software before the real hardware exists.",
+          sketch: [["dash",4,10,104,80,"stands in for…"],["box",14,38,86,36,"simulator"],["arrow",110,56,186,56,"same bytes"],["box",188,38,104,36,"our software"]] },
+        { title: "Replay captured traffic", text: "Raw captures from a test or flight are decoded offline, perhaps years later against the right ICD revision.",
+          sketch: [["box",6,32,76,36,"capture.bin"],["arrow",84,50,128,50,"+ ICD rev"],["box",130,32,74,36,"decoder"],["arrow",206,50,228,50,""],["box",230,32,64,36,"CSV / plot"]] } ] },
+
+    { id: "langs", area: "langs", type: "langs", title: "6 · Target languages",
+      hint: "Click to cycle: not needed → <b>must</b> → nice to have.",
+      options: ["C", "C++", "Rust", "Go", "Python", "TypeScript / JS", "Java / Kotlin", "C#", "MATLAB", "Ada"] },
+
+    { id: "cons", area: "cons", type: "questions", title: "7 · Constraints & givens",
+      qs: [
+        { key: "cons.embedded", label: "Will generated code run on microcontrollers or other constrained targets?", options: ["Yes", "Some of it", "No"],
+          why: "this decides whether the C output must avoid the heap, exceptions and possibly floating point." },
+        { key: "cons.cert", label: "Do safety or coding standards apply (DO-178C, MISRA C, ISO 26262…)?", options: ["Yes", "Maybe later", "No"],
+          why: "certified code must be simple, traceable and reviewable line by line, which shapes the generator heavily." },
+        { key: "cons.bits", label: "How do your ICDs number bits?", options: ["Bit 0 = least significant", "Bit 0 = most significant", "Varies by ICD", "Not sure"],
+          why: "ICDs disagree on this constantly, and it's one of the most common causes of decode bugs." },
+        { key: "cons.deps", label: "What may generated code depend on?", options: ["Nothing (self-contained)", "A small msgdef runtime library", "Any common libraries"] },
+        { key: "cons.time", label: "How much time is this worth?", options: ["A weekend", "A few weeks", "An ongoing project"] } ] },
+
+    { id: "tree", area: "tree", type: "tree", title: "8 · Requirements tree", isNew: true,
+      hint: "High-level requirements (features) sit at the top, and the lower-level requirements that make each one true hang below it. Keep, dismiss or rewrite any node, give it a priority, and use <b>＋ sub-req</b> to break it down further. IDs renumber automatically, so this can turn into a traceable spec.",
+      root: "msgdef turns message definitions from external systems' ICDs into correct encode/decode code",
+      seeds: [
+        { t: "Describe messages exactly as the ICD defines them", k: [
+          "Fixed-width integers, floats, booleans and fixed-length strings",
+          "Big- and little-endian, per message or per field",
+          "Bit fields: fields smaller than a byte, packed across bytes",
+          "Scale and offset (raw × LSB + offset) with engineering units",
+          "Enumerations with named values",
+          "Fixed-size and counted arrays (“N items follow”)",
+          "Reusable field groups / nested structures",
+          "Conditional fields (layout depends on another field)",
+          "Reserved / spare bits with required values" ] },
+        { t: "Generate encode and decode code", k: [
+          "Decode: bytes → typed structure, with scaling applied",
+          "Encode: typed structure → bytes, byte for byte",
+          "Output in several languages (see section 6)",
+          "Readable output with ICD references in comments",
+          "Embedded-friendly C (no heap, no exceptions)" ] },
+        { t: "Handle byte streams and framing", k: [
+          "Sync words and headers",
+          "Route each message to the right decoder by message ID",
+          "Length fields",
+          "Checksums / CRCs with configurable algorithms",
+          "Resynchronize after corrupt or partial data" ] },
+        { t: "Stay traceable to the ICD", k: [
+          "Every field links to its ICD document, section and row",
+          "Track the ICD revision per message",
+          "Import message definitions from ICD tables (Excel / CSV)",
+          "Generate an ICD-style document from the YAML",
+          "Show what changed between two ICD revisions" ] },
+        { t: "Catch mistakes before they ship", k: [
+          "Validate the YAML: overlaps, gaps, sizes add up",
+          "Generate round-trip tests and test vectors",
+          "Draw a bit-layout diagram for every message",
+          "Range checks on decoded values" ] },
+        { t: "Be pleasant to use", k: [
+          "One command-line tool to generate everything",
+          "Error messages point at the exact YAML line",
+          "Fast enough to run on every build" ] } ] },
+
+    { id: "success", area: "success", type: "suggest", color: "g", title: "9 · How will we know it's working?",
+      hint: "Concrete signs of success. These become acceptance criteria in stage 3.",
+      seeds: [
+        "A new ICD message goes from table to working code in minutes, not days",
+        "Generated code decodes every example in the ICD byte for byte",
+        "Each generated field can be traced to its ICD section and row",
+        "Nobody hand-writes a bit mask or scale factor again",
+        "Upgrading to a new ICD revision is a YAML edit plus regenerate" ] },
+
+    { id: "parking", area: "parking", type: "suggest", color: "p", title: "10 · Parking lot",
+      hint: "Ideas, worries and questions for later. Anything goes. I've added a few of my own questions; dismiss any that don't matter.",
+      tag: "Claude's question",
+      seeds: [
+        "Can you share a real (sanitized) ICD excerpt? I'd rebuild the example from it",
+        "Do messages ever span several packets or frames (fragmentation)?",
+        "Do some ICDs define offsets in 16- or 32-bit words instead of bytes?",
+        "Should one YAML file hold one message, one system, or one ICD?" ] }
+  ]
+};
+
+/* =====================================================================
+   RENDERER (generic)
+   ===================================================================== */
+(() => {
+  const KEY = "board-" + DATA.id;
+  const $ = (s, r = document) => r.querySelector(s);
+  const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+  const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+  const vp = $("#vp"), board = $("#board");
+  let S = null;
+  try { S = JSON.parse(localStorage.getItem(KEY)); } catch { S = null; }
+  if (!S) S = { text: Object.assign({}, (DATA.prefill || {}).text) };
+  for (const k of ["lists", "text", "chips", "react", "langs", "verdict"]) S[k] = S[k] || {};
+  S.notes = S.notes || [];
+  const persist = () => localStorage.setItem(KEY, JSON.stringify(S));
+  const val = k => esc(S.text[k] || "");
+  const F = Object.fromEntries(DATA.frames.map(f => [f.id, f]));
+  $("#tbTitle").textContent = DATA.title; $("#tbStage").textContent = DATA.stage;
+  document.title = "Discover: " + DATA.title;
+
+  /* ---------- shared pieces ---------- */
+  function chipGroup(g) {
+    const picks = S.chips[g.key] || [];
+    return `<div class="cg"><div class="lbl">${esc(g.label)}</div>${g.why ? `<div class="why">${esc(g.why)}</div>` : ""}
+      <div class="chips">${g.options.map(o => `<button class="chip ${picks.includes(o) ? "sel" : ""}" data-act="chip" data-key="${esc(g.key)}" data-v="${esc(o)}"${g.multi ? " data-multi" : ""}>${esc(o)}</button>`).join("")}</div>
+      ${g.other ? `<input class="inp" data-key="${esc(g.key)}.other" placeholder="Other…" value="${val(g.key + ".other")}">` : ""}</div>`;
+  }
+  function listItems(f) {
+    if (!S.lists[f.id]) S.lists[f.id] = f.seeds.map((t, i) => typeof t === "string"
+      ? { id: f.id + i, text: t, by: "claude", status: "pending" }
+      : { id: f.id + i, ...t, by: "claude", status: "pending", note: "" });
+    return S.lists[f.id];
+  }
+  const tagOf = (f, it) => it.by === "you" ? "yours" : ({ pending: f.tag || "Claude suggests", kept: "kept ✓", dismissed: "dismissed" }[it.status]) + (it.edited ? " · edited" : "");
+  function acts(f, it, labels = ["✓ Keep", "✕ Dismiss"]) {
+    const a = (act, label, on) => `<button class="act ${on ? "on" : ""}" data-act="${act}" data-f="${f.id}" data-id="${it.id}">${label}</button>`;
+    return it.by === "you" ? a("del", "× Delete") : a("keep", labels[0], it.status === "kept") + a("dismiss", labels[1], it.status === "dismissed");
+  }
+  function sketch(spec) {
+    let g = "";
+    for (const [k, ...p] of spec) {
+      if (k === "box") { const [x, y, w, h, l] = p; g += `<rect class="sb" x="${x}" y="${y}" width="${w}" height="${h}" rx="6"/><text class="st" x="${x + w / 2}" y="${y + h / 2 + 4}" text-anchor="middle">${esc(l)}</text>`; }
+      if (k === "dash") { const [x, y, w, h, l] = p; g += `<rect class="sd" x="${x}" y="${y}" width="${w}" height="${h}" rx="10"/><text class="sl" x="${x + 8}" y="${y + 16}">${esc(l)}</text>`; }
+      if (k === "arrow") { const [x1, y1, x2, y2, l, both] = p; g += `<path class="sa" d="M${x1},${y1} L${x2},${y2}" marker-end="url(#ah)"${both ? ' marker-start="url(#ah)"' : ""}/>${l ? `<text class="sl" x="${(x1 + x2) / 2}" y="${Math.min(y1, y2) - 8}" text-anchor="middle">${esc(l)}</text>` : ""}`; }
+    }
+    return `<svg class="sketch" viewBox="0 0 300 100" aria-hidden="true"><g filter="url(#sketch)">${g}</g></svg>`;
+  }
+
+  /* ---------- requirements tree model ---------- */
+  function treeRoot(f) {
+    if (!S.tree) {
+      let n = 0;
+      const mk = (t, kids = []) => ({ id: "r" + (n++), text: t, by: "claude", status: "pending", prio: "", collapsed: false,
+        kids: kids.map(k => typeof k === "string" ? mk(k) : mk(k.t, k.k)) });
+      S.tree = mk(f.root, f.seeds);
+      S.tree.status = "root";
+    }
+    return S.tree;
+  }
+  function findNode(id, n = S.tree, parent = null) {
+    if (n.id === id) return { n, parent };
+    for (const k of n.kids) { const r = findNode(id, k, n); if (r) return r; }
+    return null;
+  }
+  const PRIO = ["", "must", "should", "could", "wont"], PRIO_L = { "": "priority?", must: "Must", should: "Should", could: "Could", wont: "Won't" };
+  const countAll = n => n.kids.reduce((a, k) => a + 1 + countAll(k), 0);
+  function nodeCard(n, num, lv) {
+    const cls = n.by === "you" ? "yours" : n.status === "root" ? "" : "st-" + n.status;
+    const tag = lv === 0 ? "the big picture" : n.by === "you" ? "yours" : ({ pending: "Claude suggests", kept: "kept ✓", dismissed: "dismissed" }[n.status]) + (n.edited ? " · edited" : "");
+    const a = (act, label, on) => `<button class="act ${on ? "on" : ""}" data-act="${act}" data-n="${n.id}">${label}</button>`;
+    let actions = "";
+    if (lv > 0) actions += n.by === "you" ? a("tdel", "× Delete") : a("tkeep", "✓", n.status === "kept") + a("tdismiss", "✕", n.status === "dismissed");
+    actions += a("tadd", lv === 0 ? "＋ high-level req" : "＋ sub-req");
+    if (lv > 0 && n.kids.length) actions += a("tcol", n.collapsed ? `▸ show ${countAll(n)}` : "▾ hide");
+    return `<div class="rn lv${lv} ${cls}" data-node="${n.id}">
+      <div class="rh">${lv ? `<span class="rid">${num}</span><button class="prio ${n.prio}" data-act="tprio" data-n="${n.id}">${PRIO_L[n.prio]}</button>` : ""}<span class="by">${tag}</span></div>
+      <div class="txt" contenteditable="true" data-tedit="${n.id}">${esc(n.text)}</div>
+      <div class="acts">${actions}</div></div>`;
+  }
+  function kidsHtml(n, num, lv) {
+    if (!n.kids.length || n.collapsed) return "";
+    return `<ul class="kids">${n.kids.map((k, j) => `<li>${nodeCard(k, `${num}.${j + 1}`, lv + 1)}${kidsHtml(k, `${num}.${j + 1}`, lv + 1)}</li>`).join("")}</ul>`;
+  }
+
+  /* ---------- section renderers ---------- */
+  const R = {
+    intro: f => `<div class="intro"><h1>${esc(DATA.title)}</h1><p class="sub">${esc(DATA.subtitle)}</p>
+      <div class="stepper">
+        <div class="step on"><b>1</b><span>Discover</span><small>what &amp; why · you are here</small></div>
+        <div class="step"><b>2</b><span>Explore</span><small>compare approaches where it matters</small></div>
+        <div class="step"><b>3</b><span>Plan</span><small>milestones, tasks, tests</small></div>
+        <div class="step"><b>4</b><span>Build</span><small>implement, step by step</small></div></div>
+      ${f.heard ? `<div class="heard"><b>What I heard in round 1</b><q>${esc(f.heard)}</q>${f.changed}</div>` : ""}
+      <div class="howto"><b>Still a working session, not a plan.</b>
+        <ul><li><span class="demo-dashed">Dashed notes</span> are my guesses. Keep or dismiss them, or click the text to rewrite it.</li>
+        <li>Skip anything you're unsure about. A question left unanswered tells me something too.</li>
+        <li>Double-click empty space to add a note anywhere.</li>
+        <li>When you're done, click <b>Send to Claude</b>.</li></ul></div></div>`,
+
+    vision: f => {
+      const v = S.verdict.read, b = (k, l) => `<button class="act ${v === k ? "on" : ""}" data-act="verdict" data-v="${k}">${l}</button>`;
+      return `<div class="vgrid"><div><div class="lbl">${esc(f.prompt)}</div>
+          <textarea class="paper" data-key="vision.text" placeholder="${esc(f.placeholder)}">${val("vision.text")}</textarea></div>
+        <div class="fs y ${v ? "st-kept" : "st-pending"}"><div class="by">My understanding now</div><div class="txt" style="cursor:default">${esc(f.read)}</div>
+          <div class="acts">${b("right", "✓ That's right")}${b("partly", "≈ Partly")}${b("wrong", "✕ Not really")}</div>
+          <input class="inp" data-key="vision.readNote" placeholder="What's off or missing?" value="${val("vision.readNote")}"></div></div>
+        ${chipGroup(f.group)}`;
+    },
+
+    suggest: f => `<div class="slist">${listItems(f).map(it => `
+        <div class="fs ${f.color} ${it.by === "you" ? "yours" : "st-" + it.status}">
+          <div class="by">${tagOf(f, it)}</div>
+          <div class="txt" contenteditable="true" data-edit="${f.id}|${it.id}">${esc(it.text)}</div>
+          <div class="acts">${acts(f, it)}</div></div>`).join("")}
+        <button class="addcard" data-act="add" data-f="${f.id}">+ add your own</button></div>
+      ${f.extra ? `<div class="cq" style="margin-top:20px"><div class="lbl">${esc(f.extra.label)}</div><textarea class="inp" data-key="${esc(f.extra.key)}">${val(f.extra.key)}</textarea></div>` : ""}`,
+
+    chips: f => f.groups.map(chipGroup).join(""),
+
+    scenarios: f => `<div class="scen">${listItems(f).map(it => `
+        <div class="card scard ${it.by === "you" ? "st-kept" : "st-" + it.status}">
+          <div class="by">${it.by === "you" ? "your scenario" : it.status === "kept" ? "like mine ✓" : it.status === "dismissed" ? "not me" : "Claude's sketch"}</div>
+          ${it.sketch ? sketch(it.sketch) : ""}<div class="ct">${esc(it.title)}</div>
+          <div class="txt" contenteditable="true" data-edit="${f.id}|${it.id}">${esc(it.text)}</div>
+          <div class="acts">${acts(f, it, ["✓ Like mine", "✕ Not me"])}</div>
+          ${it.by === "you" ? "" : `<input class="inp" data-note="${f.id}|${it.id}" placeholder="What's different for you?" value="${esc(it.note)}">`}</div>`).join("")}
+        <button class="addcard" style="width:330px;min-height:250px" data-act="add" data-f="${f.id}">+ describe your own scenario</button></div>`,
+
+    figure: f => f.html + `<div class="reacts">${f.reacts.map(r => {
+        const cur = S.react[r.id];
+        return `<div class="card"><div class="ct">${esc(r.label)}</div><div class="acts">${r.opts.map(([k, l]) =>
+          `<button class="act ${cur === k ? "on" : ""}" data-act="react" data-id="${r.id}" data-v="${k}">${esc(l)}</button>`).join("")}</div>
+          <input class="inp" data-key="${r.id}" placeholder="${esc(r.ph)}" value="${val(r.id)}"></div>`;
+      }).join("")}</div>`,
+
+    langs: f => `<div class="chips">${f.options.map(o => {
+        const st = S.langs[o] || "";
+        return `<button class="chip ${st}" data-act="lang" data-v="${esc(o)}">${esc(o)}${st ? `<small>${st}</small>` : ""}</button>`;
+      }).join("")}</div>
+      <input class="inp" data-key="langs.other" placeholder="Another language, or versions (e.g. C99, Python 3.9+)…" value="${val("langs.other")}" style="margin-top:14px">`,
+
+    questions: f => f.qs.map(q => {
+      const picks = S.chips[q.key] || [];
+      return `<div class="cq"><div class="lbl">${esc(q.label)}</div>${q.why ? `<div class="why">${esc(q.why)}</div>` : ""}
+        <div class="chips">${q.options.map(o => `<button class="chip ${picks.includes(o) ? "sel" : ""}" data-act="chip" data-key="${esc(q.key)}" data-v="${esc(o)}">${esc(o)}</button>`).join("")}</div>
+        <input class="inp" data-key="${esc(q.key)}.note" placeholder="Anything to add?" value="${val(q.key + ".note")}"></div>`;
+    }).join(""),
+
+    tree: f => {
+      const root = treeRoot(f);
+      return `<div class="treetools"><button class="tb" data-act="texpand">Expand all</button><button class="tb" data-act="tcollapse">Collapse all</button>
+        <span class="treelegend"><span><i style="background:#e4dbff"></i>goal</span><span><i style="background:#d0e6ff"></i>high-level requirement</span><span><i style="background:#fff3a8"></i>lower-level requirement</span><span><i style="background:#ffd5e5"></i>added by you</span></span></div>
+        <div class="tree"><div class="rootwrap">${nodeCard(root, "", 0)}</div>
+        <div class="l1row">${root.kids.map((k, i) => `<div class="l1col">${nodeCard(k, "R" + (i + 1), 1)}${kidsHtml(k, "R" + (i + 1), 1)}</div>`).join("")}</div></div>`;
+    }
+  };
+
+  /* ---------- build board ---------- */
+  board.innerHTML = DATA.frames.map(f => `<section class="frame sk" id="f-${f.id}" data-name="${esc(f.title)}" style="grid-area:${f.area}">
+      <div class="ftitle">${esc(f.title)}${f.isNew ? '<span class="new">NEW</span>' : ""}</div>${f.hint ? `<p class="fhint">${f.hint}</p>` : ""}<div class="fbody" data-body="${f.id}">${R[f.type](f)}</div></section>`).join("");
+  const rerender = id => { const f = F[id]; $(`[data-body="${id}"]`).innerHTML = R[f.type](f); update(); };
+
+  /* ---------- clicks ---------- */
+  board.addEventListener("click", e => {
+    const tab = e.target.closest(".tab");
+    if (tab) {
+      const tabs = tab.closest(".tabs"), g = tabs.dataset.group, scope = tab.closest(".card") || board;
+      $$(".tab", tabs).forEach(x => x.classList.toggle("active", x === tab));
+      $$(`.pane[data-group="${g}"]`, scope).forEach(p => p.classList.toggle("active", p.dataset.pane === tab.dataset.tab));
+      return;
+    }
+    const b = e.target.closest("[data-act]"); if (!b) return;
+    const d = b.dataset, fid = b.closest(".frame").id.slice(2);
+    const item = () => S.lists[d.f].find(x => x.id === d.id);
+    const node = () => findNode(d.n);
+    const walk = (n, fn) => { fn(n); n.kids.forEach(k => walk(k, fn)); };
+    switch (d.act) {
+      case "verdict": S.verdict.read = S.verdict.read === d.v ? null : d.v; break;
+      case "chip": { const cur = S.chips[d.key] || []; S.chips[d.key] = "multi" in d ? (cur.includes(d.v) ? cur.filter(x => x !== d.v) : [...cur, d.v]) : (cur[0] === d.v ? [] : [d.v]); break; }
+      case "keep": { const it = item(); it.status = it.status === "kept" ? "pending" : "kept"; break; }
+      case "dismiss": { const it = item(); it.status = it.status === "dismissed" ? "pending" : "dismissed"; break; }
+      case "del": S.lists[d.f] = S.lists[d.f].filter(x => x.id !== d.id); break;
+      case "add": {
+        const f = F[d.f], id = "u" + Date.now();
+        S.lists[d.f].push(f.type === "scenarios" ? { id, title: "Your scenario", text: "", by: "you", status: "kept" } : { id, text: "", by: "you", status: "kept" });
+        persist(); rerender(d.f); const el = $(`[data-edit="${d.f}|${id}"]`); if (el) el.focus(); return;
+      }
+      case "react": S.react[d.id] = S.react[d.id] === d.v ? null : d.v; break;
+      case "lang": { const o = ["", "must", "nice"]; S.langs[d.v] = o[(o.indexOf(S.langs[d.v] || "") + 1) % 3]; break; }
+      case "tkeep": { const { n } = node(); n.status = n.status === "kept" ? "pending" : "kept"; break; }
+      case "tdismiss": { const { n } = node(); n.status = n.status === "dismissed" ? "pending" : "dismissed"; break; }
+      case "tprio": { const { n } = node(); n.prio = PRIO[(PRIO.indexOf(n.prio) + 1) % PRIO.length]; if (n.by === "claude" && n.status === "pending" && n.prio && n.prio !== "wont") n.status = "kept"; break; }
+      case "tdel": { const { n, parent } = node(); parent.kids = parent.kids.filter(k => k !== n); break; }
+      case "tcol": { const { n } = node(); n.collapsed = !n.collapsed; break; }
+      case "texpand": walk(S.tree, n => n.collapsed = false); break;
+      case "tcollapse": S.tree.kids.forEach(k => k.collapsed = true); break;
+      case "tadd": {
+        const { n } = node(), id = "ru" + Date.now();
+        n.kids.push({ id, text: "", by: "you", status: "kept", prio: "", collapsed: false, kids: [] }); n.collapsed = false;
+        persist(); rerender("tree"); const el = $(`[data-tedit="${id}"]`); if (el) el.focus(); return;
+      }
+      default: return;
+    }
+    persist(); rerender(fid);
+  });
+
+  /* ---------- typing (no re-render while typing, keeps focus) ---------- */
+  board.addEventListener("input", e => {
+    const t = e.target, d = t.dataset;
+    if (d.key) S.text[d.key] = t.value;
+    else if (d.edit || d.tedit) {
+      let it;
+      if (d.edit) { const [fid, id] = d.edit.split("|"); it = S.lists[fid].find(x => x.id === id); }
+      else it = findNode(d.tedit).n;
+      it.text = t.innerText;
+      if (it.by === "claude" && it.status !== "root") { it.edited = true; if (it.status === "pending") it.status = "kept"; }
+    } else if (d.note) {
+      const [fid, id] = d.note.split("|"), it = S.lists[fid].find(x => x.id === id);
+      it.note = t.value; if (it.status === "pending" && t.value.trim()) it.status = "kept";
+    } else return;
+    persist(); update();
+  });
+  board.addEventListener("focusout", e => {
+    const d = e.target.dataset;
+    if (d.edit || d.note) rerender((d.edit || d.note).split("|")[0]);
+    if (d.tedit) rerender("tree");
+  });
+
+  /* ---------- view: pan / zoom / navigate ---------- */
+  const view = { x: 0, y: 0, s: 1 };
+  const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+  function apply() {
+    board.style.transform = `translate(${view.x}px, ${view.y}px) scale(${view.s})`;
+    vp.style.backgroundSize = `${24 * view.s}px ${24 * view.s}px`;
+    vp.style.backgroundPosition = `${view.x}px ${view.y}px`;
+    $("#zoomv").textContent = Math.round(view.s * 100) + "%";
+  }
+  const rectOf = el => ({ x: el.offsetLeft, y: el.offsetTop, w: el.offsetWidth, h: el.offsetHeight });
+  function fitRect(r, anim = true) {
+    const top = 64, vw = innerWidth, vh = innerHeight - top - 40;
+    view.s = clamp(Math.min(vw / (r.w + 100), vh / (r.h + 100)), 0.12, 1.2);
+    view.x = (vw - r.w * view.s) / 2 - r.x * view.s;
+    view.y = top + (vh - r.h * view.s) / 2 - r.y * view.s;
+    if (anim) { board.classList.add("anim"); setTimeout(() => board.classList.remove("anim"), 520); }
+    apply();
+  }
+  function zoomAt(f, cx = innerWidth / 2, cy = innerHeight / 2) {
+    const ns = clamp(view.s * f, 0.12, 2.5);
+    view.x = cx - (cx - view.x) * (ns / view.s); view.y = cy - (cy - view.y) * (ns / view.s); view.s = ns; apply();
+  }
+  vp.addEventListener("wheel", e => { e.preventDefault(); zoomAt(Math.exp(-e.deltaY * 0.0015), e.clientX, e.clientY); }, { passive: false });
+  $("#zin").onclick = () => zoomAt(1.2); $("#zout").onclick = () => zoomAt(1 / 1.2);
+  $("#fit").onclick = () => fitRect({ x: 0, y: 0, w: board.offsetWidth, h: board.offsetHeight });
+  const frames = $$(".frame"), jump = $("#jump");
+  frames.forEach((f, i) => jump.add(new Option(f.dataset.name, i)));
+  let cur = 0;
+  const go = i => { cur = (i + frames.length) % frames.length; jump.value = cur; fitRect(rectOf(frames[cur])); };
+  jump.onchange = () => go(+jump.value);
+  $("#prev").onclick = () => go(cur - 1); $("#next").onclick = () => go(cur + 1);
+  addEventListener("keydown", e => {
+    if (e.target.closest("input, textarea, select, [contenteditable]")) return;
+    if (e.key === "ArrowRight") go(cur + 1); if (e.key === "ArrowLeft") go(cur - 1);
+  });
+
+  /* ---------- pointer: pan, drag notes ---------- */
+  const INTERACTIVE = "button, input, textarea, select, [contenteditable], .chip, pre, a, table";
+  vp.addEventListener("pointerdown", e => {
+    if (e.button !== 0) return;
+    const t = e.target;
+    if (t.closest(INTERACTIVE)) return;
+    const sx = e.clientX, sy = e.clientY, note = t.closest(".note");
+    if (note) {
+      const ox = note.offsetLeft, oy = note.offsetTop;
+      const mv = ev => { note.style.left = ox + (ev.clientX - sx) / view.s + "px"; note.style.top = oy + (ev.clientY - sy) / view.s + "px"; };
+      const up = () => {
+        removeEventListener("pointermove", mv); removeEventListener("pointerup", up);
+        const n = S.notes.find(n => n.id === note.id); n.x = note.offsetLeft; n.y = note.offsetTop; persist(); update();
+      };
+      addEventListener("pointermove", mv); addEventListener("pointerup", up);
+    } else {
+      const ox = view.x, oy = view.y; vp.classList.add("panning");
+      const mv = ev => { view.x = ox + ev.clientX - sx; view.y = oy + ev.clientY - sy; apply(); };
+      const up = () => { vp.classList.remove("panning"); removeEventListener("pointermove", mv); removeEventListener("pointerup", up); };
+      addEventListener("pointermove", mv); addEventListener("pointerup", up);
+    }
+  });
+
+  /* ---------- free notes ---------- */
+  function makeNote(n, focus) {
+    const el = document.createElement("div");
+    el.className = "note"; el.id = n.id; el.style.cssText = `left:${n.x}px;top:${n.y}px;--r:${n.r}deg`;
+    el.innerHTML = `<div class="grip">✎ your note</div><button class="del" title="Delete">×</button><div class="txt" contenteditable="true"></div>`;
+    const txt = $(".txt", el); txt.textContent = n.text || "";
+    txt.addEventListener("input", () => { n.text = txt.innerText; persist(); update(); });
+    $(".del", el).onclick = () => { S.notes = S.notes.filter(x => x !== n); el.remove(); persist(); update(); };
+    board.appendChild(el);
+    if (focus) setTimeout(() => txt.focus(), 0);
+  }
+  S.notes.forEach(n => makeNote(n));
+  vp.addEventListener("dblclick", e => {
+    if (e.target.closest(INTERACTIVE + ", .fs, .card, .note, .rn")) return;
+    const x = (e.clientX - view.x) / view.s, y = (e.clientY - view.y) / view.s;
+    const n = { id: "note" + Date.now(), x: Math.round(x - 100), y: Math.round(y - 30), r: (Math.random() * 4 - 2).toFixed(1), text: "" };
+    S.notes.push(n); makeNote(n, true); persist(); update();
+  });
+  const frameAt = el => {
+    const r = rectOf(el), cx = r.x + r.w / 2, cy = r.y + r.h / 2;
+    const f = frames.find(f => { const q = rectOf(f); return cx >= q.x && cx <= q.x + q.w && cy >= q.y && cy <= q.y + q.h; });
+    return f ? f.dataset.name : "loose on the board";
+  };
+
+  /* ---------- export + progress ---------- */
+  function update() {
+    let done = 0, total = 0;
+    const tick = ok => { total++; if (ok) done++; };
+    const T = k => (S.text[k] || "").trim();
+    const L = [`Discovery feedback: ${DATA.title} (${DATA.stage})`, ""];
+    const VERD = { right: "That's right", partly: "Partly", wrong: "Not really" };
+    for (const f of DATA.frames) {
+      if (f.type === "intro") continue;
+      L.push(`## ${f.title}`);
+      if (f.type === "vision") {
+        tick(T("vision.text")); tick(S.verdict.read); tick((S.chips[f.group.key] || []).length);
+        L.push(`- In my words: ${T("vision.text") ? `"${T("vision.text")}"` : "(not written)"}`);
+        L.push(`- Claude's read ("${f.read}"): ${S.verdict.read ? VERD[S.verdict.read] : "not reviewed"}${T("vision.readNote") ? `. ${T("vision.readNote")}` : ""}`);
+        L.push(`- ${f.group.label} ${(S.chips[f.group.key] || []).join(", ") || "(no answer)"}`);
+      }
+      if (f.type === "suggest" || f.type === "scenarios") {
+        const items = listItems(f), line = it => (it.title && it.by === "claude" ? `${it.title}: ` : "") + it.text.trim() + (it.edited ? " [edited by me]" : "") + (it.note && it.note.trim() ? ` (different for me: ${it.note.trim()})` : "");
+        items.filter(i => i.by === "claude").forEach(i => tick(i.status !== "pending"));
+        const grp = (label, arr) => { if (arr.length) { L.push(`- ${label}:`); arr.forEach(i => L.push(`    • ${line(i)}`)); } };
+        grp(f.type === "scenarios" ? "Like mine" : f.id === "parking" ? "Relevant" : "Kept", items.filter(i => i.by === "claude" && i.status === "kept"));
+        grp(f.type === "scenarios" ? "Not me" : "Dismissed", items.filter(i => i.by === "claude" && i.status === "dismissed"));
+        grp("Not reviewed", items.filter(i => i.by === "claude" && i.status === "pending"));
+        grp("Added by me", items.filter(i => i.by === "you" && i.text.trim()));
+        if (f.extra && T(f.extra.key)) L.push(`- ${f.extra.label}\n    ${T(f.extra.key)}`);
+      }
+      if (f.type === "chips") f.groups.forEach(g => {
+        const p = S.chips[g.key] || []; tick(p.length || T(g.key + ".other"));
+        L.push(`- ${g.label} ${[...p, T(g.key + ".other")].filter(Boolean).join(", ") || "(no answer)"}`);
+      });
+      if (f.type === "figure") f.reacts.forEach(r => {
+        const cur = r.opts.find(([k]) => k === S.react[r.id]); tick(cur || T(r.id));
+        L.push(`- ${r.label} ${cur ? cur[1] : "(no reaction)"}${T(r.id) ? `. ${T(r.id)}` : ""}`);
+      });
+      if (f.type === "langs") {
+        const by = k => f.options.filter(o => S.langs[o] === k);
+        tick(by("must").length + by("nice").length);
+        L.push(`- Must: ${by("must").join(", ") || "(none chosen)"}`, `- Nice to have: ${by("nice").join(", ") || "(none)"}`);
+        if (T("langs.other")) L.push(`- Note: ${T("langs.other")}`);
+      }
+      if (f.type === "questions") f.qs.forEach(q => {
+        const p = (S.chips[q.key] || [])[0]; tick(p || T(q.key + ".note"));
+        L.push(`- ${q.label} ${p || "(no answer)"}${T(q.key + ".note") ? `. ${T(q.key + ".note")}` : ""}`);
+      });
+      if (f.type === "tree") {
+        const root = treeRoot(f);
+        L.push(`GOAL: ${root.text.trim()}`);
+        const out = (n, num, depth) => {
+          if (n.by === "you" && !n.text.trim()) return;
+          if (n.by === "claude") tick(n.status !== "pending" || n.prio);
+          const flags = [n.prio ? PRIO_L[n.prio].toUpperCase() : "", n.by === "you" ? "added by me" : n.status === "pending" ? "not reviewed" : n.status === "dismissed" ? "DISMISSED" : "kept", n.edited ? "edited" : ""].filter(Boolean).join(", ");
+          L.push(`${"  ".repeat(depth)}- ${num} ${n.text.trim()} [${flags}]`);
+          n.kids.forEach((k, j) => out(k, `${num}.${j + 1}`, depth + 1));
+        };
+        root.kids.forEach((k, i) => out(k, "R" + (i + 1), 0));
+      }
+      L.push("");
+    }
+    const notes = S.notes.filter(n => n.text && n.text.trim());
+    if (notes.length) { L.push("## Notes I left on the board"); notes.forEach(n => L.push(`- [${frameAt($("#" + n.id))}] ${n.text.trim().replace(/\n+/g, " / ")}`)); L.push(""); }
+    L.push("Next: play back the vision and requirements as you now understand them, point out contradictions or gaps, and regenerate this board for another round. If the picture is clear, propose moving to stage 2 (Explore) and list the topics worth comparing approaches for.");
+    $("#summary").textContent = L.join("\n");
+    $("#progT").textContent = `${done} / ${total} responded`;
+    $("#progM").style.width = (total ? 100 * done / total : 0) + "%";
+  }
+
+  /* ---------- send / copy ---------- */
+  $("#openDrawer").onclick = () => $("#drawer").classList.toggle("open");
+  $("#closeDrawer").onclick = () => $("#drawer").classList.remove("open");
+  $("#reset").onclick = () => { if (confirm("Clear everything on this board and start over?")) { localStorage.removeItem(KEY); location.reload(); } };
+  let live = false;
+  function setMode() {
+    $("#send").hidden = !live; $("#copy").classList.toggle("primary", !live);
+    $("#sendMode").textContent = live ? "Send delivers it straight to your Claude Code session. It works once per round, so finish the board first." : "Copy it and paste it into the chat with Claude.";
+  }
+  const showMsg = (t, err) => { const m = $("#sentMsg"); m.textContent = t; m.className = err ? "err" : ""; m.style.display = "block"; };
+  if (location.protocol.startsWith("http")) fetch("/__ping").then(r => r.json()).then(j => { live = !!j.waiting; setMode(); }).catch(setMode);
+  else setMode();
+  $("#send").onclick = async () => {
+    const b = $("#send"); b.disabled = true; b.textContent = "Sending…";
+    try {
+      const r = await fetch("/__feedback", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ board: DATA.id, text: $("#summary").textContent, state: S }) });
+      if (!r.ok) throw new Error((await r.json()).error || r.status);
+      b.textContent = "Sent ✓"; $("#openDrawer").textContent = "Sent to Claude ✓";
+      showMsg("Claude has your feedback and will reply in your terminal. You can close this tab.");
+    } catch (err) {
+      live = false; setMode(); b.disabled = false; b.textContent = "Send to Claude";
+      showMsg(`Couldn't reach Claude (${err.message}). Use Copy and paste the text into the chat instead.`, true);
+    }
+  };
+  $("#copy").onclick = async () => {
+    const text = $("#summary").textContent;
+    try { await navigator.clipboard.writeText(text); }
+    catch { const r = document.createRange(); r.selectNodeContents($("#summary")); getSelection().removeAllRanges(); getSelection().addRange(r); document.execCommand("copy"); }
+    const b = $("#copy"); b.textContent = "Copied ✓"; setTimeout(() => b.textContent = "Copy", 1500);
+  };
+
+  persist(); update(); apply();
+  const target = frames.findIndex(f => "#" + f.id.slice(2) === location.hash);
+  if (target >= 0) { cur = target; jump.value = cur; fitRect(rectOf(frames[cur]), false); }
+  else {
+    const a = rectOf($("#f-intro")), b = rectOf($("#f-why"));
+    fitRect({ x: a.x, y: a.y, w: b.x + b.w - a.x, h: Math.max(a.h, b.h) }, false);
+  }
+  let lastSize = innerWidth + "x" + innerHeight;
+  addEventListener("resize", () => { const s = innerWidth + "x" + innerHeight; if (s !== lastSize) { lastSize = s; go(cur); } });
+})();
+</script>
+</body>
+</html>

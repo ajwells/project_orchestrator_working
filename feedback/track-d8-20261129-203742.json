@@ -1,0 +1,27 @@
+{
+  "pb": {},
+  "pbfix": {},
+  "a": {},
+  "chips": {
+    "stopped": [
+      "A"
+    ],
+    "decok": [
+      "A"
+    ]
+  },
+  "next": "explore",
+  "rank": {
+    "skim": [
+      "Decisions linked to the item being worked on",
+      "The newest decisions",
+      "Bug lessons (“never unstuff after CRC”)",
+      "Decisions about architecture and languages",
+      "Decisions that replaced earlier ones (reversals)",
+      "Everything else, searched only when relevant"
+    ]
+  },
+  "pairs": {},
+  "explain": {},
+  "xpending": {}
+}

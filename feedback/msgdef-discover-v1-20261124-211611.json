@@ -1,0 +1,265 @@
+{
+  "lists": {
+    "why": [
+      {
+        "id": "why0",
+        "text": "Protobuf feels heavy: protoc, plugins and build integration are a hassle",
+        "by": "claude",
+        "status": "pending"
+      },
+      {
+        "id": "why1",
+        "text": "YAML is already used here, so the schemas would feel familiar",
+        "by": "claude",
+        "status": "pending"
+      },
+      {
+        "id": "why2",
+        "text": "I need a language or platform that existing tools support poorly",
+        "by": "claude",
+        "status": "pending"
+      },
+      {
+        "id": "why3",
+        "text": "I want full control over how the generated code looks and what it depends on",
+        "by": "claude",
+        "status": "pending"
+      },
+      {
+        "id": "why4",
+        "text": "Schemas should be friendly to humans: comments and docs carried into the code",
+        "by": "claude",
+        "status": "pending"
+      },
+      {
+        "id": "why5",
+        "text": "It's a learning project, and building the compiler is the point",
+        "by": "claude",
+        "status": "pending"
+      }
+    ],
+    "scen": [
+      {
+        "id": "scen0",
+        "title": "Device → ground station",
+        "text": "Firmware in C sends sensor readings over serial or radio, and a Python tool decodes and plots them.",
+        "sketch": [
+          [
+            "box",
+            10,
+            30,
+            82,
+            40,
+            "MCU · C"
+          ],
+          [
+            "arrow",
+            94,
+            50,
+            196,
+            50,
+            "serial / radio"
+          ],
+          [
+            "box",
+            198,
+            30,
+            92,
+            40,
+            "laptop · Python"
+          ]
+        ],
+        "by": "claude",
+        "status": "pending",
+        "note": ""
+      },
+      {
+        "id": "scen1",
+        "title": "Service ↔ web app",
+        "text": "A backend service and a TypeScript frontend share typed messages over a WebSocket.",
+        "sketch": [
+          [
+            "box",
+            10,
+            30,
+            92,
+            40,
+            "server · Rust"
+          ],
+          [
+            "arrow",
+            104,
+            50,
+            186,
+            50,
+            "WebSocket",
+            1
+          ],
+          [
+            "box",
+            188,
+            30,
+            102,
+            40,
+            "browser · TS"
+          ]
+        ],
+        "by": "claude",
+        "status": "pending",
+        "note": ""
+      },
+      {
+        "id": "scen2",
+        "title": "Processes on one machine",
+        "text": "A C++ engine and a Python script exchange messages through IPC.",
+        "sketch": [
+          [
+            "dash",
+            4,
+            6,
+            292,
+            88,
+            "one machine"
+          ],
+          [
+            "box",
+            18,
+            38,
+            96,
+            40,
+            "C++ engine"
+          ],
+          [
+            "arrow",
+            116,
+            58,
+            176,
+            58,
+            "IPC",
+            1
+          ],
+          [
+            "box",
+            178,
+            38,
+            104,
+            40,
+            "Python script"
+          ]
+        ],
+        "by": "claude",
+        "status": "pending",
+        "note": ""
+      },
+      {
+        "id": "scen3",
+        "title": "Record & replay",
+        "text": "Messages are logged to files and replayed later by tools in other languages. Old logs must stay readable.",
+        "sketch": [
+          [
+            "box",
+            6,
+            32,
+            64,
+            36,
+            "app"
+          ],
+          [
+            "arrow",
+            72,
+            50,
+            108,
+            50,
+            ""
+          ],
+          [
+            "box",
+            110,
+            32,
+            78,
+            36,
+            "log files"
+          ],
+          [
+            "arrow",
+            190,
+            50,
+            224,
+            50,
+            "years later"
+          ],
+          [
+            "box",
+            226,
+            32,
+            68,
+            36,
+            "replay tool"
+          ]
+        ],
+        "by": "claude",
+        "status": "pending",
+        "note": ""
+      }
+    ],
+    "success": [
+      {
+        "id": "success0",
+        "text": "I can define a message and use it from two languages in under 10 minutes",
+        "by": "claude",
+        "status": "pending"
+      },
+      {
+        "id": "success1",
+        "text": "Data written with an older schema still decodes after fields are added",
+        "by": "claude",
+        "status": "pending"
+      },
+      {
+        "id": "success2",
+        "text": "The generated code reads like code a person wrote",
+        "by": "claude",
+        "status": "pending"
+      },
+      {
+        "id": "success3",
+        "text": "Schema mistakes produce clear errors that point to the exact line",
+        "by": "claude",
+        "status": "pending"
+      }
+    ],
+    "parking": [
+      {
+        "id": "parking0",
+        "text": "Do messages need inheritance or composition (one message extending another)?",
+        "by": "claude",
+        "status": "pending"
+      },
+      {
+        "id": "parking1",
+        "text": "Is there an existing schema (a .proto file, JSON Schema, C header) we'd migrate from?",
+        "by": "claude",
+        "status": "pending"
+      },
+      {
+        "id": "parking2",
+        "text": "Are versions tracked per message, or per schema file?",
+        "by": "claude",
+        "status": "pending"
+      }
+    ]
+  },
+  "text": {
+    "vision.text": "Integrating sensors, other software, etc. always require writing code to decode and encode messages in various formats. This should generate the code for decoding and encoding as long as we can describe the message in a yaml format.",
+    "vision.readNote": "Message definitions come from ICDs of other real life systems"
+  },
+  "chips": {},
+  "react": {},
+  "moscow": {},
+  "langs": {},
+  "verdict": {
+    "read": "partly"
+  },
+  "mUser": [],
+  "notes": []
+}

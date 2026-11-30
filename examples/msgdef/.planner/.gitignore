@@ -1,0 +1,4 @@
+# live state, not history
+status/
+events/
+worktrees/

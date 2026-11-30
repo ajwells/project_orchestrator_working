@@ -1,0 +1,30 @@
+{
+  "pb": {
+    "0": "y",
+    "1": "y",
+    "2": "y",
+    "3": "y",
+    "4": "y",
+    "5": "y"
+  },
+  "pbfix": {},
+  "a": {
+    "detail": "lets try b but note to confirm it later with the other two options"
+  },
+  "chips": {
+    "home": [
+      "B"
+    ],
+    "detail": [
+      "B"
+    ],
+    "live": [
+      "A"
+    ]
+  },
+  "next": "explore",
+  "rank": {},
+  "pairs": {},
+  "explain": {},
+  "xpending": {}
+}

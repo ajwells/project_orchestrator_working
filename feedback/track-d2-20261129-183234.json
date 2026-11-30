@@ -1,0 +1,36 @@
+{
+  "pb": {
+    "0": "y",
+    "1": "y",
+    "2": "y",
+    "3": "y"
+  },
+  "pbfix": {},
+  "a": {},
+  "chips": {
+    "sections": [
+      "1"
+    ],
+    "report": [
+      "A quick-add box on the tracker page (one line is enough)",
+      "Drop in a log or capture file",
+      "Paste a screenshot",
+      "Tell Claude in the chat"
+    ],
+    "lifecycle": [
+      "B"
+    ]
+  },
+  "next": "ask",
+  "rank": {},
+  "pairs": {
+    "rights": {
+      "0": "b",
+      "1": "b",
+      "2": "b",
+      "3": "b"
+    }
+  },
+  "explain": {},
+  "xpending": {}
+}

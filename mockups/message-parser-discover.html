@@ -1,0 +1,747 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Discover: msgdef</title>
+<style>
+  :root {
+    --bg: #f5f4ef; --dot: #cfcdc4; --ink: #2b2b2b; --muted: #77756d; --frame-bg: rgba(255,255,255,.4);
+    --panel: #ffffff; --panel-line: #d9d7cf; --paper: #ffffff; --paper-ink: #222; --code-bg: #f6f5f0;
+    --accent: #3b5bdb; --accent-soft: #dfe6ff;
+    --hand: "Segoe Print", "Ink Free", "Bradley Hand", "Chalkboard SE", "Comic Sans MS", cursive;
+    --ui: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    --mono: ui-monospace, "Cascadia Code", Consolas, monospace;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #1c1d20; --dot: #3a3b40; --ink: #e4e4e4; --muted: #a0a0a8; --frame-bg: rgba(255,255,255,.03);
+      --panel: #26272b; --panel-line: #3d3e44; --paper: #2a2b30; --paper-ink: #e8e8e8; --code-bg: #212226;
+      --accent: #8ea2ff; --accent-soft: #2b3360;
+    }
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; overflow: hidden; background: var(--bg); color: var(--ink); font-family: var(--ui); }
+
+  #vp { position: fixed; inset: 0; cursor: grab; touch-action: none; background-image: radial-gradient(var(--dot) 1.3px, transparent 1.4px); }
+  #vp.panning { cursor: grabbing; }
+  #board { position: absolute; left: 0; top: 0; transform-origin: 0 0; display: grid; width: max-content;
+    grid-template-columns: repeat(6, 450px); gap: 70px 40px; padding: 60px 40px;
+    grid-template-areas:
+      "intro intro vision vision why why"
+      "who who scen scen scen scen"
+      "feel feel feel feel langs langs"
+      "feel feel feel feel cons cons"
+      "caps caps caps caps caps caps"
+      "success success success parking parking parking"; }
+  #board.anim { transition: transform .5s cubic-bezier(.2,.75,.2,1); }
+
+  .sk::before { content: ""; position: absolute; inset: 0; border: 2px dashed var(--ink); opacity: .45; border-radius: inherit; filter: url(#sketch); pointer-events: none; }
+  .frame { position: relative; align-self: start; border-radius: 16px; padding: 40px 26px 26px; background: var(--frame-bg); }
+  .ftitle { position: absolute; left: 22px; top: -24px; padding: 0 10px; background: var(--bg); font: 700 23px/1.4 var(--hand); white-space: nowrap; }
+  .fhint { margin: 0 0 14px; color: var(--muted); font-size: 14px; max-width: 900px; }
+  .lbl { font-weight: 600; font-size: 15px; margin: 0 0 4px; }
+  .why { font-size: 13px; color: var(--muted); margin: 0 0 4px; }
+  .why::before { content: "Why I'm asking: "; font-weight: 600; }
+  .cg, .cq { margin-bottom: 18px; }
+
+  /* intro */
+  .intro h1 { font: 700 54px/1.05 var(--hand); margin: 0 0 6px; }
+  .intro .sub { font: 17px/1.4 var(--hand); margin: 0 0 18px; color: var(--muted); }
+  .stepper { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-bottom: 18px; }
+  .step { border: 2px solid var(--panel-line); border-radius: 10px; padding: 8px 10px; opacity: .6; }
+  .step b { display: inline-grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; background: var(--panel-line); color: var(--ink); font-size: 13px; margin-right: 6px; }
+  .step span { font: 700 15px var(--hand); }
+  .step small { display: block; font-size: 12px; color: var(--muted); margin-top: 2px; }
+  .step.on { opacity: 1; border-color: var(--accent); background: var(--accent-soft); }
+  .step.on b { background: var(--accent); color: #fff; }
+  .howto { font-size: 14px; line-height: 1.5; }
+  .howto ul { padding-left: 18px; margin: 6px 0 0; }
+  .howto li { margin: 4px 0; }
+  .demo-dashed { outline: 2px dashed rgba(0,0,0,.45); outline-offset: 1px; background: #fff3a8; color: #222; padding: 0 4px; border-radius: 2px; }
+
+  /* inputs */
+  .inp { width: 100%; font: 14px var(--ui); padding: 6px 9px; border: 1px solid var(--panel-line); border-radius: 6px; background: var(--panel); color: var(--ink); margin-top: 6px; }
+  textarea.inp { resize: vertical; min-height: 70px; }
+  textarea.paper { width: 100%; min-height: 150px; font: 16px/28px var(--hand); padding: 4px 12px; border: 1.5px solid var(--panel-line); border-radius: 6px; resize: vertical;
+    color: var(--paper-ink); background-color: var(--paper);
+    background-image: repeating-linear-gradient(transparent 0 27px, rgba(59,91,219,.18) 27px 28px); }
+  .fs .inp, .note .inp { background: rgba(255,255,255,.7); color: #222; border-color: rgba(0,0,0,.2); }
+
+  /* chips */
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+  .chip { font: 14px var(--hand); background: var(--panel); color: var(--ink); border: 1.5px solid var(--panel-line); border-radius: 16px; padding: 2px 12px; cursor: pointer; }
+  .chip:hover { border-color: var(--accent); }
+  .chip.sel { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .chip.must { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .chip.nice { border: 2px dashed var(--accent); color: var(--accent); }
+  .chip small { font: 600 10px var(--ui); text-transform: uppercase; margin-left: 5px; letter-spacing: .04em; }
+
+  /* flow stickies */
+  .slist { display: flex; flex-wrap: wrap; gap: 14px; align-items: flex-start; }
+  .fs { position: relative; width: 205px; min-height: 130px; padding: 10px 12px 10px; font: 14px/1.4 var(--hand); color: #262626; border-radius: 3px;
+    box-shadow: 0 1px 1px rgba(0,0,0,.08), 0 8px 16px -8px rgba(0,0,0,.4); display: flex; flex-direction: column; transition: opacity .2s; }
+  .fs:nth-child(3n+1) { transform: rotate(-1.2deg); } .fs:nth-child(3n+2) { transform: rotate(.8deg); } .fs:nth-child(3n) { transform: rotate(-.4deg); }
+  .y { background: #fff3a8; } .g { background: #d4f5cf; } .p { background: #ffd5e5; } .b { background: #d0e6ff; } .o { background: #ffe2bf; }
+  .by { font: 600 10.5px var(--ui); text-transform: uppercase; letter-spacing: .05em; color: rgba(0,0,0,.5); margin-bottom: 4px; }
+  .txt { outline: none; flex: 1; min-height: 40px; cursor: text; white-space: pre-wrap; }
+  .txt:focus { background: rgba(255,255,255,.45); border-radius: 3px; }
+  .txt:empty::before { content: "Click to type…"; opacity: .45; }
+  .st-pending { outline: 2px dashed rgba(0,0,0,.4); outline-offset: -6px; }
+  .st-pending .by { color: #6a4fc9; }
+  .st-kept .by { color: #2b8a3e; }
+  .st-dismissed { opacity: .42; }
+  .st-dismissed .txt { text-decoration: line-through; }
+  .yours .by { color: #c2255c; }
+  .acts { display: flex; gap: 4px; flex-wrap: wrap; margin-top: 8px; }
+  .act { font: 12px var(--ui); border: 1px solid rgba(0,0,0,.25); background: rgba(255,255,255,.65); color: #222; border-radius: 5px; padding: 1px 8px; cursor: pointer; }
+  .act:hover { background: #fff; }
+  .act.on { background: #222; color: #fff; border-color: #222; }
+  .addcard { width: 205px; min-height: 130px; border: 2px dashed var(--panel-line); border-radius: 6px; background: transparent; color: var(--muted);
+    font: 15px var(--hand); cursor: pointer; }
+  .addcard:hover { border-color: var(--accent); color: var(--accent); }
+
+  /* vision */
+  .vgrid { display: grid; grid-template-columns: 1fr 300px; gap: 22px; align-items: start; margin-bottom: 16px; }
+  .vgrid .fs { width: 100%; }
+
+  /* paper cards */
+  .card { position: relative; background: var(--paper); color: var(--paper-ink); border-radius: 3px; padding: 26px 16px 14px;
+    box-shadow: 0 1px 2px rgba(0,0,0,.1), 0 10px 24px -12px rgba(0,0,0,.45); }
+  .card::after { content: ""; position: absolute; top: -11px; left: 50%; width: 100px; height: 22px; margin-left: -50px; background: rgba(255,228,120,.6); transform: rotate(-2.5deg); }
+  .card .ct { font: 700 17px var(--hand); margin-bottom: 6px; }
+  .card pre { font: 13px/1.5 var(--mono); background: var(--code-bg); border-radius: 6px; padding: 10px 12px; margin: 0; overflow-x: auto; cursor: text; user-select: text; }
+  .card .trade { font: 14px/1.4 var(--hand); color: var(--muted); margin: 10px 0 6px; }
+  .cards { display: grid; gap: 22px; }
+  .cards.c3 { grid-template-columns: repeat(3, 1fr); }
+  .scen { display: flex; flex-wrap: wrap; gap: 20px; align-items: flex-start; }
+  .scard { width: 320px; }
+  .scard .txt { font: 14px/1.4 var(--hand); }
+  .scard.st-kept { box-shadow: 0 0 0 3px #2b8a3e, 0 10px 24px -12px rgba(0,0,0,.45); }
+  .scard.st-dismissed { opacity: .42; }
+  .scard .by { color: var(--muted); }
+  .scard .act { background: var(--panel); color: var(--ink); border-color: var(--panel-line); }
+  .scard .act.on { background: var(--ink); color: var(--bg); }
+  svg.sketch { width: 100%; height: auto; display: block; margin: 2px 0 8px; }
+  .sb { fill: var(--code-bg); stroke: var(--ink); stroke-width: 1.6; }
+  .sd { fill: none; stroke: var(--muted); stroke-width: 1.4; stroke-dasharray: 5 4; }
+  .sa { stroke: var(--ink); stroke-width: 1.6; fill: none; }
+  .st { font: 12px var(--hand); fill: var(--paper-ink); }
+  .sl { font: 11px var(--hand); fill: var(--muted); }
+  #ahp { fill: var(--ink); }
+  .react .act { font-size: 14px; padding: 2px 10px; }
+
+  /* moscow */
+  .lane { border: 2px dashed var(--panel-line); border-radius: 12px; padding: 10px 12px 14px; min-height: 150px; transition: background .15s, border-color .15s; }
+  .lane.hover { border-color: var(--accent); background: var(--accent-soft); }
+  .lane .lh { font: 700 17px var(--hand); margin-bottom: 6px; }
+  .lane .lh small { font: 12px var(--ui); color: var(--muted); font-weight: 400; margin-left: 6px; }
+  .lane.must .lh { color: #2b8a3e; } .lane.should .lh { color: var(--accent); } .lane.wont .lh { color: #c92a2a; }
+  .lb { display: flex; flex-wrap: wrap; gap: 8px; align-content: flex-start; min-height: 90px; }
+  .lanes { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; margin-top: 16px; }
+  .lanes .lb { flex-direction: column; align-items: stretch; }
+  .mc { position: relative; font: 14px/1.3 var(--hand); color: #222; padding: 7px 12px; border-radius: 4px; cursor: grab; user-select: none;
+    box-shadow: 0 1px 1px rgba(0,0,0,.08), 0 5px 10px -6px rgba(0,0,0,.4); }
+  .mc.schema { background: #d0e6ff; } .mc.tool { background: #ffe2bf; } .mc.you { background: #ffd5e5; }
+  .mc.dragging { z-index: 50; cursor: grabbing; box-shadow: 0 16px 30px -10px rgba(0,0,0,.5); }
+  .mc .x { position: absolute; right: 2px; top: 0; border: 0; background: none; cursor: pointer; color: #555; font-size: 14px; }
+  .mlegend { display: flex; gap: 14px; font-size: 13px; color: var(--muted); margin-bottom: 10px; }
+  .mlegend i { display: inline-block; width: 12px; height: 12px; border-radius: 2px; vertical-align: -1px; margin-right: 5px; }
+  .addrow { display: flex; gap: 8px; margin-top: 14px; max-width: 520px; }
+  .addrow .inp { margin: 0; }
+
+  /* free notes */
+  .note { position: absolute; z-index: 20; width: 210px; min-height: 120px; padding: 22px 12px 10px; background: #fff3a8; color: #262626;
+    font: 14px/1.4 var(--hand); border-radius: 3px; box-shadow: 0 1px 1px rgba(0,0,0,.08), 0 10px 20px -8px rgba(0,0,0,.45); transform: rotate(var(--r)); }
+  .note .grip { position: absolute; left: 0; right: 0; top: 0; height: 20px; font: 11px var(--ui); color: #8a7a20; padding: 3px 8px; cursor: move; }
+  .note .del { position: absolute; top: 1px; right: 4px; border: 0; background: none; cursor: pointer; font-size: 15px; color: #8a7a20; }
+  .note .txt:empty::before { content: "Type a note for Claude…"; }
+
+  /* chrome */
+  .panel { background: var(--panel); border: 1px solid var(--panel-line); border-radius: 12px; box-shadow: 0 8px 24px -12px rgba(0,0,0,.35); }
+  #toolbar { position: fixed; top: 12px; left: 12px; right: 12px; display: flex; gap: 10px; align-items: center; padding: 8px 12px; font-size: 13px; z-index: 30; flex-wrap: wrap; }
+  #toolbar .ttl { font: 700 16px var(--hand); }
+  .stage { font-weight: 600; background: var(--accent-soft); color: var(--accent); border-radius: 999px; padding: 2px 10px; }
+  .tb { font: 13px var(--ui); border: 1px solid var(--panel-line); background: transparent; color: var(--ink); border-radius: 7px; padding: 4px 10px; cursor: pointer; }
+  .tb:hover { background: var(--bg); }
+  .tb.primary { background: var(--accent); color: #fff; border-color: var(--accent); }
+  select.tb { padding: 4px 6px; }
+  #zoomv { width: 44px; text-align: center; color: var(--muted); }
+  .prog { display: flex; align-items: center; gap: 8px; margin-left: auto; color: var(--muted); }
+  .meter { width: 120px; height: 6px; background: var(--panel-line); border-radius: 3px; overflow: hidden; }
+  .meter div { height: 100%; width: 0; background: var(--accent); transition: width .2s; }
+  #hint { position: fixed; left: 12px; bottom: 12px; padding: 8px 12px; font-size: 12px; color: var(--muted); z-index: 30; }
+  #drawer { position: fixed; top: 70px; right: 12px; bottom: 12px; width: 460px; padding: 16px; z-index: 31; display: flex; flex-direction: column; gap: 10px;
+    transform: translateX(calc(100% + 20px)); transition: transform .25s; }
+  #drawer.open { transform: none; }
+  #drawer h2 { margin: 0; font: 700 21px var(--hand); }
+  #drawer p { margin: 0; font-size: 13px; color: var(--muted); }
+  #drawer pre { flex: 1; overflow: auto; margin: 0; font: 12px/1.5 var(--mono); background: var(--bg); border: 1px solid var(--panel-line); border-radius: 8px; padding: 10px; white-space: pre-wrap; }
+  #drawer .row { display: flex; gap: 8px; flex-wrap: wrap; }
+  #sentMsg { display: none; background: #d3f5d0; color: #1f6f2a; border-radius: 8px; padding: 10px 12px; font-size: 14px; }
+  #sentMsg.err { background: #ffe3e3; color: #c92a2a; }
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <filter id="sketch" x="-5%" y="-5%" width="110%" height="110%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.035" numOctaves="2" seed="7" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="3" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <marker id="ah" viewBox="0 0 12 12" refX="10" refY="6" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path id="ahp" d="M0,1 L11,6 L0,11 L3,6 z"/></marker>
+  </defs>
+</svg>
+
+<div id="toolbar" class="panel">
+  <span class="ttl" id="tbTitle"></span>
+  <span class="stage">Stage 1 of 4 · Discover</span>
+  <button class="tb" id="prev" title="Previous section (←)">◀</button>
+  <select class="tb" id="jump"></select>
+  <button class="tb" id="next" title="Next section (→)">▶</button>
+  <button class="tb" id="zout">−</button><span id="zoomv">100%</span><button class="tb" id="zin">+</button>
+  <button class="tb" id="fit">Fit all</button>
+  <span class="prog"><span id="progT"></span><span class="meter"><div id="progM"></div></span></span>
+  <button class="tb primary" id="openDrawer">Send to Claude</button>
+</div>
+<div id="hint" class="panel">Drag the background to pan · scroll to zoom · click any note's text to edit it · drag capability cards between columns · <b>double-click</b> empty space for a free note · ← → step through sections</div>
+<aside id="drawer" class="panel">
+  <h2>Send to Claude</h2>
+  <p>Everything you kept, dismissed, added, sorted or answered. <span id="sendMode"></span></p>
+  <div class="row">
+    <button class="tb primary" id="send" hidden>Send to Claude</button>
+    <button class="tb" id="copy">Copy</button>
+    <button class="tb" id="reset">Start over</button>
+    <button class="tb" id="closeDrawer" style="margin-left:auto">Close</button>
+  </div>
+  <div id="sentMsg"></div>
+  <pre id="summary"></pre>
+</aside>
+
+<div id="vp"><div id="board"></div></div>
+
+<script>
+/* =====================================================================
+   BOARD DATA: the planning skill would generate only this part.
+   The renderer below stays the same for every project.
+   ===================================================================== */
+const DATA = {
+  id: "msgdef-discover-v1",
+  title: "msgdef",
+  subtitle: "Message formats defined in YAML, with code generated for many languages. Inspired by protobuf.",
+  frames: [
+    { id: "intro", area: "intro", type: "intro", title: "Start here" },
+
+    { id: "vision", area: "vision", type: "vision", title: "1 · In your words",
+      prompt: "What is msgdef, and what problem does it solve for you?",
+      placeholder: "Rough is fine. A sentence or two, or a list of bullet points…",
+      read: "A protobuf-style toolchain: you write message definitions in YAML, and it generates code in several languages so programs written in different languages can exchange the same messages.",
+      group: { key: "vision.kind", label: "What kind of project is this?", options: ["Learning / personal", "Tool for my team", "Open-source project", "Part of a larger product"] } },
+
+    { id: "why", area: "why", type: "suggest", color: "y", title: "2 · Why build it?",
+      hint: "This tells me what msgdef has to do <i>better</i> than existing tools. Keep the reasons that apply, dismiss the rest, and add your own.",
+      seeds: [
+        "Protobuf feels heavy: protoc, plugins and build integration are a hassle",
+        "YAML is already used here, so the schemas would feel familiar",
+        "I need a language or platform that existing tools support poorly",
+        "I want full control over how the generated code looks and what it depends on",
+        "Schemas should be friendly to humans: comments and docs carried into the code",
+        "It's a learning project, and building the compiler is the point" ],
+      extra: { key: "why.alternatives", label: "Have you tried protobuf, FlatBuffers, Cap'n Proto, Avro, Thrift or MessagePack? What made them not quite right?" } },
+
+    { id: "who", area: "who", type: "chips", title: "3 · Who uses it, and where?",
+      groups: [
+        { key: "who.authors", multi: true, label: "Who writes schemas?", options: ["Just me", "My team", "Other teams", "The public"] },
+        { key: "who.runs", multi: true, other: true, label: "Where does the generated code run?",
+          why: "embedded targets (no heap, no exceptions) would completely change how the C/C++ runtime is designed.",
+          options: ["Backend services", "Web browsers", "Mobile apps", "Desktop apps", "Microcontrollers / embedded", "Game engines", "Scripts & data pipelines"] },
+        { key: "who.transport", multi: true, other: true, label: "How do messages travel?",
+          why: "unreliable links such as serial or radio may need framing and checksums, which protobuf leaves out.",
+          options: ["Network (TCP / UDP / HTTP)", "Serial / radio links", "Files & logs", "Message queues (MQTT, Kafka…)", "Shared memory / IPC"] } ] },
+
+    { id: "scen", area: "scen", type: "scenarios", title: "4 · Scenarios: does any of these look like yours?",
+      hint: "Sketches of how msgdef might be used. Mark the ones that match, note what's different, or describe your own.",
+      seeds: [
+        { title: "Device → ground station", text: "Firmware in C sends sensor readings over serial or radio, and a Python tool decodes and plots them.",
+          sketch: [["box",10,30,82,40,"MCU · C"],["arrow",94,50,196,50,"serial / radio"],["box",198,30,92,40,"laptop · Python"]] },
+        { title: "Service ↔ web app", text: "A backend service and a TypeScript frontend share typed messages over a WebSocket.",
+          sketch: [["box",10,30,92,40,"server · Rust"],["arrow",104,50,186,50,"WebSocket",1],["box",188,30,102,40,"browser · TS"]] },
+        { title: "Processes on one machine", text: "A C++ engine and a Python script exchange messages through IPC.",
+          sketch: [["dash",4,6,292,88,"one machine"],["box",18,38,96,40,"C++ engine"],["arrow",116,58,176,58,"IPC",1],["box",178,38,104,40,"Python script"]] },
+        { title: "Record & replay", text: "Messages are logged to files and replayed later by tools in other languages. Old logs must stay readable.",
+          sketch: [["box",6,32,64,36,"app"],["arrow",72,50,108,50,""],["box",110,32,78,36,"log files"],["arrow",190,50,224,50,"years later"],["box",226,32,68,36,"replay tool"]] } ] },
+
+    { id: "feel", area: "feel", type: "examples", title: "5 · What should writing a schema feel like?",
+      hint: "Three ways the same message could look. React to each one, and mixing ideas is fine. I'll work out the schema language from your reactions.",
+      examples: [
+        { id: "compact", name: "Compact, protobuf-like", code:
+`SensorReading:
+  sensor_id: string = 1
+  value:     float64 = 2
+  status:    Status = 3
+  tags:      map<string, string> = 4`,
+          trade: "Short and familiar if you know protobuf, but the field number is hidden inside a string." },
+        { id: "explicit", name: "Explicit, every property spelled out", code:
+`messages:
+  - name: SensorReading
+    doc: One reading from one sensor.
+    fields:
+      - name: sensor_id
+        type: string
+        id: 1
+      - name: value
+        type: float64
+        id: 2
+        unit: celsius
+        range: [-40, 125]`,
+          trade: "Verbose, but leaves room for docs, units and validation rules." },
+        { id: "minimal", name: "Minimal, types only", code:
+`SensorReading:
+  sensor_id: string
+  value: float64
+  status: Status
+  tags: { string: string }`,
+          trade: "Cleanest to read. The field ids have to live somewhere else, or schemas can't change safely." } ],
+      extra: { key: "feel.general", label: "Is there anything every schema must be able to say? (units, docs, ranges, deprecation…)" } },
+
+    { id: "langs", area: "langs", type: "langs", title: "6 · Target languages",
+      hint: "Click to cycle: not needed → <b>must</b> → nice to have.",
+      options: ["C", "C++", "Rust", "Go", "Python", "TypeScript / JS", "Java / Kotlin", "C#", "Swift", "Dart"] },
+
+    { id: "cons", area: "cons", type: "questions", title: "7 · Constraints & givens",
+      qs: [
+        { key: "cons.proto", label: "Should it be wire-compatible with protobuf?", options: ["Yes, it must be", "Nice to have", "No", "Not sure"],
+          why: "compatibility would fix much of the design in advance, while no compatibility leaves more freedom." },
+        { key: "cons.deps", label: "What may generated code depend on?", options: ["Nothing (self-contained)", "A small msgdef runtime library", "Any common libraries"] },
+        { key: "cons.perf", label: "How much does performance matter?", options: ["Critical (hot paths / embedded)", "Reasonable", "Barely"] },
+        { key: "cons.impl", label: "Any preference for what the compiler itself is written in?", options: ["Python", "Rust", "Go", "No preference"] },
+        { key: "cons.time", label: "How much time is this worth?", options: ["A weekend", "A few weeks", "An ongoing project"] } ] },
+
+    { id: "caps", area: "caps", type: "moscow", title: "8 · What should it be able to do?",
+      hint: "Drag each card into a column. Leave anything you're unsure about in “Not sorted yet”, since that tells me where we need to talk. Add anything that's missing.",
+      cards: [
+        ["c1","schema","Basic types (ints, floats, bool, string, bytes)"], ["c2","schema","Nested messages"], ["c3","schema","Enums"],
+        ["c4","schema","Lists"], ["c5","schema","Maps"], ["c6","schema","Optional fields"], ["c7","schema","Default values"],
+        ["c8","schema","Unions / one-of"], ["c9","schema","Comments become docs in generated code"], ["c10","schema","Imports across schema files"],
+        ["c11","schema","Constants"], ["c12","schema","Validation rules (ranges, patterns)"], ["c13","schema","Fixed-size arrays & bit fields"],
+        ["c14","schema","Units / custom annotations"], ["c15","schema","Safe schema evolution (add fields without breaking)"],
+        ["t1","tool","Compact binary encoding"], ["t2","tool","JSON encoding"], ["t3","tool","Code generation CLI"], ["t4","tool","Watch mode"],
+        ["t5","tool","Breaking-change checker"], ["t6","tool","Generated docs (HTML / Markdown)"], ["t7","tool","Editor support (autocomplete, errors)"],
+        ["t8","tool","Plugins for new languages"], ["t9","tool","Import / export .proto files"], ["t10","tool","Zero-dependency generated code"],
+        ["t11","tool","Stream framing + checksums"] ] },
+
+    { id: "success", area: "success", type: "suggest", color: "g", title: "9 · How will we know it's working?",
+      hint: "Concrete signs of success. These become acceptance criteria in stage 3.",
+      seeds: [
+        "I can define a message and use it from two languages in under 10 minutes",
+        "Data written with an older schema still decodes after fields are added",
+        "The generated code reads like code a person wrote",
+        "Schema mistakes produce clear errors that point to the exact line" ] },
+
+    { id: "parking", area: "parking", type: "suggest", color: "p", title: "10 · Parking lot",
+      hint: "Ideas, worries and questions for later. Anything goes. I've added a few of my own questions; dismiss any that don't matter.",
+      tag: "Claude's question",
+      seeds: [
+        "Do messages need inheritance or composition (one message extending another)?",
+        "Is there an existing schema (a .proto file, JSON Schema, C header) we'd migrate from?",
+        "Are versions tracked per message, or per schema file?" ] }
+  ]
+};
+
+/* =====================================================================
+   RENDERER (generic)
+   ===================================================================== */
+(() => {
+  const KEY = "board-" + DATA.id;
+  const $ = (s, r = document) => r.querySelector(s);
+  const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+  const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+  const vp = $("#vp"), board = $("#board");
+  let S = {};
+  try { S = JSON.parse(localStorage.getItem(KEY)) || {}; } catch { S = {}; }
+  for (const k of ["lists", "text", "chips", "react", "moscow", "langs", "verdict"]) S[k] = S[k] || {};
+  S.mUser = S.mUser || []; S.notes = S.notes || [];
+  const persist = () => localStorage.setItem(KEY, JSON.stringify(S));
+  const val = k => esc(S.text[k] || "");
+  const F = Object.fromEntries(DATA.frames.map(f => [f.id, f]));
+  $("#tbTitle").textContent = DATA.title;
+  document.title = "Discover: " + DATA.title;
+
+  /* ---------- component renderers ---------- */
+  function chipGroup(g) {
+    const picks = S.chips[g.key] || [];
+    return `<div class="cg"><div class="lbl">${esc(g.label)}</div>${g.why ? `<div class="why">${esc(g.why)}</div>` : ""}
+      <div class="chips">${g.options.map(o => `<button class="chip ${picks.includes(o) ? "sel" : ""}" data-act="chip" data-key="${esc(g.key)}" data-v="${esc(o)}"${g.multi ? " data-multi" : ""}>${esc(o)}</button>`).join("")}</div>
+      ${g.other ? `<input class="inp" data-key="${esc(g.key)}.other" placeholder="Other…" value="${val(g.key + ".other")}">` : ""}</div>`;
+  }
+  function listItems(f) {
+    if (!S.lists[f.id]) S.lists[f.id] = f.seeds.map((t, i) => typeof t === "string"
+      ? { id: f.id + i, text: t, by: "claude", status: "pending" }
+      : { id: f.id + i, ...t, by: "claude", status: "pending", note: "" });
+    return S.lists[f.id];
+  }
+  function tagOf(f, it) {
+    if (it.by === "you") return "yours";
+    const t = { pending: f.tag || "Claude suggests", kept: "kept ✓", dismissed: "dismissed" }[it.status];
+    return t + (it.edited ? " · edited" : "");
+  }
+  function acts(f, it, labels = ["✓ Keep", "✕ Dismiss"]) {
+    const a = (act, label, on) => `<button class="act ${on ? "on" : ""}" data-act="${act}" data-f="${f.id}" data-id="${it.id}">${label}</button>`;
+    if (it.by === "you") return a("del", "× Delete");
+    return a("keep", labels[0], it.status === "kept") + a("dismiss", labels[1], it.status === "dismissed");
+  }
+  function sketch(spec) {
+    let g = "";
+    for (const [k, ...p] of spec) {
+      if (k === "box") { const [x, y, w, h, l] = p; g += `<rect class="sb" x="${x}" y="${y}" width="${w}" height="${h}" rx="6"/><text class="st" x="${x + w / 2}" y="${y + h / 2 + 4}" text-anchor="middle">${esc(l)}</text>`; }
+      if (k === "dash") { const [x, y, w, h, l] = p; g += `<rect class="sd" x="${x}" y="${y}" width="${w}" height="${h}" rx="10"/><text class="sl" x="${x + 10}" y="${y + 16}">${esc(l)}</text>`; }
+      if (k === "arrow") { const [x1, y1, x2, y2, l, both] = p; g += `<path class="sa" d="M${x1},${y1} L${x2},${y2}" marker-end="url(#ah)"${both ? ' marker-start="url(#ah)"' : ""}/>${l ? `<text class="sl" x="${(x1 + x2) / 2}" y="${y1 - 8}" text-anchor="middle">${esc(l)}</text>` : ""}`; }
+    }
+    return `<svg class="sketch" viewBox="0 0 300 100" aria-hidden="true"><g filter="url(#sketch)">${g}</g></svg>`;
+  }
+
+  const R = {
+    intro: f => `<div class="intro"><h1>${esc(DATA.title)}</h1><p class="sub">${esc(DATA.subtitle)}</p>
+      <div class="stepper">
+        <div class="step on"><b>1</b><span>Discover</span><small>what &amp; why · you are here</small></div>
+        <div class="step"><b>2</b><span>Explore</span><small>compare approaches where it matters</small></div>
+        <div class="step"><b>3</b><span>Plan</span><small>milestones, tasks, tests</small></div>
+        <div class="step"><b>4</b><span>Build</span><small>implement, step by step</small></div></div>
+      <div class="howto"><b>This is a working session, not a plan.</b> Nothing has been decided.
+        <ul><li><span class="demo-dashed">Dashed notes</span> are my guesses. Keep or dismiss them, or click the text to rewrite it.</li>
+        <li>Skip anything you're unsure about. A question left unanswered tells me something too.</li>
+        <li>Double-click empty space to add a note anywhere.</li>
+        <li>When you're done, click <b>Send to Claude</b> and paste the text into the chat. I'll tell you what I understood, point out gaps, and we'll do another round or move on to stage 2.</li></ul></div></div>`,
+
+    vision: f => {
+      const v = S.verdict.read;
+      const b = (k, l) => `<button class="act ${v === k ? "on" : ""}" data-act="verdict" data-v="${k}">${l}</button>`;
+      return `<div class="vgrid"><div><div class="lbl">${esc(f.prompt)}</div>
+          <textarea class="paper" data-key="vision.text" placeholder="${esc(f.placeholder)}">${val("vision.text")}</textarea></div>
+        <div class="fs y ${v ? "st-kept" : "st-pending"}"><div class="by">My understanding so far</div><div class="txt" style="cursor:default">${esc(f.read)}</div>
+          <div class="acts">${b("right", "✓ That's right")}${b("partly", "≈ Partly")}${b("wrong", "✕ Not really")}</div>
+          <input class="inp" data-key="vision.readNote" placeholder="What's off or missing?" value="${val("vision.readNote")}"></div></div>
+        ${chipGroup(f.group)}`;
+    },
+
+    suggest: f => `<div class="slist">${listItems(f).map(it => `
+        <div class="fs ${f.color} ${it.by === "you" ? "yours" : "st-" + it.status}">
+          <div class="by">${tagOf(f, it)}</div>
+          <div class="txt" contenteditable="true" data-edit="${f.id}|${it.id}">${esc(it.text)}</div>
+          <div class="acts">${acts(f, it)}</div></div>`).join("")}
+        <button class="addcard" data-act="add" data-f="${f.id}">+ add your own</button></div>
+      ${f.extra ? `<div class="cq" style="margin-top:20px"><div class="lbl">${esc(f.extra.label)}</div><textarea class="inp" data-key="${esc(f.extra.key)}">${val(f.extra.key)}</textarea></div>` : ""}`,
+
+    chips: f => f.groups.map(chipGroup).join(""),
+
+    scenarios: f => `<div class="scen">${listItems(f).map(it => `
+        <div class="card scard ${it.by === "you" ? "st-kept" : "st-" + it.status}">
+          <div class="by">${it.by === "you" ? "your scenario" : it.status === "kept" ? "like mine ✓" : it.status === "dismissed" ? "not me" : "Claude's sketch"}</div>
+          ${it.sketch ? sketch(it.sketch) : ""}
+          <div class="ct">${esc(it.title)}</div>
+          <div class="txt" contenteditable="true" data-edit="${f.id}|${it.id}">${esc(it.text)}</div>
+          <div class="acts">${acts(f, it, ["✓ Like mine", "✕ Not me"])}</div>
+          ${it.by === "you" ? "" : `<input class="inp" data-note="${f.id}|${it.id}" placeholder="What's different for you?" value="${esc(it.note)}">`}</div>`).join("")}
+        <button class="addcard" style="width:320px;min-height:240px" data-act="add" data-f="${f.id}">+ describe your own scenario</button></div>`,
+
+    examples: f => `<div class="cards c3">${f.examples.map(ex => {
+        const r = S.react[ex.id];
+        const b = (k, l) => `<button class="act ${r === k ? "on" : ""}" data-act="react" data-id="${ex.id}" data-v="${k}">${l}</button>`;
+        return `<div class="card"><div class="ct">${esc(ex.name)}</div><pre>${esc(ex.code)}</pre><div class="trade">${esc(ex.trade)}</div>
+          <div class="acts react">${b("up", "👍 Like")}${b("mid", "🤔 Mixed")}${b("down", "👎 No")}</div>
+          <input class="inp" data-key="feel.${ex.id}" placeholder="What would you keep or change?" value="${val("feel." + ex.id)}"></div>`;
+      }).join("")}</div>
+      ${f.extra ? `<div class="cq" style="margin-top:22px"><div class="lbl">${esc(f.extra.label)}</div><textarea class="inp" data-key="${esc(f.extra.key)}">${val(f.extra.key)}</textarea></div>` : ""}`,
+
+    langs: f => `<div class="chips">${f.options.map(o => {
+        const st = S.langs[o] || "";
+        return `<button class="chip ${st}" data-act="lang" data-v="${esc(o)}">${esc(o)}${st ? `<small>${st === "must" ? "must" : "nice"}</small>` : ""}</button>`;
+      }).join("")}</div>
+      <input class="inp" data-key="langs.other" placeholder="Another language, or a note on versions (e.g. C99, Python 3.9+)…" value="${val("langs.other")}" style="margin-top:14px">`,
+
+    questions: f => f.qs.map(q => {
+      const picks = S.chips[q.key] || [];
+      return `<div class="cq"><div class="lbl">${esc(q.label)}</div>${q.why ? `<div class="why">${esc(q.why)}</div>` : ""}
+        <div class="chips">${q.options.map(o => `<button class="chip ${picks.includes(o) ? "sel" : ""}" data-act="chip" data-key="${esc(q.key)}" data-v="${esc(o)}">${esc(o)}</button>`).join("")}</div>
+        <input class="inp" data-key="${esc(q.key)}.note" placeholder="Anything to add?" value="${val(q.key + ".note")}"></div>`;
+    }).join(""),
+
+    moscow: f => {
+      const all = [...f.cards.map(([id, group, text]) => ({ id, group, text })), ...S.mUser];
+      const lane = c => S.moscow[c.id] || "unsorted";
+      const card = c => `<div class="mc ${c.group}" data-id="${c.id}">${esc(c.text)}${c.group === "you" ? `<button class="x" data-act="mdel" data-id="${c.id}" title="Delete">×</button>` : ""}</div>`;
+      const L = { must: ["Must have", "v1 is useless without it"], should: ["Should have", "important, but v1 can ship without it"], could: ["Could have", "if time allows"], wont: ["Won't (for now)", "explicitly out of scope"] };
+      const box = (k, title, sub) => `<div class="lane ${k}" data-lane="${k}"><div class="lh">${title}<small>${sub}</small></div><div class="lb">${all.filter(c => lane(c) === k).map(card).join("")}</div></div>`;
+      return `<div class="mlegend"><span><i style="background:#d0e6ff"></i>what a schema can express</span><span><i style="background:#ffe2bf"></i>what the tool does</span><span><i style="background:#ffd5e5"></i>added by you</span></div>
+        ${box("unsorted", "Not sorted yet", "drag from here")}
+        <div class="lanes">${Object.entries(L).map(([k, [t, s]]) => box(k, t, s)).join("")}</div>
+        <div class="addrow"><input class="inp" id="mAdd" placeholder="Add a capability that's missing…"><button class="tb primary" data-act="madd">Add</button></div>`;
+    }
+  };
+
+  /* ---------- build board ---------- */
+  board.innerHTML = DATA.frames.map(f => `<section class="frame sk" id="f-${f.id}" data-name="${esc(f.title)}" style="grid-area:${f.area}">
+      <div class="ftitle">${esc(f.title)}</div>${f.hint ? `<p class="fhint">${f.hint}</p>` : ""}<div class="fbody" data-body="${f.id}">${R[f.type](f)}</div></section>`).join("");
+  const rerender = id => { const f = F[id]; $(`[data-body="${id}"]`).innerHTML = R[f.type](f); update(); };
+
+  /* ---------- clicks ---------- */
+  board.addEventListener("click", e => {
+    const b = e.target.closest("[data-act]"); if (!b) return;
+    const d = b.dataset, fid = b.closest(".frame").id.slice(2);
+    const item = () => S.lists[d.f].find(x => x.id === d.id);
+    switch (d.act) {
+      case "verdict": S.verdict.read = S.verdict.read === d.v ? null : d.v; break;
+      case "chip": { const cur = S.chips[d.key] || []; S.chips[d.key] = "multi" in d ? (cur.includes(d.v) ? cur.filter(x => x !== d.v) : [...cur, d.v]) : (cur[0] === d.v ? [] : [d.v]); break; }
+      case "keep": { const it = item(); it.status = it.status === "kept" ? "pending" : "kept"; break; }
+      case "dismiss": { const it = item(); it.status = it.status === "dismissed" ? "pending" : "dismissed"; break; }
+      case "del": S.lists[d.f] = S.lists[d.f].filter(x => x.id !== d.id); break;
+      case "add": {
+        const f = F[d.f], id = "u" + Date.now();
+        S.lists[d.f].push(f.type === "scenarios" ? { id, title: "Your scenario", text: "", by: "you", status: "kept" } : { id, text: "", by: "you", status: "kept" });
+        persist(); rerender(d.f);
+        const el = $(`[data-edit="${d.f}|${id}"]`); if (el) el.focus();
+        return;
+      }
+      case "react": S.react[d.id] = S.react[d.id] === d.v ? null : d.v; break;
+      case "lang": { const order = ["", "must", "nice"]; S.langs[d.v] = order[(order.indexOf(S.langs[d.v] || "") + 1) % 3]; break; }
+      case "madd": { const inp = $("#mAdd"); const t = inp.value.trim(); if (!t) return; S.mUser.push({ id: "mu" + Date.now(), group: "you", text: t }); break; }
+      case "mdel": S.mUser = S.mUser.filter(c => c.id !== d.id); delete S.moscow[d.id]; break;
+      default: return;
+    }
+    persist(); rerender(fid);
+  });
+  board.addEventListener("keydown", e => { if (e.target.id === "mAdd" && e.key === "Enter") $('[data-act="madd"]').click(); });
+
+  /* ---------- typing (no re-render, keeps focus) ---------- */
+  board.addEventListener("input", e => {
+    const t = e.target, d = t.dataset;
+    if (d.key) S.text[d.key] = t.value;
+    else if (d.edit) {
+      const [fid, id] = d.edit.split("|"), it = S.lists[fid].find(x => x.id === id);
+      it.text = t.innerText;
+      if (it.by === "claude") { it.edited = true; if (it.status === "pending") it.status = "kept"; }
+    } else if (d.note) {
+      const [fid, id] = d.note.split("|"), it = S.lists[fid].find(x => x.id === id);
+      it.note = t.value; if (it.status === "pending" && t.value.trim()) it.status = "kept";
+    } else return;
+    persist(); update();
+  });
+  // refresh the tag ("kept · edited") once the user leaves an edited note
+  board.addEventListener("focusout", e => { const d = e.target.dataset; if (d.edit || d.note) rerender((d.edit || d.note).split("|")[0]); });
+
+  /* ---------- view: pan / zoom / navigate ---------- */
+  const view = { x: 0, y: 0, s: 1 };
+  const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+  function apply() {
+    board.style.transform = `translate(${view.x}px, ${view.y}px) scale(${view.s})`;
+    vp.style.backgroundSize = `${24 * view.s}px ${24 * view.s}px`;
+    vp.style.backgroundPosition = `${view.x}px ${view.y}px`;
+    $("#zoomv").textContent = Math.round(view.s * 100) + "%";
+  }
+  const rectOf = el => ({ x: el.offsetLeft, y: el.offsetTop, w: el.offsetWidth, h: el.offsetHeight });
+  function fitRect(r, anim = true) {
+    const top = 64, vw = innerWidth, vh = innerHeight - top - 40;
+    view.s = clamp(Math.min(vw / (r.w + 100), vh / (r.h + 100)), 0.12, 1.2);
+    view.x = (vw - r.w * view.s) / 2 - r.x * view.s;
+    view.y = top + (vh - r.h * view.s) / 2 - r.y * view.s;
+    if (anim) { board.classList.add("anim"); setTimeout(() => board.classList.remove("anim"), 520); }
+    apply();
+  }
+  function zoomAt(f, cx = innerWidth / 2, cy = innerHeight / 2) {
+    const ns = clamp(view.s * f, 0.12, 2.5);
+    view.x = cx - (cx - view.x) * (ns / view.s); view.y = cy - (cy - view.y) * (ns / view.s); view.s = ns; apply();
+  }
+  vp.addEventListener("wheel", e => { e.preventDefault(); zoomAt(Math.exp(-e.deltaY * 0.0015), e.clientX, e.clientY); }, { passive: false });
+  $("#zin").onclick = () => zoomAt(1.2); $("#zout").onclick = () => zoomAt(1 / 1.2);
+  $("#fit").onclick = () => fitRect({ x: 0, y: 0, w: board.offsetWidth, h: board.offsetHeight });
+  const frames = $$(".frame"), jump = $("#jump");
+  frames.forEach((f, i) => jump.add(new Option(f.dataset.name, i)));
+  let cur = 0;
+  const go = i => { cur = (i + frames.length) % frames.length; jump.value = cur; fitRect(rectOf(frames[cur])); };
+  jump.onchange = () => go(+jump.value);
+  $("#prev").onclick = () => go(cur - 1); $("#next").onclick = () => go(cur + 1);
+  addEventListener("keydown", e => {
+    if (e.target.closest("input, textarea, select, [contenteditable]")) return;
+    if (e.key === "ArrowRight") go(cur + 1); if (e.key === "ArrowLeft") go(cur - 1);
+  });
+
+  /* ---------- pointer: pan, drag capability cards, drag notes ---------- */
+  const INTERACTIVE = "button, input, textarea, select, [contenteditable], .chip, pre, a";
+  vp.addEventListener("pointerdown", e => {
+    if (e.button !== 0) return;
+    const t = e.target;
+    if (t.closest(INTERACTIVE)) return;
+    const sx = e.clientX, sy = e.clientY;
+    const mc = t.closest(".mc"), note = t.closest(".note");
+    let moved = false;
+    if (mc) {
+      let over = null;
+      const mv = ev => {
+        const dx = (ev.clientX - sx) / view.s, dy = (ev.clientY - sy) / view.s;
+        if (!moved && Math.abs(dx) + Math.abs(dy) < 4) return;
+        moved = true; mc.classList.add("dragging"); mc.style.pointerEvents = "none";
+        mc.style.transform = `translate(${dx}px, ${dy}px) rotate(-2deg)`;
+        const hit = document.elementFromPoint(ev.clientX, ev.clientY), lane = hit && hit.closest(".lane");
+        if (over !== lane) { over && over.classList.remove("hover"); over = lane; over && over.classList.add("hover"); }
+      };
+      const up = () => {
+        removeEventListener("pointermove", mv); removeEventListener("pointerup", up);
+        mc.classList.remove("dragging"); mc.style.transform = ""; mc.style.pointerEvents = "";
+        if (over) { over.classList.remove("hover"); S.moscow[mc.dataset.id] = over.dataset.lane; persist(); rerender("caps"); }
+      };
+      addEventListener("pointermove", mv); addEventListener("pointerup", up);
+    } else if (note) {
+      const ox = note.offsetLeft, oy = note.offsetTop;
+      const mv = ev => { note.style.left = ox + (ev.clientX - sx) / view.s + "px"; note.style.top = oy + (ev.clientY - sy) / view.s + "px"; };
+      const up = () => {
+        removeEventListener("pointermove", mv); removeEventListener("pointerup", up);
+        const n = S.notes.find(n => n.id === note.id); n.x = note.offsetLeft; n.y = note.offsetTop; persist(); update();
+      };
+      addEventListener("pointermove", mv); addEventListener("pointerup", up);
+    } else {
+      const ox = view.x, oy = view.y; vp.classList.add("panning");
+      const mv = ev => { view.x = ox + ev.clientX - sx; view.y = oy + ev.clientY - sy; apply(); };
+      const up = () => { vp.classList.remove("panning"); removeEventListener("pointermove", mv); removeEventListener("pointerup", up); };
+      addEventListener("pointermove", mv); addEventListener("pointerup", up);
+    }
+  });
+
+  /* ---------- free notes ---------- */
+  function makeNote(n, focus) {
+    const el = document.createElement("div");
+    el.className = "note"; el.id = n.id; el.style.cssText = `left:${n.x}px;top:${n.y}px;--r:${n.r}deg`;
+    el.innerHTML = `<div class="grip">✎ your note</div><button class="del" title="Delete">×</button><div class="txt" contenteditable="true"></div>`;
+    const txt = $(".txt", el); txt.textContent = n.text || "";
+    txt.addEventListener("input", () => { n.text = txt.innerText; persist(); update(); });
+    $(".del", el).onclick = () => { S.notes = S.notes.filter(x => x !== n); el.remove(); persist(); update(); };
+    board.appendChild(el);
+    if (focus) setTimeout(() => txt.focus(), 0);
+  }
+  S.notes.forEach(n => makeNote(n));
+  vp.addEventListener("dblclick", e => {
+    if (e.target.closest(INTERACTIVE + ", .mc, .fs, .card, .note, .chip")) return;
+    const x = (e.clientX - view.x) / view.s, y = (e.clientY - view.y) / view.s;
+    const n = { id: "note" + Date.now(), x: Math.round(x - 100), y: Math.round(y - 30), r: (Math.random() * 4 - 2).toFixed(1), text: "" };
+    S.notes.push(n); makeNote(n, true); persist(); update();
+  });
+  const frameAt = el => {
+    const r = rectOf(el), cx = r.x + r.w / 2, cy = r.y + r.h / 2;
+    const f = frames.find(f => { const q = rectOf(f); return cx >= q.x && cx <= q.x + q.w && cy >= q.y && cy <= q.y + q.h; });
+    return f ? f.dataset.name : "loose on the board";
+  };
+
+  /* ---------- export + progress ---------- */
+  function update() {
+    let done = 0, total = 0;
+    const tick = ok => { total++; if (ok) done++; };
+    const T = k => (S.text[k] || "").trim();
+    const L = [`Discovery feedback: ${DATA.title} (stage 1 · Discover)`, ""];
+    const VERD = { right: "That's right", partly: "Partly", wrong: "Not really" };
+    for (const f of DATA.frames) {
+      if (f.type === "intro") continue;
+      L.push(`## ${f.title}`);
+      if (f.type === "vision") {
+        tick(T("vision.text")); tick(S.verdict.read); tick((S.chips[f.group.key] || []).length);
+        L.push(`- In my words: ${T("vision.text") ? `"${T("vision.text")}"` : "(not written)"}`);
+        L.push(`- Claude's read ("${f.read}"): ${S.verdict.read ? VERD[S.verdict.read] : "not reviewed"}${T("vision.readNote") ? `. ${T("vision.readNote")}` : ""}`);
+        L.push(`- ${f.group.label} ${(S.chips[f.group.key] || []).join(", ") || "(no answer)"}`);
+      }
+      if (f.type === "suggest" || f.type === "scenarios") {
+        const items = listItems(f), line = it => (it.title && it.by === "claude" ? `${it.title}: ` : "") + it.text.trim() + (it.edited ? " [edited by me]" : "") + (it.note && it.note.trim() ? ` (different for me: ${it.note.trim()})` : "");
+        items.filter(i => i.by === "claude").forEach(i => tick(i.status !== "pending"));
+        const grp = (label, arr) => { if (arr.length) { L.push(`- ${label}:`); arr.forEach(i => L.push(`    • ${line(i)}`)); } };
+        const kept = f.type === "scenarios" ? "Like mine" : f.id === "parking" ? "Relevant" : "Kept";
+        grp(kept, items.filter(i => i.by === "claude" && i.status === "kept"));
+        grp(f.type === "scenarios" ? "Not me" : "Dismissed", items.filter(i => i.by === "claude" && i.status === "dismissed"));
+        grp("Not reviewed", items.filter(i => i.by === "claude" && i.status === "pending"));
+        grp("Added by me", items.filter(i => i.by === "you" && i.text.trim()));
+        if (f.extra && T(f.extra.key)) L.push(`- ${f.extra.label}\n    ${T(f.extra.key)}`);
+      }
+      if (f.type === "chips") f.groups.forEach(g => {
+        const p = S.chips[g.key] || []; tick(p.length || T(g.key + ".other"));
+        L.push(`- ${g.label} ${[...p, T(g.key + ".other")].filter(Boolean).join(", ") || "(no answer)"}`);
+      });
+      if (f.type === "examples") {
+        const RE = { up: "👍 like", mid: "🤔 mixed", down: "👎 no" };
+        f.examples.forEach(ex => { tick(S.react[ex.id]); L.push(`- ${ex.name}: ${S.react[ex.id] ? RE[S.react[ex.id]] : "no reaction"}${T("feel." + ex.id) ? `. ${T("feel." + ex.id)}` : ""}`); });
+        if (T(f.extra.key)) L.push(`- ${f.extra.label}\n    ${T(f.extra.key)}`);
+      }
+      if (f.type === "langs") {
+        const by = k => f.options.filter(o => S.langs[o] === k);
+        tick(by("must").length + by("nice").length);
+        L.push(`- Must: ${by("must").join(", ") || "(none chosen)"}`, `- Nice to have: ${by("nice").join(", ") || "(none)"}`);
+        if (T("langs.other")) L.push(`- Note: ${T("langs.other")}`);
+      }
+      if (f.type === "questions") f.qs.forEach(q => {
+        const p = (S.chips[q.key] || [])[0]; tick(p || T(q.key + ".note"));
+        L.push(`- ${q.label} ${p || "(no answer)"}${T(q.key + ".note") ? `. ${T(q.key + ".note")}` : ""}`);
+      });
+      if (f.type === "moscow") {
+        const all = [...f.cards.map(([id, group, text]) => ({ id, group, text })), ...S.mUser];
+        f.cards.forEach(([id]) => tick(S.moscow[id] && S.moscow[id] !== "unsorted"));
+        const NAMES = { must: "Must", should: "Should", could: "Could", wont: "Won't (for now)", unsorted: "Not sorted (unsure / not discussed)" };
+        for (const k of ["must", "should", "could", "wont", "unsorted"]) {
+          const arr = all.filter(c => (S.moscow[c.id] || "unsorted") === k);
+          if (arr.length) L.push(`- ${NAMES[k]}: ${arr.map(c => c.text + (c.group === "you" ? " [added by me]" : "")).join("; ")}`);
+        }
+      }
+      L.push("");
+    }
+    const notes = S.notes.filter(n => n.text && n.text.trim());
+    if (notes.length) { L.push("## Notes I left on the board"); notes.forEach(n => L.push(`- [${frameAt($("#" + n.id))}] ${n.text.trim().replace(/\n+/g, " / ")}`)); L.push(""); }
+    L.push("Next: play back the vision and requirements as you now understand them, point out contradictions or gaps, and regenerate this board for another round. If the picture is clear, propose moving to stage 2 (Explore) and list the topics worth comparing approaches for.");
+    $("#summary").textContent = L.join("\n");
+    $("#progT").textContent = `${done} / ${total} responded`;
+    $("#progM").style.width = (total ? 100 * done / total : 0) + "%";
+  }
+
+  /* ---------- drawer ---------- */
+  $("#openDrawer").onclick = () => $("#drawer").classList.toggle("open");
+  $("#closeDrawer").onclick = () => $("#drawer").classList.remove("open");
+  $("#reset").onclick = () => { if (confirm("Clear everything on this board and start over?")) { localStorage.removeItem(KEY); location.reload(); } };
+  /* ---------- direct send (when served by serve_board.py) ---------- */
+  let live = false;
+  function setMode() {
+    $("#send").hidden = !live;
+    $("#copy").classList.toggle("primary", !live);
+    $("#sendMode").textContent = live
+      ? "Send delivers it straight to your Claude Code session. It works once per round, so finish the board first."
+      : "Copy it and paste it into the chat with Claude.";
+  }
+  const showMsg = (t, err) => { const m = $("#sentMsg"); m.textContent = t; m.className = err ? "err" : ""; m.style.display = "block"; };
+  if (location.protocol.startsWith("http")) {
+    fetch("/__ping").then(r => r.json()).then(j => { live = !!j.waiting; setMode(); }).catch(setMode);
+  } else setMode();
+  $("#send").onclick = async () => {
+    const b = $("#send"); b.disabled = true; b.textContent = "Sending…";
+    try {
+      const r = await fetch("/__feedback", { method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ board: DATA.id, text: $("#summary").textContent, state: S }) });
+      if (!r.ok) throw new Error((await r.json()).error || r.status);
+      b.textContent = "Sent ✓"; $("#openDrawer").textContent = "Sent to Claude ✓";
+      showMsg("Claude has your feedback and will reply in your terminal. You can close this tab.");
+    } catch (err) {
+      live = false; setMode(); b.disabled = false; b.textContent = "Send to Claude";
+      showMsg(`Couldn't reach Claude (${err.message}). Use Copy and paste the text into the chat instead.`, true);
+    }
+  };
+  $("#copy").onclick = async () => {
+    const text = $("#summary").textContent;
+    try { await navigator.clipboard.writeText(text); }
+    catch { const r = document.createRange(); r.selectNodeContents($("#summary")); getSelection().removeAllRanges(); getSelection().addRange(r); document.execCommand("copy"); }
+    const b = $("#copy"); b.textContent = "Copied ✓"; setTimeout(() => b.textContent = "Copy", 1500);
+  };
+
+  persist(); update(); apply();
+  const target = frames.findIndex(f => "#" + f.id.slice(2) === location.hash);
+  if (target >= 0) { cur = target; jump.value = cur; fitRect(rectOf(frames[cur]), false); }
+  else {
+    const first = [$("#f-intro"), $("#f-why")].map(rectOf);
+    fitRect({ x: first[0].x, y: first[0].y, w: first[1].x + first[1].w - first[0].x, h: Math.max(first[0].h, first[1].h) }, false);
+  }
+  let lastSize = innerWidth + "x" + innerHeight;
+  addEventListener("resize", () => { const s = innerWidth + "x" + innerHeight; if (s !== lastSize) { lastSize = s; go(cur); } });
+})();
+</script>
+</body>
+</html>

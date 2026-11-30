@@ -1,0 +1,34 @@
+{
+  "pb": {
+    "0": "y",
+    "1": "y",
+    "2": "y",
+    "3": "y"
+  },
+  "pbfix": {},
+  "a": {
+    "home": "should be a and b, the planner is the tracker but in two seperate sections"
+  },
+  "chips": {
+    "source": [
+      "I notice something while using it",
+      "Claude finds them while building",
+      "Failing tests / CI"
+    ],
+    "intake": [
+      "B"
+    ]
+  },
+  "next": "ask",
+  "rank": {
+    "views": [
+      "Roadmap progress: milestones with % done and open issues",
+      "Board: to do / doing / done",
+      "Requirements tree with status: built, tested, broken, new",
+      "Activity: what changed, who (you or Claude), when"
+    ]
+  },
+  "pairs": {},
+  "explain": {},
+  "xpending": {}
+}

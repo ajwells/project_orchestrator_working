@@ -1,0 +1,71 @@
+<h4>The sentence, taken apart</h4>
+<div style="display:flex;flex-wrap:wrap;gap:3px;font:12.5px var(--mono);margin:8px 0 4px">
+  <div style="text-align:center"><div style="padding:5px 6px;border-radius:5px;background:var(--soft);border:1px solid var(--line)">$</div><div style="font:10.5px var(--ui);color:var(--muted);margin-top:3px">start</div></div>
+  <div style="text-align:center"><div style="padding:5px 6px;border-radius:5px;background:var(--warn-soft);border:1px solid var(--line)">GP</div><div style="font:10.5px var(--ui);color:var(--muted);margin-top:3px">talker</div></div>
+  <div style="text-align:center"><div style="padding:5px 6px;border-radius:5px;background:var(--warn-soft);border:1px solid var(--line)">GGA</div><div style="font:10.5px var(--ui);color:var(--muted);margin-top:3px">message ID</div></div>
+  <div style="text-align:center"><div style="padding:5px 6px;border-radius:5px;background:var(--accent-soft);border:1px solid var(--line)">123519</div><div style="font:10.5px var(--ui);color:var(--muted);margin-top:3px">time</div></div>
+  <div style="text-align:center"><div style="padding:5px 6px;border-radius:5px;background:var(--accent-soft);border:1px solid var(--line)">4807.038</div><div style="font:10.5px var(--ui);color:var(--muted);margin-top:3px">lat ddmm.mmm</div></div>
+  <div style="text-align:center"><div style="padding:5px 6px;border-radius:5px;background:var(--accent-soft);border:1px solid var(--line)">N</div><div style="font:10.5px var(--ui);color:var(--muted);margin-top:3px">N/S</div></div>
+  <div style="text-align:center"><div style="padding:5px 6px;border-radius:5px;background:var(--accent-soft);border:1px solid var(--line)">01131.000</div><div style="font:10.5px var(--ui);color:var(--muted);margin-top:3px">lon dddmm.mmm</div></div>
+  <div style="text-align:center"><div style="padding:5px 6px;border-radius:5px;background:var(--accent-soft);border:1px solid var(--line)">E</div><div style="font:10.5px var(--ui);color:var(--muted);margin-top:3px">E/W</div></div>
+  <div style="text-align:center"><div style="padding:5px 6px;border-radius:5px;background:var(--accent-soft);border:1px solid var(--line)">1</div><div style="font:10.5px var(--ui);color:var(--muted);margin-top:3px">fix</div></div>
+  <div style="text-align:center"><div style="padding:5px 6px;border-radius:5px;background:var(--accent-soft);border:1px solid var(--line)">08</div><div style="font:10.5px var(--ui);color:var(--muted);margin-top:3px">sats</div></div>
+  <div style="text-align:center"><div style="padding:5px 6px;border-radius:5px;background:var(--accent-soft);border:1px solid var(--line)">0.9</div><div style="font:10.5px var(--ui);color:var(--muted);margin-top:3px">HDOP</div></div>
+  <div style="text-align:center"><div style="padding:5px 6px;border-radius:5px;background:var(--accent-soft);border:1px solid var(--line)">545.4,M</div><div style="font:10.5px var(--ui);color:var(--muted);margin-top:3px">altitude</div></div>
+  <div style="text-align:center"><div style="padding:5px 6px;border-radius:5px;background:var(--accent-soft);border:1px solid var(--line)">46.9,M</div><div style="font:10.5px var(--ui);color:var(--muted);margin-top:3px">geoid sep.</div></div>
+  <div style="text-align:center"><div style="padding:5px 6px;border-radius:5px;background:var(--bad-soft);border:1px dashed var(--bad)">&nbsp;</div><div style="font:10.5px var(--ui);color:var(--muted);margin-top:3px">age (empty)</div></div>
+  <div style="text-align:center"><div style="padding:5px 6px;border-radius:5px;background:var(--bad-soft);border:1px dashed var(--bad)">&nbsp;</div><div style="font:10.5px var(--ui);color:var(--muted);margin-top:3px">station (empty)</div></div>
+  <div style="text-align:center"><div style="padding:5px 6px;border-radius:5px;background:var(--good-soft);border:1px solid var(--line)">*47</div><div style="font:10.5px var(--ui);color:var(--muted);margin-top:3px">XOR checksum</div></div>
+</div>
+<p style="color:var(--muted);font-size:13px">Gray, yellow and green parts are the <b>frame</b> (shared by every NMEA sentence). Blue parts are the <b>fields</b> (specific to GGA). Red dashed fields are legitimately empty, which happens all the time in NMEA.</p>
+
+<h4>What any option has to handle, because real NMEA is messy</h4>
+<ul>
+  <li><b>Empty fields</b> (<code>,,</code>) mean "no value", so they become optional values in the generated code.</li>
+  <li><b>Talker IDs vary</b> (<code>$GP</code>, <code>$GN</code>, <code>$GL</code>…) while the sentence is the same GGA.</li>
+  <li><b>Odd number formats</b>, e.g. <code>4807.038</code> means 48° 07.038′, which must be converted to 48.1173°.</li>
+  <li><b>Limits and extras:</b> 82-character maximum, proprietary sentences (<code>$P…</code>), and some devices omit the checksum.</li>
+</ul>
+
+<h4>The deciding factor: AIS puts binary inside text</h4>
+<p>AIS arrives as NMEA text, but one field is a 6-bit-armored <b>binary</b> payload with its own bit-packed message inside. This is where the two options really differ:</p>
+<div class="cols">
+  <div><span class="good">A · Field list</span><br>Text and binary are the same kind of description, so they nest naturally:
+<pre>AIVDM:
+  encoding: text
+  fields:
+    # … fragment count, channel …
+    payload: { type: AisMessage,
+               armor: sixbit }
+
+AisMessage:          # binary, bit-packed
+  encoding: binary
+  fields:
+    msg_type: u6
+    repeat:   u2
+    mmsi:     u30</pre></div>
+  <div><span class="bad">B · Template</span><br>The template handles the text line well, but the payload still needs the binary model, so you end up with <b>both</b> styles in one definition:
+<pre>AIVDM:
+  template: "!AIVDM,{count:u8},{num:u8},
+    {seq:u8?},{chan:A|B},{payload:AisMessage
+    @sixbit},{fill:u8}*{xor}"
+
+AisMessage:          # still a field list
+  encoding: binary
+  …</pre></div>
+</div>
+
+<h4>What you get in code: the same either way, but A makes it uniform</h4>
+<pre>// generated C++ (desktop mode) — identical shape to binary messages
+struct Gga {
+  Time                  time;
+  double                latitude_deg;   // converted from ddmm.mmmm
+  double                longitude_deg;
+  FixQuality            fix;
+  uint8_t               satellites;
+  std::optional&lt;double&gt; dgps_age_s;     // empty field → nullopt
+};
+Result&lt;Gga&gt; decode_gga(std::string_view sentence);</pre>
+<p>With A, the generator has <b>one</b> internal model for every message, so validation, documentation, test generation and the four output languages are written once. With B, the template is a second mini-language with its own parser, error messages and edge cases, all of which have to be built and kept in sync with the binary side.</p>
+
+<p class="callout"><b>My pick stays A.</b> B is genuinely nicer to read for a single sentence, so a reasonable middle ground is A as the real description, plus a generated "looks like" line in the docs (e.g. <code>$--GGA,hhmmss,llll.ll,a,…*hh</code>) so readers still see the sentence shape.</p>

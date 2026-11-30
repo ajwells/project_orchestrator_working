@@ -1,0 +1,7 @@
+# live state, not history
+feedback/events/
+feedback/status/
+__pycache__/
+.tmp/
+.tmpfb/
+*.tmp

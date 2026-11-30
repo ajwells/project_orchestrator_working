@@ -1,0 +1,42 @@
+{
+  "pb": {
+    "0": "y",
+    "1": "y",
+    "2": "y",
+    "3": "y"
+  },
+  "pbfix": {},
+  "a": {
+    "missed": "lists should be drag and droppable when needing to be edited"
+  },
+  "chips": {
+    "declog": [
+      "A"
+    ],
+    "decwhat": [
+      "Your answers in planner rounds",
+      "Picks in Explore rounds, with the options you rejected",
+      "Defaults you didn't object to in the plan",
+      "Choices Claude makes while building (a library, an approach)",
+      "Reversals: when an earlier decision is replaced",
+      "Bug root causes worth remembering (“never unstuff after CRC”)"
+    ],
+    "catchup": [
+      "B"
+    ]
+  },
+  "next": "ask",
+  "rank": {
+    "brief": [
+      "Queued requests from the page",
+      "The plan in brief: vision, milestones, where we are",
+      "What's in progress and where the last session stopped",
+      "Open decisions and questions waiting for you",
+      "Gotchas and lessons learned in this codebase",
+      "Decisions already made (so they aren't re-asked)"
+    ]
+  },
+  "pairs": {},
+  "explain": {},
+  "xpending": {}
+}

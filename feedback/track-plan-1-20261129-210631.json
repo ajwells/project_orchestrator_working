@@ -1,0 +1,29 @@
+{
+  "pb": {
+    "0": "y",
+    "1": "y",
+    "2": "y"
+  },
+  "pbfix": {},
+  "a": {
+    "missed": "why is python server file required? can this run in the browser?\n"
+  },
+  "chips": {
+    "format": [
+      "A"
+    ],
+    "start": [
+      "A"
+    ],
+    "merge": [
+      "A"
+    ]
+  },
+  "next": "revise",
+  "flag": {},
+  "fnote": {},
+  "rank": {},
+  "pairs": {},
+  "explain": {},
+  "xpending": {}
+}

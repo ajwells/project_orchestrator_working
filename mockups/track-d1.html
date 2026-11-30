@@ -1,0 +1,504 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>msgdef · explore round 2</title>
+<style>
+  :root {
+    --bg: #f7f7f5; --card: #ffffff; --ink: #1d1d1f; --muted: #6b6b70; --line: #e2e2de; --soft: #f1f1ee;
+    --accent: #3b5bdb; --accent-soft: #e7ecff; --good: #2b8a3e; --good-soft: #e6f4ea; --bad: #c92a2a; --bad-soft: #fdecec;
+    --warn: #b7791f; --warn-soft: #fdf3e1; --radius: 12px;
+    --ui: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    --mono: ui-monospace, "Cascadia Code", Consolas, monospace;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg: #141416; --card: #1d1d20; --ink: #ececec; --muted: #9a9aa2; --line: #303036; --soft: #18181b;
+      --accent: #7b93ff; --accent-soft: #232b4a; --good: #69db7c; --good-soft: #1d3324; --bad: #ff8787; --bad-soft: #3d2020;
+      --warn: #f0b955; --warn-soft: #3a2e18; }
+  }
+  :root { color-scheme: light dark; }
+  * { box-sizing: border-box; scrollbar-width: thin; scrollbar-color: var(--line) transparent; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font: 15px/1.55 var(--ui); -webkit-font-smoothing: antialiased; }
+  main { max-width: 1120px; margin: 0 auto; padding: 40px 24px 130px; }
+  h1 { font-size: 28px; font-weight: 700; letter-spacing: -.02em; margin: 0; }
+  .round { display: inline-block; font-weight: 600; font-size: 12px; background: var(--accent-soft); color: var(--accent);
+    border-radius: 999px; padding: 3px 10px; margin: 8px 0 24px; letter-spacing: .01em; }
+
+  /* cards */
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: 22px 24px 20px; margin-bottom: 18px; }
+  .card h2 { font-size: 17px; font-weight: 650; margin: 0 0 4px; letter-spacing: -.01em; display: flex; align-items: center; }
+  .num { display: inline-grid; place-items: center; flex: none; width: 24px; height: 24px; border-radius: 50%; background: var(--accent-soft);
+    color: var(--accent); font: 700 12px var(--ui); margin-right: 10px; }
+  .why { font-size: 13.5px; color: var(--muted); margin: 0 0 14px; }
+  .why b { font-weight: 600; color: var(--ink); }
+
+  /* playback */
+  .sticky { background: var(--card); border: 1px solid var(--line); border-left: 4px solid var(--accent); border-radius: var(--radius);
+    padding: 20px 24px; margin-bottom: 26px; }
+  .sticky h2 { font-size: 13px; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); margin: 0 0 10px; }
+  .pb { display: flex; gap: 14px; align-items: flex-start; padding: 10px 0; border-top: 1px solid var(--line); }
+  .pb:first-of-type { border-top: 0; padding-top: 2px; }
+  .pb .t { flex: 1; }
+  .pb.yes .t { color: var(--good); } .pb.no .t { text-decoration: line-through; color: var(--muted); }
+  .pbb { display: flex; gap: 6px; flex: none; }
+  .mini { font: 500 12px var(--ui); border: 1px solid var(--line); background: var(--card); color: var(--muted); border-radius: 6px; padding: 3px 9px; cursor: pointer; }
+  .mini:hover { color: var(--ink); border-color: var(--muted); }
+  .mini.on.y { background: var(--good); color: #fff; border-color: var(--good); }
+  .mini.on.n { background: var(--bad); color: #fff; border-color: var(--bad); }
+  .pbfix { width: 100%; margin-top: 8px; font: 14px var(--ui); padding: 7px 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--soft); color: var(--ink); }
+  .conf { margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--line); font-size: 13.5px; color: var(--muted); }
+  .meter { display: inline-block; width: 120px; height: 6px; border-radius: 3px; background: var(--line); vertical-align: middle; margin: 0 8px; overflow: hidden; }
+  .meter i { display: block; height: 100%; background: var(--accent); border-radius: 3px; }
+
+  /* inputs */
+  textarea, input[type=text] { width: 100%; font: 14.5px var(--ui); color: var(--ink); background: var(--soft); border: 1px solid var(--line);
+    border-radius: 8px; padding: 9px 12px; transition: border-color .15s, box-shadow .15s; }
+  textarea:focus, input[type=text]:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); background: var(--card); }
+  textarea { min-height: 96px; resize: vertical; }
+  textarea.mono { font: 13px/1.5 var(--mono); min-height: 160px; }
+  .chips { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
+  .chip { font: 500 14px var(--ui); background: var(--card); color: var(--ink); border: 1px solid var(--line); border-radius: 999px; padding: 5px 14px; cursor: pointer; transition: all .12s; }
+  .chip:hover { border-color: var(--accent); color: var(--accent); }
+  .chip.sel { background: var(--accent); border-color: var(--accent); color: #fff; }
+
+  /* what next */
+  .next { display: grid; gap: 12px; margin-bottom: 4px; }
+  .opt { border: 1px solid var(--line); border-radius: 10px; padding: 14px 16px; cursor: pointer; background: var(--card); text-align: left; color: var(--ink); font: inherit; transition: all .12s; }
+  .opt:hover { border-color: var(--accent); }
+  .opt b { font-size: 15px; font-weight: 650; display: block; margin-bottom: 2px; }
+  .opt small { color: var(--muted); font-size: 13px; }
+  .opt.sel { border-color: var(--accent); background: var(--accent-soft); box-shadow: 0 0 0 1px var(--accent); }
+
+  /* bottom bar */
+  .bar { position: fixed; left: 0; right: 0; bottom: 0; background: color-mix(in srgb, var(--card) 88%, transparent); backdrop-filter: blur(10px);
+    border-top: 1px solid var(--line); padding: 12px 24px; display: flex; gap: 12px; align-items: center; justify-content: center; z-index: 5; }
+  .bar .st { color: var(--muted); font-size: 13.5px; }
+  .btn { font: 600 14px var(--ui); border-radius: 8px; padding: 8px 18px; cursor: pointer; border: 1px solid var(--line); background: var(--card); color: var(--ink); }
+  .btn:hover { border-color: var(--muted); }
+  .btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .btn:disabled { opacity: .6; cursor: default; }
+  #msg { font-size: 13.5px; }
+  #msg.ok { color: var(--good); } #msg.err { color: var(--bad); }
+  details { margin-top: 14px; font-size: 13px; color: var(--muted); }
+  details summary { cursor: pointer; }
+  details pre { white-space: pre-wrap; font: 12px/1.5 var(--mono); background: var(--card); border: 1px solid var(--line); padding: 12px; border-radius: 8px; color: var(--ink); }
+
+  /* design options */
+  .fig { margin: 4px 0 16px; }
+  .dopts { display: grid; gap: 12px; margin-bottom: 12px; }
+  .dopt { min-width: 0; border: 1px solid var(--line); border-radius: 10px; padding: 14px; background: var(--card); display: flex; flex-direction: column; gap: 10px; transition: all .12s; }
+  .dopt:hover { border-color: color-mix(in srgb, var(--accent) 50%, var(--line)); }
+  .dopt.sel { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); background: color-mix(in srgb, var(--accent-soft) 40%, var(--card)); }
+  .dh { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; }
+  .dh b { font-size: 14.5px; font-weight: 650; }
+  .rec { font: 600 11px var(--ui); background: var(--accent-soft); color: var(--accent); border-radius: 999px; padding: 2px 8px; white-space: nowrap; }
+  .dopt pre { font: 12px/1.5 var(--mono); background: var(--soft); border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; margin: 0; overflow-x: auto; }
+  .dopt ul { margin: 0; padding-left: 18px; font-size: 13px; flex: 1; }
+  .dopt li { margin: 2px 0; }
+  .dopt li.pro::marker { content: "+  "; color: var(--good); font-weight: 700; }
+  .dopt li.con::marker { content: "−  "; color: var(--bad); font-weight: 700; }
+  .dopt .chip { align-self: flex-start; }
+  .dnote { font-size: 13px; color: var(--muted); background: var(--warn-soft); border-radius: 8px; padding: 8px 12px; margin: 4px 0 12px; }
+
+  /* ranking */
+  ol.rank { list-style: none; padding: 0; margin: 0 0 12px; }
+  .rank li { display: flex; align-items: center; gap: 10px; padding: 8px 10px; margin-bottom: 6px; border: 1px solid var(--line); border-radius: 8px; background: var(--card); }
+  .rank .rk { display: inline-grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; background: var(--accent-soft); color: var(--accent); font: 700 12px var(--ui); }
+  .rank .rl { flex: 1; font-size: 14px; }
+  .rank .mini:disabled { opacity: .3; cursor: default; }
+
+  /* trade-off pairs */
+  .pair { display: grid; grid-template-columns: 1fr auto 1fr auto; gap: 10px; align-items: stretch; margin-bottom: 10px; }
+  .side { font: 14px/1.4 var(--ui); text-align: left; padding: 10px 12px; border: 1px solid var(--line); border-radius: 8px; background: var(--card); color: var(--ink); cursor: pointer; }
+  .side:hover { border-color: var(--accent); }
+  .side.sel { border-color: var(--accent); background: var(--accent-soft); box-shadow: 0 0 0 1px var(--accent); }
+  .pair .vs { align-self: center; font-size: 12px; color: var(--muted); text-transform: uppercase; letter-spacing: .05em; }
+  .pair .dep { align-self: center; }
+
+  /* figures from earlier rounds */
+  .codes { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+  .codes > div { border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; background: var(--card); }
+  .codes b { font-size: 14px; font-weight: 650; }
+  .codes pre { font: 12px/1.45 var(--mono); margin: 6px 0; overflow-x: auto; }
+  .codes small { font-size: 12px; color: var(--muted); }
+  .spec { position: relative; height: 130px; }
+  .spec-bar { height: 8px; border-radius: 4px; background: linear-gradient(90deg, var(--accent), #9775fa 50%, var(--good)); }
+  .spec-ends { display: flex; justify-content: space-between; font-size: 12px; color: var(--muted); margin-top: 4px; }
+  .spec-items { position: relative; height: 92px; }
+  .spec-items span { position: absolute; top: 6px; font-size: 13.5px; font-weight: 600; white-space: nowrap; padding-left: 8px; border-left: 2px solid var(--line); }
+  .spec-items small { display: block; font-weight: 400; font-size: 11.5px; color: var(--muted); }
+  .layers { display: flex; align-items: stretch; gap: 6px; flex-wrap: wrap; }
+  .layers div { flex: 1; min-width: 110px; border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; font-size: 13.5px; font-weight: 600; background: var(--card); }
+  .layers div b { display: inline-grid; place-items: center; width: 18px; height: 18px; border-radius: 50%; background: var(--soft); color: var(--muted); font: 700 11px var(--ui); margin-right: 6px; }
+  .layers div small { display: block; font-weight: 400; font-size: 11.5px; color: var(--muted); margin-top: 2px; }
+  .layers div.hl { border-color: var(--accent); background: var(--accent-soft); }
+  .layers i { align-self: center; font-style: normal; color: var(--muted); }
+
+  @media (max-width: 900px) {
+    .dopts { grid-template-columns: 1fr !important; }
+    .next { grid-template-columns: 1fr !important; }
+    .pair { grid-template-columns: 1fr; }
+  }
+  /* "Explain more" button + Claude's explanation block */
+  .xbtn { margin-left: auto; flex: none; font: 600 12.5px var(--ui); border: 1px solid var(--line); background: var(--card); color: var(--accent);
+    border-radius: 999px; padding: 4px 12px; cursor: pointer; transition: all .12s; }
+  .xbtn:hover { border-color: var(--accent); background: var(--accent-soft); }
+  .xbtn:disabled { opacity: .5; cursor: default; }
+  .xslot:empty { display: none; }
+  .xp { border: 1px solid color-mix(in srgb, var(--accent) 30%, var(--line)); background: color-mix(in srgb, var(--accent-soft) 35%, var(--card));
+    border-radius: 10px; padding: 16px 18px; margin: 0 0 16px; font-size: 14px; animation: xin .35s ease; }
+  @keyframes xin { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: none; } }
+  .xpart + .xpart { margin-top: 16px; padding-top: 16px; border-top: 1px solid var(--line); }
+  .xlvl { font: 700 11px var(--ui); text-transform: uppercase; letter-spacing: .06em; color: var(--accent); margin-bottom: 8px; }
+  .xp h4 { margin: 14px 0 6px; font-size: 14px; } .xp h4:first-child { margin-top: 0; }
+  .xp p { margin: 6px 0; } .xp ul, .xp ol { margin: 6px 0; padding-left: 20px; } .xp li { margin: 3px 0; }
+  .xp code { font: 12.5px var(--mono); background: var(--soft); border: 1px solid var(--line); border-radius: 4px; padding: 0 4px; }
+  .xp pre { font: 12px/1.5 var(--mono); background: var(--soft); border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; overflow-x: auto; margin: 8px 0; }
+  .xp table { border-collapse: collapse; width: 100%; font-size: 13px; margin: 8px 0; }
+  .xp th, .xp td { text-align: left; padding: 6px 9px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  .xp th { font-size: 12px; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); }
+  .xp .cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; margin: 8px 0; }
+  .xp .cols > div { background: var(--card); border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; }
+  .xp .callout { background: var(--warn-soft); border-radius: 8px; padding: 8px 12px; margin: 8px 0; }
+  .xp .good { color: var(--good); font-weight: 600; } .xp .bad { color: var(--bad); font-weight: 600; }
+  .xp svg { display: block; width: 100%; height: auto; margin: 8px 0; }
+  .xp svg text { fill: var(--ink); font: 12px var(--ui); } .xp svg text.m { fill: var(--muted); font-size: 11px; }
+  .xp svg .box { fill: var(--card); stroke: var(--muted); stroke-width: 1.3; }
+  .xp svg .acc { fill: var(--accent-soft); stroke: var(--accent); stroke-width: 1.3; }
+  .xp svg .ok { fill: var(--good-soft); stroke: var(--good); stroke-width: 1.3; }
+  .xp svg .no { fill: var(--bad-soft); stroke: var(--bad); stroke-width: 1.3; }
+  .xp svg .ln { stroke: var(--muted); stroke-width: 1.4; fill: none; }
+  .xwait { display: flex; align-items: center; gap: 10px; font-size: 13.5px; color: var(--muted); padding: 10px 14px; margin: 0 0 14px;
+    border: 1px dashed var(--line); border-radius: 10px; }
+  .spin { width: 14px; height: 14px; border: 2px solid var(--line); border-top-color: var(--accent); border-radius: 50%; animation: sp .8s linear infinite; }
+  @keyframes sp { to { transform: rotate(360deg); } }
+  .xerr { font-size: 13px; color: var(--bad); background: var(--bad-soft); border-radius: 8px; padding: 8px 12px; margin: 0 0 14px; }
+
+/* ---- timeline ---- */
+.tl { position: sticky; top: 0; z-index: 5; margin: -8px -4px 18px; padding: 10px 12px 9px; background: color-mix(in srgb, var(--bg) 88%, transparent); backdrop-filter: blur(8px); border-bottom: 1px solid var(--line); }
+.tl .tlh { display: flex; justify-content: space-between; align-items: baseline; font-size: 12px; color: var(--muted); margin-bottom: 7px; }
+.tl .tlh b { color: var(--ink); font-weight: 600; }
+.tl .stages { display: grid; grid-template-columns: var(--cols); gap: 6px; }
+.tl .stg { min-width: 0; border-radius: 8px; padding: 6px 8px 7px; background: var(--soft); border: 1px solid var(--line); }
+.tl .stg.cur { border-color: var(--accent); background: var(--accent-soft); }
+.tl .stg.fut { opacity: .55; background: none; border-style: dashed; }
+.tl .sn { display: flex; justify-content: space-between; gap: 6px; font-size: 11.5px; font-weight: 600; white-space: nowrap; overflow: hidden; }
+.tl .sn span { font-weight: 400; color: var(--muted); overflow: hidden; text-overflow: ellipsis; }
+.tl .dots { display: flex; gap: 4px; margin-top: 6px; align-items: center; min-height: 14px; }
+.tl .dot { flex: 1; max-width: 46px; height: 6px; border-radius: 3px; background: var(--good); opacity: .8; position: relative; text-decoration: none; }
+.tl .dot:hover { opacity: 1; outline: 2px solid color-mix(in srgb, var(--good) 35%, transparent); }
+.tl .dot.skip { background: repeating-linear-gradient(90deg, var(--good) 0 4px, transparent 4px 7px); }
+.tl .dot.now { background: var(--accent); opacity: 1; animation: tlp 1.6s ease-in-out infinite; }
+@keyframes tlp { 50% { box-shadow: 0 0 0 4px color-mix(in srgb, var(--accent) 25%, transparent); } }
+.tl .none { font-size: 11px; color: var(--muted); }
+.tl .tip { position: absolute; top: 12px; left: 50%; transform: translateX(-50%); display: none; white-space: nowrap; font: 11.5px var(--ui); color: var(--ink); background: var(--card); border: 1px solid var(--line); border-radius: 6px; padding: 4px 7px; box-shadow: 0 4px 14px rgba(0,0,0,.12); }
+.tl .dot:hover .tip, .tl .dot:focus .tip { display: block; }
+@media (prefers-reduced-motion: reduce) { .tl .dot.now { animation: none; } }
+</style>
+</head>
+<body>
+<main id="app"></main>
+<div class="bar"><span class="st" id="st"></span><button class="btn" id="copy">Copy instead</button><button class="btn primary" id="send">Send to Claude</button><span id="msg"></span></div>
+
+<script>
+/* ---- ROUND DATA: Claude writes this part each round ---- */
+const ROUND = {
+  id: "track-d1",
+  project: "Planner · tracking work in progress",
+  label: "Stage 1 · Discover · round 1: what tracking should mean here",
+  timeline: {
+    stages: [
+      { name: "Discover", note: "what & why", rounds: [
+        { id: "track-d1", page: "track-d1.html", topic: "What tracking should mean here" } ] },
+      { name: "Explore", note: "design options", rounds: [] },
+      { name: "Plan", note: "you start it", rounds: [] },
+      { name: "Build", note: "", rounds: [] }
+    ]
+  },
+  playback: {
+    title: "What I think you mean (tick ✓ or ✕)",
+    items: [
+      "The planner shouldn't stop once a plan is approved. It should keep working while the project is built, tracking bugs, new feature requests and changes.",
+      "New items connect to the plan: an issue or feature belongs to a requirement or milestone (e.g. “CRC fails on stuffed bytes” → R2.2, M1), so the plan always shows what's done, broken or still to come.",
+      "Claude keeps it up to date while it builds: it marks items in progress or done and files issues it finds, and you triage and decide.",
+      "It stays the same kind of thing: local, static pages served on your machine, with no external service required."
+    ],
+    confidence: 20,
+    gaps: "This is a new topic, so I'm starting small. I don't know yet where issues come from for you, whether an existing tracker is involved, or which views you'd actually look at. The examples use msgdef as if it were mid-build."
+  },
+  questions: [
+    { id: "source", type: "chips", multi: true, other: true, title: "Where do issues and feature ideas come from on your projects?",
+      why: "this decides how items get into the tracker: typed by you, filed by Claude, or pulled in from somewhere else.",
+      options: ["I notice something while using it", "Teammates report things", "Claude finds them while building", "Failing tests / CI", "Customers or other teams", "Reviews and audits (e.g. MISRA, certification findings)", "An existing tracker (GitHub Issues, Jira, Azure DevOps…)"] },
+    { id: "home", type: "options", title: "How should this relate to a tracker you may already use?",
+      why: "a planner that duplicates your team's tracker gets ignored. One that replaces it has to do everything a tracker does. Example: a msgdef bug, “GDL 90 CRC fails when 0x7D is stuffed”.",
+      options: [
+        { key: "A", title: "The planner is the tracker", code:
+`repo/
+  .planner/
+    items/
+      BUG-014-crc-stuffed.yaml
+        # status, links R2.2 / M1
+      FEAT-021-arinc429.yaml
+  → reviewed in git like code`,
+          pros: ["Everything in one place, versioned with the code", "Works offline, with no accounts"],
+          cons: ["Teammates without Claude need the pages", "No notifications, assignment, etc. unless built"] },
+        { key: "B", title: "Sync with an existing tracker", code:
+`GitHub issue #142  ⇄  BUG-014
+  labels: msgdef, M1
+  planner shows it on the plan;
+  the tracker stays the source of truth`,
+          pros: ["Your team keeps its tool", "The planner adds the plan view the tracker lacks"],
+          cons: ["Two-way sync is fiddly", "Needs credentials and a connector"] },
+        { key: "C", title: "Planner for the big picture, tracker for tickets", code:
+`plan:    M1 GDL 90 · 7/9 done
+         2 open bugs → #142, #147
+tracker: day-to-day tickets
+         as today`,
+          pros: ["Lightest: links, not sync", "Clear split of jobs"],
+          cons: ["Status can drift between the two", "Two places to look"] }
+      ] },
+    { id: "intake", type: "options", title: "When a new feature idea comes in mid-project, what should happen?",
+      why: "this is where planning meets tracking. Example: halfway through M3 someone asks for “ARINC 429 label filtering”.",
+      options: [
+        { key: "A", title: "Quick add to a backlog", code:
+`+ FEAT-021 ARINC 429 label filtering
+  → backlog (unplanned)
+  you schedule it later`,
+          pros: ["Zero friction", "Nothing interrupts current work"],
+          cons: ["Backlogs grow unexamined", "Impact on the plan isn't visible"] },
+        { key: "B", title: "A mini discovery round first", code:
+`FEAT-021 → planner round (2–3 questions)
+  → becomes requirement R6.7
+  → slotted into milestone M8
+  → plan diff shown before you accept`,
+          pros: ["Same rigor as the original plan", "You see what it changes before accepting"],
+          cons: ["Slower for small things"] },
+        { key: "C", title: "Depends on size: triage decides", code:
+`small (bug, tweak)
+  → straight to a milestone
+big (new capability)
+  → mini discovery round
+Claude suggests; you decide`,
+          pros: ["Fast for small items, careful for big ones"],
+          cons: ["Needs a clear line between small and big"] }
+      ] },
+    { id: "views", type: "rank", title: "Which views would you actually open? Put the most useful first.",
+      why: "each view is real work to build, and the order decides what comes first. They're sketched below with msgdef mid-build.",
+      figure: `<div style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;font-size:11.5px">
+  <div style="border:1px solid var(--line);border-radius:8px;padding:8px;background:var(--soft)"><b style="font-size:12px">Board</b>
+    <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:4px;margin-top:6px;color:var(--muted)">
+      <div>To do<div style="background:var(--card);border:1px solid var(--line);border-radius:4px;padding:3px;margin-top:3px;color:var(--ink)">FEAT-021</div><div style="background:var(--card);border:1px solid var(--line);border-radius:4px;padding:3px;margin-top:3px;color:var(--ink)">BUG-019</div></div>
+      <div>Doing<div style="background:var(--accent-soft);border:1px solid var(--line);border-radius:4px;padding:3px;margin-top:3px;color:var(--ink)">BUG-014</div></div>
+      <div>Done<div style="background:var(--good-soft);border:1px solid var(--line);border-radius:4px;padding:3px;margin-top:3px;color:var(--ink)">M1 CRC</div></div></div></div>
+  <div style="border:1px solid var(--line);border-radius:8px;padding:8px;background:var(--soft)"><b style="font-size:12px">Roadmap progress</b>
+    <div style="margin-top:6px;display:grid;gap:5px">
+      <div>M1 GDL 90 <div style="height:6px;border-radius:3px;background:var(--line)"><div style="width:90%;height:6px;border-radius:3px;background:var(--good)"></div></div><span style="color:var(--bad)">1 open bug</span></div>
+      <div>M2 NMEA <div style="height:6px;border-radius:3px;background:var(--line)"><div style="width:40%;height:6px;border-radius:3px;background:var(--accent)"></div></div></div>
+      <div style="color:var(--muted)">M3 UBX · not started</div></div></div>
+  <div style="border:1px solid var(--line);border-radius:8px;padding:8px;background:var(--soft)"><b style="font-size:12px">Requirements with status</b>
+    <div style="margin-top:6px;display:grid;gap:4px">
+      <div>R2.1 framing <span style="color:var(--good)">✓ built · tested</span></div>
+      <div>R2.2 checksums <span style="color:var(--bad)">● BUG-014</span></div>
+      <div>R2.5 CPR <span style="color:var(--muted)">○ not started</span></div>
+      <div>R6.7 ARINC filter <span style="color:var(--warn)">◆ new</span></div></div></div>
+  <div style="border:1px solid var(--line);border-radius:8px;padding:8px;background:var(--soft)"><b style="font-size:12px">Activity / changes</b>
+    <div style="margin-top:6px;display:grid;gap:4px;color:var(--muted)">
+      <div><span style="color:var(--ink)">Claude</span> fixed BUG-014 · 2h</div>
+      <div><span style="color:var(--ink)">You</span> added FEAT-021 · 1d</div>
+      <div><span style="color:var(--ink)">Plan</span> M1 done → M2 · 2d</div>
+      <div><span style="color:var(--ink)">Claude</span> filed BUG-019 · 3d</div></div></div>
+</div>`,
+      options: ["Roadmap progress: milestones with % done and open issues", "Requirements tree with status: built, tested, broken, new", "Board: to do / doing / done", "Activity: what changed, who (you or Claude), when"] }
+  ],
+  nextOptions: [
+    ["ask", "Keep asking", "Another small round on tracking, based on these answers."],
+    ["explore", "Explore designs", "Compare concrete designs for the tracking pages side by side."],
+    ["plan", "Draft the plan", "Requirements and a build plan for tracking, open decisions listed."]
+  ],
+  missed: "Anything about tracking I haven't asked about?"
+};
+
+/* ---- generic round renderer ---- */
+(() => {
+  const KEY = "round-" + ROUND.id;
+  const $ = s => document.querySelector(s);
+  const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+  let S; try { S = JSON.parse(localStorage.getItem(KEY)); } catch {} S = S || { pb: {}, pbfix: {}, a: {}, chips: {}, next: "" };
+  S.rank = S.rank || {}; S.pairs = S.pairs || {}; S.explain = S.explain || {}; S.xpending = S.xpending || {};
+
+  /* ---- "Explain more": Claude writes the detail, the page shows it in place ---- */
+  function xpHtml(q) {
+    const parts = S.explain[q.id] || [], p = S.xpending[q.id];
+    return (parts.length ? `<div class="xp">${parts.map((h, n) => `<div class="xpart">${n ? `<div class="xlvl">Even more detail</div>` : ""}${h}</div>`).join("")}</div>` : "")
+      + (p ? `<div class="xwait"><span class="spin"></span>Claude is writing a deeper explanation… <span class="xt" data-since="${p.since}"></span></div>` : "")
+      + (p && p.err ? `<div class="xerr">${esc(p.err)}</div>` : "");
+  }
+  const xRefresh = qid => { const q = ROUND.questions.find(x => x.id === qid), el = document.getElementById("xp-" + qid); if (q && el) el.innerHTML = xpHtml(q);
+    const b = document.querySelector(`[data-x="${qid}"]`); if (b) { b.textContent = S.explain[qid] ? "Explain even more" : "Explain more"; b.disabled = !!S.xpending[qid]; } };
+  async function askExplain(qid) {
+    if (!live) { S.xpending[qid] = { since: Date.now(), err: "“Explain more” needs the planner server. Open this page from the link Claude gave you." }; xRefresh(qid); delete S.xpending[qid]; return; }
+    const q = ROUND.questions.find(x => x.id === qid);
+    try {
+      const r = await fetch("/__explain", { method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ board: ROUND.id, qid, question: q.title, level: (S.explain[qid] || []).length + 1, state: S }) });
+      const j = await r.json(); if (!j.ok) throw new Error("server said no");
+      S.xpending[qid] = { id: j.id, since: Date.now() }; save(); xRefresh(qid);
+    } catch (err) { S.xpending[qid] = { since: Date.now(), err: "Couldn't reach Claude: " + err.message }; xRefresh(qid); delete S.xpending[qid]; }
+  }
+  setInterval(async () => {
+    for (const [qid, p] of Object.entries(S.xpending)) {
+      if (!p.id) continue;
+      try {
+        const j = await (await fetch("/__explain?id=" + encodeURIComponent(p.id))).json();
+        if (j.ready) { (S.explain[qid] = S.explain[qid] || []).push(j.html); delete S.xpending[qid]; save(); xRefresh(qid); }
+      } catch {}
+    }
+    document.querySelectorAll(".xt").forEach(el => { const s = Math.round((Date.now() - +el.dataset.since) / 1000); el.textContent = `(${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")})`; });
+  }, 2000);
+  const rankOf = q => S.rank[q.id] || q.options;
+  const NEXT = ROUND.nextOptions || [["ask", "Keep asking", "Another round of questions, based on these answers."],
+                                     ["plan", "I'm ready: draft the plan", "Move on to requirements and a plan with what you know."]];
+  const save = () => { localStorage.setItem(KEY, JSON.stringify(S)); summary(); };
+  document.title = `${ROUND.project} · ${ROUND.label}`;
+
+  function timelineHtml() {
+    const T = ROUND.timeline; if (!T) return "";
+    const ci = T.stages.findIndex(st => st.rounds.some(r => r.id === ROUND.id)); if (ci < 0) return "";
+    const total = T.stages.reduce((n, st) => n + st.rounds.length, 0);
+    const cols = T.stages.map(st => st.rounds.length ? `${Math.max(st.rounds.length, 2)}fr` : "minmax(150px,1.6fr)").join(" ");
+    return `<nav class="tl" aria-label="Planning timeline"><div class="tlh"><span><b>Round ${total}</b> · stage ${ci + 1} of ${T.stages.length}: <b>${esc(T.stages[ci].name)}</b></span><span>${T.stages.map((st, i) => `${esc(st.name)} ${st.rounds.length}`).join(" · ")}</span></div>
+      <div class="stages" style="--cols:${cols}">${T.stages.map((st, i) => `<div class="stg ${i === ci ? "cur" : i > ci ? "fut" : ""}">
+        <div class="sn">${i + 1} · ${esc(st.name)}<span>${st.rounds.length ? st.rounds.length + (st.rounds.length === 1 ? " round" : " rounds") : esc(st.note)}</span></div>
+        <div class="dots">${st.rounds.length ? st.rounds.map((r, j) => { const now = r.id === ROUND.id;
+          return `<a class="dot ${now ? "now" : ""} ${r.skipped ? "skip" : ""}" ${now ? "" : `href="${esc(r.page)}"`} aria-label="${esc(st.name)} round ${j + 1}: ${esc(r.topic)}"><span class="tip">${j + 1} · ${esc(r.topic)}${now ? " (this round)" : r.skipped ? " (partly skipped, re-asked)" : ""}</span></a>`; }).join("") : `<span class="none">${i > ci ? "not started" : ""}</span>`}</div></div>`).join("")}</div></nav>`;
+  }
+  function render() {
+    const P = ROUND.playback;
+    $("#app").innerHTML = `${timelineHtml()}
+      <h1>${esc(ROUND.project)}</h1><div class="round">${esc(ROUND.label)}</div>
+      <div class="sticky"><h2>${esc(P.title)}</h2>
+        ${P.items.map((t, i) => { const v = S.pb[i]; return `<div class="pb ${v === "y" ? "yes" : v === "n" ? "no" : ""}">
+          <div class="t">${esc(t)}${v === "n" ? `<input class="pbfix" data-fix="${i}" placeholder="What's actually true?" value="${esc(S.pbfix[i] || "")}">` : ""}</div>
+          <div class="pbb"><button class="mini y ${v === "y" ? "on" : ""}" data-pb="${i}" data-v="y">✓ right</button><button class="mini n ${v === "n" ? "on" : ""}" data-pb="${i}" data-v="n">✕ wrong</button></div></div>`; }).join("")}
+        <div class="conf">How well I understand the project: <span class="meter"><i style="width:${P.confidence}%"></i></span>${P.confidence < 50 ? "not enough to plan yet" : P.confidence < 80 ? "getting there" : "I think I could suggest a plan"}<br>${esc(P.gaps)}</div>
+      </div>
+      ${ROUND.questions.map((q, i) => `<div class="card" id="card-${q.id}"><h2><span class="num">${i + 1}</span>${esc(q.title)}
+          <button class="xbtn" data-x="${q.id}" ${S.xpending[q.id] ? "disabled" : ""} title="Claude adds a deeper explanation here, with visuals where they help">${S.explain[q.id] ? "Explain even more" : "Explain more"}</button></h2>
+        <p class="why"><b>Why I'm asking:</b> ${esc(q.why)}</p>${q.figure ? `<div class="fig">${q.figure}</div>` : ""}
+        <div class="xslot" id="xp-${q.id}">${xpHtml(q)}</div>
+        ${q.type === "options" ? `<div class="dopts" style="grid-template-columns:repeat(${q.options.length},minmax(0,1fr))">${q.options.map(o => {
+            const on = (S.chips[q.id] || [])[0] === o.key;
+            return `<div class="dopt ${on ? "sel" : ""}"><div class="dh"><b>${o.key === o.title ? esc(o.title) : esc(o.key) + " · " + esc(o.title)}</b>${o.rec ? `<span class="rec">Claude's pick</span>` : ""}</div>
+              ${o.code ? `<pre>${esc(o.code)}</pre>` : ""}<ul>${o.pros.map(p => `<li class="pro">${esc(p)}</li>`).join("")}${o.cons.map(c => `<li class="con">${esc(c)}</li>`).join("")}</ul>
+              <button class="chip ${on ? "sel" : ""}" data-q="${q.id}" data-v="${esc(o.key)}">${on ? "✓ chosen" : "Choose " + esc(o.key)}</button></div>`; }).join("")}</div>
+          ${q.note ? `<p class="dnote">${esc(q.note)}</p>` : ""}
+          <input type="text" data-a="${q.id}" placeholder="A mix, a change, or a reason (optional)…" value="${esc(S.a[q.id] || "")}">`
+        : q.type === "rank" ? `<ol class="rank">${rankOf(q).map((o, j, a) => `<li><span class="rk">${j + 1}</span><span class="rl">${esc(o)}</span>
+            <button class="mini" data-rk="${q.id}" data-j="${j}" data-d="-1" ${j === 0 ? "disabled" : ""}>↑</button><button class="mini" data-rk="${q.id}" data-j="${j}" data-d="1" ${j === a.length - 1 ? "disabled" : ""}>↓</button></li>`).join("")}</ol>
+          <input type="text" data-a="${q.id}" placeholder="A note on the order (optional)…" value="${esc(S.a[q.id] || "")}">`
+        : q.type === "pairs" ? q.pairs.map((p, j) => { const v = (S.pairs[q.id] || {})[j]; return `<div class="pair">
+            <button class="side ${v === "a" ? "sel" : ""}" data-pr="${q.id}" data-j="${j}" data-v="a">${esc(p[0])}</button><span class="vs">or</span>
+            <button class="side ${v === "b" ? "sel" : ""}" data-pr="${q.id}" data-j="${j}" data-v="b">${esc(p[1])}</button>
+            <button class="mini dep ${v === "dep" ? "on y" : ""}" data-pr="${q.id}" data-j="${j}" data-v="dep">it depends</button></div>`; }).join("")
+          + `<input type="text" data-a="${q.id}" placeholder="Anything to explain? (especially for “it depends”)" value="${esc(S.a[q.id] || "")}">`
+        : q.type === "chips" ? `<div class="chips">${q.options.map(o => `<button class="chip ${(S.chips[q.id] || []).includes(o) ? "sel" : ""}" data-q="${q.id}" data-v="${esc(o)}"${q.multi ? " data-multi" : ""}>${esc(o)}</button>`).join("")}</div>
+          ${q.other ? `<input type="text" data-a="${q.id}" placeholder="Other, or a note…" value="${esc(S.a[q.id] || "")}">` : ""}`
+          : `<textarea class="${q.mono ? "mono" : ""}" data-a="${q.id}" placeholder="${esc(q.placeholder || "")}">${esc(S.a[q.id] || "")}</textarea>`}</div>`).join("")}
+      <div class="card"><h2>${esc(ROUND.missed)}</h2><textarea data-a="missed" placeholder="Optional">${esc(S.a.missed || "")}</textarea></div>
+      <div class="card"><h2>What next?</h2><p class="why">I'll tell you when I think I understand enough to plan, but you decide when that happens.</p>
+        <div class="next" style="grid-template-columns:repeat(${NEXT.length},1fr)">${NEXT.map(([k, t, s]) =>
+          `<button class="opt ${S.next === k ? "sel" : ""}" data-next="${k}"><b>${esc(t)}</b><small>${esc(s)}</small></button>`).join("")}
+        </div></div>
+      <details><summary>Preview what gets sent</summary><pre id="pv"></pre></details>`;
+    summary();
+  }
+
+  document.addEventListener("click", e => {
+    const t = e.target.closest("button"); if (!t) return;
+    const d = t.dataset;
+    if (d.x) { askExplain(d.x); return; }
+    if (d.pb !== undefined) { S.pb[d.pb] = S.pb[d.pb] === d.v ? "" : d.v; }
+    else if (d.q) { const c = S.chips[d.q] || []; S.chips[d.q] = "multi" in d ? (c.includes(d.v) ? c.filter(x => x !== d.v) : [...c, d.v]) : [d.v]; }
+    else if (d.next) { S.next = S.next === d.next ? "" : d.next; }
+    else if (d.rk) {
+      const q = ROUND.questions.find(x => x.id === d.rk), a = [...rankOf(q)], j = +d.j, k = j + +d.d;
+      [a[j], a[k]] = [a[k], a[j]]; S.rank[d.rk] = a;
+    }
+    else if (d.pr) { const p = S.pairs[d.pr] = S.pairs[d.pr] || {}; p[d.j] = p[d.j] === d.v ? "" : d.v; }
+    else return;
+    save(); render();
+  });
+  document.addEventListener("input", e => {
+    const d = e.target.dataset;
+    if (d.a) S.a[d.a] = e.target.value; else if (d.fix) S.pbfix[d.fix] = e.target.value; else return;
+    save();
+  });
+
+  function text() {
+    const P = ROUND.playback, T = k => (S.a[k] || "").trim();
+    const L = [`${ROUND.project}: ${ROUND.label}`, "", "## Playback check"];
+    P.items.forEach((t, i) => L.push(`- ${S.pb[i] === "y" ? "RIGHT" : S.pb[i] === "n" ? "WRONG" : "not checked"}: ${t}${S.pb[i] === "n" && (S.pbfix[i] || "").trim() ? `\n    actually: ${S.pbfix[i].trim()}` : ""}`));
+    L.push("", "## Answers");
+    ROUND.questions.forEach((q, i) => {
+      if (q.type === "options") {
+        const k = (S.chips[q.id] || [])[0], o = q.options.find(x => x.key === k), rec = q.options.find(x => x.rec);
+        L.push(`${i + 1}. ${q.title}`, `   ${o ? `${o.key} · ${o.title}${o.rec ? " (Claude's pick)" : ""}` : "(no choice)"}${rec && !o ? `. Claude recommended ${rec.key} · ${rec.title}` : ""}`);
+        if (T(q.id)) L.push(`   note: ${T(q.id)}`);
+        L.push(""); return;
+      }
+      if (q.type === "rank") {
+        L.push(`${i + 1}. ${q.title}`, S.rank[q.id] ? "" : "   (not reordered: Claude's suggested order stands)");
+        rankOf(q).forEach((o, j) => L.push(`   ${j + 1}. ${o}`));
+        if (T(q.id)) L.push(`   note: ${T(q.id)}`);
+        L.push(""); return;
+      }
+      if (q.type === "pairs") {
+        L.push(`${i + 1}. ${q.title}`);
+        q.pairs.forEach((p, j) => { const v = (S.pairs[q.id] || {})[j]; L.push(`   - ${v === "a" ? p[0] : v === "b" ? p[1] : v === "dep" ? `IT DEPENDS (${p[0]} / ${p[1]})` : `(no answer) ${p[0]} vs ${p[1]}`}`); });
+        if (T(q.id)) L.push(`   note: ${T(q.id)}`);
+        L.push(""); return;
+      }
+      const v = q.type === "chips" ? [...(S.chips[q.id] || []), T(q.id)].filter(Boolean).join(", ") : T(q.id);
+      L.push(`${i + 1}. ${q.title}`, v ? (q.mono ? "```\n" + v + "\n```" : `   ${v}`) : "   (no answer)", "");
+    });
+    if (T("missed")) L.push(`## You should also ask about`, T("missed"), "");
+    const nx = NEXT.find(([k]) => k === S.next);
+    L.push(`## Next step: ${nx ? `${nx[1].toUpperCase()}: ${nx[2]}` : "(not chosen; ask the user before doing anything big)"}`);
+    return L.join("\n");
+  }
+  const answered = () => ROUND.questions.filter(q => q.type === "options" ? (S.chips[q.id] || []).length || (S.a[q.id] || "").trim()
+    : q.type === "rank" ? S.rank[q.id] || (S.a[q.id] || "").trim()
+    : q.type === "pairs" ? Object.values(S.pairs[q.id] || {}).some(Boolean)
+    : q.type === "chips" ? (S.chips[q.id] || []).length || (S.a[q.id] || "").trim() : (S.a[q.id] || "").trim()).length;
+  function summary() {
+    const pv = $("#pv"); if (pv) pv.textContent = text();
+    $("#st").textContent = `${answered()} of ${ROUND.questions.length} answered · skipping is fine`;
+  }
+
+  let live = false;
+  const msg = (t, cls) => { const m = $("#msg"); m.textContent = t; m.className = cls; };
+  if (location.protocol.startsWith("http")) {
+    const ping = () => fetch("/__ping", { cache: "no-store" }).then(r => r.json()).then(j => { live = !!j.waiting; $("#send").hidden = !live; })
+      .catch(() => { live = false; $("#send").hidden = true; }).finally(() => setTimeout(ping, live ? 15000 : 3000));
+    ping();
+  }
+  else $("#send").hidden = true;
+  $("#send").onclick = async () => {
+    const b = $("#send"); b.disabled = true; b.textContent = "Sending…";
+    try {
+      const r = await fetch("/__feedback", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ board: ROUND.id, text: text(), state: S }) });
+      if (!r.ok) throw new Error(r.status);
+      b.textContent = "Sent ✓"; msg("Claude has it and will reply in your terminal. You can close this tab.", "ok");
+    } catch (err) { b.disabled = false; b.textContent = "Send to Claude"; $("#send").hidden = true; msg("Couldn't reach Claude. Use Copy and paste into the chat.", "err"); }
+  };
+  $("#copy").onclick = async () => {
+    try { await navigator.clipboard.writeText(text()); msg("Copied. Paste it into the chat.", "ok"); }
+    catch { msg("Copy failed. Open 'Preview what gets sent' and copy it from there.", "err"); }
+  };
+  render();
+})();
+</script>
+</body>
+</html>

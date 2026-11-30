@@ -1,0 +1,43 @@
+<h4>The key question for each field: who keeps it accurate?</h4>
+<p>A field only helps if it's right. Some are filled in automatically or by Claude as it works, so they cost you almost nothing. Others only you can fill in, and those go stale if nobody does.</p>
+<svg viewBox="0 0 760 120" role="img" aria-label="Fields arranged from free (filled automatically or by Claude) to costly (only you can fill them)">
+  <defs><linearGradient id="fg" x1="0" x2="1"><stop offset="0" style="stop-color:var(--good)"/><stop offset="1" style="stop-color:var(--bad)"/></linearGradient></defs>
+  <rect x="10" y="50" width="740" height="8" rx="4" fill="url(#fg)" opacity=".7"/>
+  <text x="10" y="40" class="m">free: automatic or Claude</text><text x="750" y="40" text-anchor="end" class="m">costly: only you</text>
+  <text x="40"  y="82" text-anchor="middle">Commits</text><text x="40" y="98" text-anchor="middle" class="m">from git</text>
+  <text x="135" y="82" text-anchor="middle">Related</text><text x="135" y="98" text-anchor="middle" class="m">Claude finds</text>
+  <text x="235" y="82" text-anchor="middle">Root cause</text><text x="235" y="98" text-anchor="middle" class="m">Claude writes</text>
+  <text x="340" y="82" text-anchor="middle">Evidence</text><text x="340" y="98" text-anchor="middle" class="m">Claude proposes</text>
+  <text x="445" y="82" text-anchor="middle">Repro steps</text><text x="445" y="98" text-anchor="middle" class="m">Claude drafts, you fix</text>
+  <text x="550" y="82" text-anchor="middle">Environment</text><text x="550" y="98" text-anchor="middle" class="m">partly from logs</text>
+  <text x="640" y="82" text-anchor="middle">Effort</text><text x="640" y="98" text-anchor="middle" class="m">guess, drifts</text>
+  <text x="715" y="82" text-anchor="middle">Due date</text><text x="715" y="98" text-anchor="middle" class="m">you</text>
+</svg>
+
+<h4>Each field, filled in for BUG-014</h4>
+<table>
+  <tr><th>Field</th><th>Example</th><th>Who fills it</th><th>When it pays off</th></tr>
+  <tr><td>Repro steps</td><td><code>replay capture-0412.bin → frame 37 fails CRC</code></td><td>Claude drafts from the log you dropped in; you correct</td><td>Every bug. It's what makes “verified” checkable</td></tr>
+  <tr><td>Environment</td><td><code>receiver: Stratux v1.6 · target: STM32F4 · msgdef 0.3</code></td><td>Partly from the log or capture, the rest from you</td><td>Hardware-specific bugs, which ICD work has plenty of</td></tr>
+  <tr><td>Root cause</td><td><code>unstuffing ran after the CRC instead of before</code></td><td>Claude, when it investigates</td><td>Reviews, and spotting the same mistake elsewhere</td></tr>
+  <tr><td>Proposed evidence</td><td><code>test gdl90_crc_stuffed + replay capture-0412.bin</code></td><td>Claude proposes, you accept</td><td>Always. You chose “Claude proposes the evidence”, so this field is where that lives</td></tr>
+  <tr><td>Size / effort</td><td><code>S</code></td><td>Claude guesses, you adjust</td><td>Only if you plan by capacity. Guesses go stale</td></tr>
+  <tr><td>Commits / files</td><td><code>a41c9e2 · src/gen/frame.cpp</code></td><td>Automatic from git</td><td>Traceability (DO-178C reviews), finding what changed</td></tr>
+  <tr><td>Related items</td><td><code>regression of BUG-009 · blocks FEAT-018</code></td><td>Claude suggests during triage, you confirm</td><td>Duplicates and “why is this blocked?”</td></tr>
+  <tr><td>Due date</td><td><code>2026-12-15</code></td><td>You</td><td>Only with real deadlines (a demo, a release)</td></tr>
+</table>
+
+<h4>What the card looks like with my suggested set</h4>
+<div style="border:1px solid var(--line);border-radius:10px;padding:12px 14px;background:var(--card);max-width:560px;font-size:13px">
+  <div style="display:flex;gap:8px;align-items:center"><b style="font-family:var(--mono)">BUG-014</b><span style="background:var(--accent-soft);color:var(--accent);border-radius:999px;padding:1px 8px;font-size:11px;font-weight:600">doing</span><span style="color:var(--muted);font-size:12px">R2.2 · M1 · high · from CI</span></div>
+  <div style="font-weight:600;margin:4px 0 8px">CRC mismatch after 0x7D 0x5E</div>
+  <div style="display:grid;grid-template-columns:120px 1fr;gap:3px 10px">
+    <span style="color:var(--muted)">Repro</span><span>replay capture-0412.bin → frame 37 fails CRC</span>
+    <span style="color:var(--muted)">Root cause</span><span>unstuffing ran after the CRC instead of before</span>
+    <span style="color:var(--muted)">Evidence</span><span>test gdl90_crc_stuffed + capture replay <i style="color:var(--warn)">(awaiting your OK)</i></span>
+    <span style="color:var(--muted)">Related</span><span>regression of BUG-009</span>
+    <span style="color:var(--muted)">Commits</span><span style="font-family:var(--mono);font-size:12px">a41c9e2</span>
+  </div>
+</div>
+
+<p class="callout"><b>My suggestion:</b> repro steps, root cause, proposed evidence, related items and commits. Claude fills almost all of these, so they cost you little. Add <b>environment</b> if your bugs are often hardware-specific. Skip effort and due date unless you plan against deadlines; they're easy to add later as optional fields.</p>
