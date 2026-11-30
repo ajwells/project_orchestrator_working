@@ -2,7 +2,7 @@
 id: TASK-026
 type: task
 title: Package the planner as a Claude Code skill
-status: done
+status: verified
 source: you (chat)
 created: 2026-11-29
 ---
@@ -19,3 +19,4 @@ Turn the planner into a Claude Code skill (`skill/planner/`): instructions, refe
 ## History
 - 2026-11-29 21:31 created by you (chat)
 - 2026-11-29 21:35 Claude marked it done; waiting for you to verify
+- 2026-11-30 07:34 you verified it

@@ -385,7 +385,7 @@
       return `<div class="xp"><div class="xh">${k === 0 ? "Explanation" : "Deeper · " + (k + 1)}<small>${esc(m ? m[2] : l.head)}</small></div><div class="md">${mdLite(l.body)}</div></div>`; }).join("");
     return shown + `<div class="xask">${waiting
         ? `<span class="xwait">${claudeOn() ? "Claude is writing it; it appears here by itself" : "Asked. Claude answers when a session connects to this project"}</span>`
-        : `<button class="rbtn" data-explain="${esc(i.h.id)}">${lv.length ? "Explain more ↓ (go deeper)" : "Explain more"}</button>${lv.length ? "" : `<span class="foot" style="margin:0">Claude explains what this is, why it matters and how it'll work; the answer is saved with the item.</span>`}`}</div>`;
+        : `<button class="rbtn" data-explain="${esc(i.h.id)}">${lv.length ? "Explain more ↓ (go deeper)" : "Explain more"}</button>${lv.length ? "" : `<span class="foot" style="margin:0">${i.h.status === "inbox" ? "Claude explains what this is, what it would take and where it fits the plan, to help you decide" : "Claude explains what this is, why it matters and how it'll work"}; the answer is saved with the item.</span>`}`}</div>`;
   }
   function details(i) {
     const body = i.body.replace(/^##\s+History[\s\S]*$/mi, "").trim();
@@ -464,7 +464,8 @@
       const sel = UI.sel || {};
       return out + `<table class="tt"><tr><th><input type="checkbox" data-all ${inbox.every(i => sel[i.h.id]) ? "checked" : ""}></th><th>Item</th><th>Claude suggests</th><th>From</th></tr>
         ${inbox.map(i => `<tr><td><input type="checkbox" data-sel="${esc(i.h.id)}" ${sel[i.h.id] ? "checked" : ""}></td>
-          <td><button class="lnk" data-item="${esc(i.h.id)}">${esc(i.h.id)}</button> ${esc(i.h.title)}</td>
+          <td><button class="lnk" data-item="${esc(i.h.id)}">${esc(i.h.id)}</button> ${esc(i.h.title)}
+            <button class="more" style="padding:2px 8px;margin-left:6px" data-tcard="${inbox.indexOf(i)}" title="Open as a card with Explain more">${levels(i.h.id).length ? "✦ Explained" : "Explain"}</button></td>
           <td>${[i.h.suggest_links, i.h.suggest_priority, i.h.suggest_dup && "≈ " + i.h.suggest_dup].filter(Boolean).map(esc).join(" · ") || `<span class="none">—</span>`}</td>
           <td>${esc(i.h.source || "")}</td></tr>`).join("")}</table>
         <div class="bulk"><button class="btn primary" data-bulk="accept">Accept selected</button><button class="btn" data-bulk="dismiss">Dismiss selected</button>
@@ -477,8 +478,8 @@
         <button class="mini" data-tnav="-1" ${k === 0 ? "disabled" : ""}>←</button><button class="mini" data-tnav="1" ${k === inbox.length - 1 ? "disabled" : ""}>→</button></div>
       <div class="ih"><span class="iid ${typeOf(i)}">${esc(i.h.id)}</span><h2>${esc(i.h.title)}</h2></div>
       ${i.body.replace(/^##\s+History[\s\S]*$/mi, "").trim() ? `<div class="md">${mdLite(i.body.replace(/^##\s+History[\s\S]*$/mi, ""))}</div>` : ""}
-      ${UI.editing === i.h.id ? editForm(i, true) : suggestBox(i) + `
-      <div class="tact"><button class="btn primary" data-tri="accept" data-id="${esc(i.h.id)}">${i.h.suggest_links || i.h.suggest_priority ? "Accept" : "Plan it"}</button>
+      ${UI.editing === i.h.id ? editForm(i, true) : suggestBox(i) + explainBox(i) + `
+      <div class="tact" style="margin-top:14px"><button class="btn primary" data-tri="accept" data-id="${esc(i.h.id)}">${i.h.suggest_links || i.h.suggest_priority ? "Accept" : "Plan it"}</button>
         <button class="btn" data-tri="edit" data-id="${esc(i.h.id)}">Edit</button>
         ${i.h.suggest_dup ? `<button class="btn" data-tri="merge" data-id="${esc(i.h.id)}">Merge into ${esc(i.h.suggest_dup)}</button>` : ""}
         <button class="btn" data-tri="dismiss" data-id="${esc(i.h.id)}">Dismiss</button></div>`}
@@ -653,6 +654,7 @@
       const f = document.querySelector("[data-rnote]"); if (f) f.focus(); }
     else if ("cancel" in d) { UI.editing = null; UI.reopening = null; saveUI(); render(); }
     else if (d.ask) run(() => askClaude("triage", d.ask), `Asked Claude to look at ${d.ask}`);
+    else if (d.tcard !== undefined) { UI.table = false; UI.ti = +d.tcard; UI.editing = null; saveUI(); render(); }
     else if (d.tnav) { UI.ti = Math.max(0, (UI.ti || 0) + +d.tnav); UI.editing = null; saveUI(); render(); }
     else if (d.table !== undefined) { UI.table = d.table === "1"; saveUI(); render(); }
     else if (d.bulk) {

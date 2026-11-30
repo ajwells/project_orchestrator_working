@@ -2,7 +2,7 @@
 id: TASK-021
 type: task
 title: Explain this item
-status: done
+status: verified
 links: T5
 source: plan
 created: 2026-11-29
@@ -20,3 +20,4 @@ An **Explain more** button on any item: Claude explains what it is, why it matte
 ## History
 - 2026-11-29 21:30 created by seeding (plan)
 - 2026-11-30 08:10 Claude marked it done (built early at your request); waiting for you to verify
+- 2026-11-30 07:34 you verified it

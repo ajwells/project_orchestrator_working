@@ -6,7 +6,7 @@ links: T1
 source: plan
 created: 2026-11-29
 seed: plan:T1:Needs you view: card at a time + table toggle
-status: done
+status: verified
 ---
 
 ## What it is
@@ -18,3 +18,4 @@ Everything waiting on you in one place: finished work to verify, then inbox item
 ## History
 - 2026-11-29 21:30 created by seeding (plan)
 - 2026-11-29 21:32 Claude marked it done; waiting for you to verify
+- 2026-11-30 07:33 you verified it
