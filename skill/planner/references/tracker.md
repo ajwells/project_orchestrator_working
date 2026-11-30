@@ -123,7 +123,11 @@ after handling every event**, or the page shows Claude as not connected.
 5. Report each step with `serve_board.py progress` (below), so the strip shows `Claude · <ID> · <step>`.
 6. When it's finished: commit on the branch, set `status: done`, replace `## Progress` with:
    - `## Summary`: 2–4 bullets in plain words: what changed for the user and why. The item page shows it first.
-   - `## Evidence`: tests run, what you checked, and how the user can check it.
+   - `## Evidence`: one `- ` bullet per claim the user can check on its own (a test run and its result, a
+     screenshot or replay you looked at, steps to reproduce). The review shows each bullet with **✓** and
+     **Not convinced**. Accepted bullets are stored as short hashes in `accepted:` (the user's field: never set it).
+     Editing a bullet's text clears its tick, so after a reopen rewrite only the points that changed.
+     Lines that aren't bullets (such as **To check:**) show under the list.
 
    Then save the diff for the page: `py <skill>/scripts/planner.py review --repo . --item <ID>` (writes
    `review/<ID>.md`; run it again after any later commit on the branch). It waits in To review, where
