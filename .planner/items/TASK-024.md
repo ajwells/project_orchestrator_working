@@ -2,7 +2,7 @@
 id: TASK-024
 type: task
 title: Test folder mode (no server) with a real folder picker
-status: done
+status: verified
 source: Claude
 created: 2026-11-29
 links: T0
@@ -44,3 +44,4 @@ Also fixed while on this: `wait` reset Claude's "working on X" status to "listen
 - 2026-11-30 08:24 Claude started it on branch item/TASK-024-folder-mode
 - 2026-11-30 08:40 Claude marked it done on branch item/TASK-024-folder-mode; needs your 2-minute check with a real folder
 - 2026-11-30 08:58 Claude added Change folder (from your chat message)
+- 2026-11-30 07:56 you verified it
