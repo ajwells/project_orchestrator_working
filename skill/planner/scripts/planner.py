@@ -13,7 +13,8 @@ Creates (never overwrites existing files):
     milestones/         one file per milestone (M1.md …), Markdown with a header
     items/              one file per bug / feature / task (BUG-014.md …)
     decisions/          one file per decision (T4)
-    queue/  status/  events/   requests to Claude and Claude's live status (T2)
+    queue/  status/  events/   requests to Claude and Claude's live status
+    rounds/  feedback/  round pages and the answers sent from them
 
 --milestones takes a JSON list of {"id", "name", "done": [...]} and writes
 one milestone file each, in order.
@@ -35,8 +36,8 @@ import shutil
 import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-PAGE = os.path.join(HERE, "..", "planner", "tracker.html")
-DIRS = ["milestones", "items", "decisions", "queue", "status", "events"]
+PAGE = os.path.join(HERE, "..", "assets", "tracker.html")
+DIRS = ["milestones", "items", "decisions", "queue", "status", "events", "rounds", "feedback"]
 
 
 def header(fields, body=""):
@@ -63,7 +64,7 @@ def init(args):
     shutil.copyfile(PAGE, os.path.join(root, "planner.html"))
     print(f"  updated  {os.path.join(root, 'planner.html')}")
     gi = os.path.join(root, ".gitignore")
-    write_new(gi, "# live state, not history\nstatus/\nevents/\nworktrees/\n")
+    write_new(gi, "# live state, not history\nstatus/\nevents/\nworktrees/\nfeedback/events/\nfeedback/status/\n")
     if args.milestones:
         with open(args.milestones, encoding="utf-8") as f:
             ms = json.load(f)

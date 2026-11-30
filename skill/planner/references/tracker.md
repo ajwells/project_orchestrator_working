@@ -1,0 +1,105 @@
+# The Tracker: .planner files and Claude's part
+
+Contents
+1. Layout
+2. File format
+3. Setting up a project
+4. Running it
+5. Events and what Claude does with them
+6. Rules
+
+## 1. Layout
+
+```
+<repo>/.planner/
+  project.md        name, plan (address of the plan page)
+  planner.html      copy of the Tracker; works from disk in Chrome / Edge (pick the folder)
+  milestones/       M1.md …   id, name, order; "## Done when", "## What gets built"
+  items/            BUG-014.md FEAT-018.md TASK-004.md
+  decisions/        D-007.md  (T4)
+  queue/            requests made while Claude wasn't running (T2)
+  status/           claude.json: Claude's heartbeat and current step   (git-ignored)
+  events/           requests from a folder-mode page                    (git-ignored)
+```
+
+## 2. File format
+
+Markdown with a small header. One `key: value` per line; lists are comma-separated.
+
+```
+---
+id: BUG-014
+type: bug                      # bug · feature · task
+title: CRC mismatch after 0x7D 0x5E
+status: inbox                  # inbox → planned → doing → done → verified (or dismissed, merged)
+links: R2.2, M1                # requirements and milestones
+priority: high                 # high · medium · low
+effort: S                      # S · M · L (Claude guesses, the user adjusts)
+rank: 3                        # order in the planned column; the user sets it by dragging
+source: CI                     # you · Claude · CI · code · plan
+created: 2026-11-29
+suggest_links: R2.2, M1        # Claude's triage suggestion, shown on the inbox card
+suggest_priority: high
+suggest_type: bug
+suggest_dup: BUG-009           # possible duplicate
+suggest_why: One or two sentences: why these links and this priority.
+---
+
+## Repro
+- replay capture-0412.bin, frame 37 fails CRC
+
+## Evidence
+- what shows it works (Claude proposes; the user accepts by setting verified)
+
+## History
+- 2026-11-29 20:10 created by CI
+- 2026-11-29 20:31 you accepted Claude's triage: links → R2.2, M1, priority → high
+```
+
+Always append to `## History` when you change an item: `- YYYY-MM-DD HH:MM <who> <what>`.
+
+## 3. Setting up a project
+
+```
+py <skill>/scripts/planner.py init --repo . --name "Project" [--milestones ms.json]
+py <skill>/scripts/planner.py seed --repo .      # milestones' builds -> planned, TODO/FIXME -> inbox
+```
+
+`ms.json` is `[{"id": "M1", "name": "…", "done": ["…"], "builds": ["…"]}]`, usually taken
+from the approved plan page's milestones. Add `plan: /<plan page>.html` to `project.md`.
+Seeding is safe to rerun. After seeding, triage the inbox items (section 5).
+
+## 4. Running it
+
+Both run as background tasks and stay up:
+
+```
+py <skill>/scripts/serve_board.py serve --dir <pages> --out <feedback> --planner <repo>/.planner
+py <skill>/scripts/serve_board.py wait  --out <feedback> --planner <repo>/.planner
+```
+
+The Tracker is at `http://127.0.0.1:<port>/planner`. `wait` writes Claude's heartbeat every
+5 s (the strip shows "connected"); it exits on each event, which wakes you. **Restart `wait`
+after handling every event**, or the page shows Claude as not connected.
+
+## 5. Events and what Claude does with them
+
+`wait` prints the event file path(s). Read each one:
+
+| event | what to do |
+|---|---|
+| `feedback-<board>` | a round was sent: see SKILL.md, "Handling a sent round" |
+| `explain-<board>-<qid>` | write the explanation HTML to `answer_file` (visuals welcome) |
+| `planner-triage-<ID>` | read `items/<ID>.md`; write `suggest_links`, `suggest_priority`, optionally `suggest_type`, `suggest_dup`, `suggest_why`. Look at milestones' "Done when", other items (duplicates), and the code. Keep `status: inbox`: the user decides. |
+
+To show progress while working on something, update `status/claude.json`
+(`{"state": "working", "item": "BUG-014", "step": "running tests (3/5)"}`); `wait` sets it
+back to listening.
+
+## 6. Rules
+
+- The user makes every call. Claude proposes (triage, done, evidence, reorders); the user accepts.
+- Claude may move an item from planned to doing when it starts work, and to done with
+  `## Evidence` when finished. Never to verified, never dismissed, never reordered.
+- Only the user changes what an item links to; suggestions go in `suggest_*`.
+- Item files are the source of truth; the page re-reads them every 2 s.

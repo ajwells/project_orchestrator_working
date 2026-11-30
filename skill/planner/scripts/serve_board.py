@@ -16,7 +16,7 @@ Two commands, both run by Claude as background tasks:
            GET  /__status?board=<board>    -> what Claude is doing with a sent round:
                 {"state": "sent"|"thinking"|"ready"|"done", "log": [{t, m}], "next": page}
          With --planner <repo>/.planner it also serves the Tracker:
-           GET  /planner                   -> the Tracker page (planner/tracker.html)
+           GET  /planner                   -> the Tracker page (assets/tracker.html)
            GET  /__fs/list?dir=items       -> {"files": [{name, mtime}]}  (.md / .json only)
            GET  /__fs/read?path=items/X.md -> {"ok": true, "text": "..."}
            POST /__fs/write {path, text}   -> writes inside .planner only
@@ -52,7 +52,7 @@ from urllib.parse import parse_qs, urlparse
 
 MAX_BODY = 5 * 1024 * 1024
 SAFE = re.compile(r"[^A-Za-z0-9_.-]")
-PAGE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "planner", "tracker.html")
+PAGE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "assets", "tracker.html")
 FS_EXT = (".md", ".json")  # the only files the page may list, read or write inside .planner
 
 

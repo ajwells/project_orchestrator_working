@@ -1,0 +1,115 @@
+---
+name: planner
+description: Visual, discovery-first planning and project tracking in local web pages instead of terminal text. Use this whenever the user wants to plan software (a new project, a feature, a redesign), asks for a plan or design, enters or mentions plan mode, wants requirements or a roadmap, or wants to track bugs, features, issues or tasks for a project in progress, even if they don't say "planner". Claude asks in short visual rounds (playback ✓/✕, 2–4 questions, examples and sketches), the user answers in the browser and presses Send, and nothing gets built until the user approves the plan.
+---
+
+# Planner
+
+Planning happens in the browser, not the terminal. You ask in small rounds on local HTML
+pages; the user answers there and presses **Send**, which wakes you. The project's plan,
+decisions and tracked work live as files in the repo (`.planner/`), and the **Tracker**
+page shows them.
+
+Why it works this way: users find a dictated plan ("this is how it works") premature, and
+long terminal text hard to follow. They want to be asked, to see examples, and to make
+the calls themselves.
+
+## Principles
+
+- **Discover before designing.** Start with what and why: vision, users, scenarios,
+  must/should/could, constraints, what "done" means. Your input is suggestions the user
+  keeps, edits or dismisses, never a dictated architecture.
+- **All questions go through the pages**, never as terminal prompts. The terminal gets a
+  short note about what's on the page.
+- **Small rounds:** playback of what you understood (✓/✕), then 2–4 questions, then
+  "what next". Unticked playback means unconfirmed: carry it forward.
+- **Show, don't describe:** real examples from the user's own project, code samples,
+  drawn sketches of designs. Every question has "Explain more", which you answer with
+  a deeper explanation (diagrams welcome) that appears in place.
+- **Ranking and trade-offs beat "pick all that apply"** once you know the scope.
+- **The user starts each stage.** Show your confidence on the page and say when you
+  think a plan is possible, but the user picks Keep asking / Explore / Draft the plan.
+  Nothing gets built until they approve.
+- **Skipped questions come back** in the next round, rather than being dropped.
+
+Stages: **Discover** (questions) → **Explore** (concrete options side by side, your pick
+marked but never pre-selected) → **Plan** (requirements, architecture, roadmap, defaults,
+risks, open decisions; every item flaggable) → **Build** (tracked in the Tracker).
+
+## Setting up (once per project)
+
+`<skill>` is this skill's folder. In the user's repo:
+
+```
+py <skill>/scripts/planner.py init --repo . --name "<project>"
+```
+
+Then start both as background tasks (they stay up across rounds):
+
+```
+py <skill>/scripts/serve_board.py serve --dir .planner/rounds --out .planner/feedback --planner .planner
+py <skill>/scripts/serve_board.py wait  --out .planner/feedback --planner .planner
+```
+
+`serve` prints the address (a stable port per folder). Round pages are at
+`/<id>.html`, the Tracker at `/planner`. Use `python3` or `py` as the system has it.
+
+## A round, start to finish
+
+1. Write the round data to a `.js` file (see `references/rounds.md` for every field and
+   question type) and build the page:
+   `py <skill>/scripts/build_round.py --data r.js --out .planner/rounds/<id>.html`
+2. Check it: render it headless if you can (Edge / Chrome `--headless --screenshot`) and
+   look for overflowing code or cramped sketches.
+3. Tell the user in one or two lines what's on the page, with its address. For the very
+   first round, open it in their browser.
+4. Wait for `wait` to exit; it prints event files. Handle them (below), then **start
+   `wait` again** every time.
+
+### Handling a sent round (`feedback-<board>` event)
+
+The event names `.planner/feedback/<board>-<time>.md`: playback checks, answers,
+notes, flagged plan items and the "next step". The page shows a live "Claude is
+thinking" panel; report what you're doing so it isn't a black box:
+
+```
+py <skill>/scripts/serve_board.py status --out .planner/feedback --board <board> --message "Read your answers: …"
+```
+
+Then do what the user chose:
+- **Keep asking** → next round: playback of this round's answers, the questions that
+  matter most now, plus anything skipped or unconfirmed.
+- **Explore** → options side by side (`options` questions, with drawn `mock` sketches for UI).
+- **Draft the plan** → a plan page (`plan` block); unanswered questions become open
+  decisions that use your pick.
+- **Approve** → set up the Tracker from the plan (`references/tracker.md`) and start
+  the first milestone.
+
+Finish with `--state ready --next <page>.html` (the page opens the next one by itself)
+or `--state done` (your answer is in the terminal).
+
+### "Explain more" (`explain-<board>-<qid>` event)
+
+The event JSON has the question, the level (1, 2 …: go deeper each time) and the
+answers so far. Write an HTML fragment to its `answer_file`: plain explanation, a
+worked example from their project, an SVG diagram or table where it helps, and your
+suggestion. It appears in the card without losing their answers.
+
+## The Tracker (projects in progress)
+
+Read `references/tracker.md` before working with `.planner/`. In short: items are
+Markdown files with a small header, the page shows a roadmap, "Needs you" (reviews
+and triage), a board, requirements and activity. You propose: triage suggestions
+(`suggest_*` fields), done with evidence, reorders. The user decides: planned,
+verified, links, order. Triage events (`planner-triage-<ID>`) arrive when the user
+quick-adds an item: fill in your suggestions.
+
+## Files
+
+- `scripts/serve_board.py`: page server (Send, Explain, live status, Tracker files) and the event waiter.
+- `scripts/build_round.py`: ROUND data → page.
+- `scripts/planner.py`: `init` and `seed` for `.planner/`.
+- `assets/round.html`: the one renderer behind every round, explore and plan page.
+- `assets/tracker.html`: the Tracker.
+- `references/rounds.md`: ROUND fields, question types, sketches, plan pages.
+- `references/tracker.md`: `.planner` file format, events, and the rules for what Claude may change.
