@@ -3,6 +3,8 @@
 
   py planner.py init --repo PATH --name "Project name" [--milestones FILE]
   py planner.py seed --repo PATH      milestones -> planned tasks, TODO / FIXME -> inbox (safe to rerun)
+  py planner.py session-start --repo PATH   what a new Claude session should know (used by the hook)
+  py planner.py hook --repo PATH      install that as a SessionStart hook in <repo>/.claude/settings.local.json
 
 Creates (never overwrites existing files):
 
@@ -190,6 +192,99 @@ def seed(args):
     print(f"\nseeded {sum(1 for m in made if m[1] == 'planned')} planned, {sum(1 for m in made if m[1] == 'inbox')} inbox items")
 
 
+# ---------- session start: what a new Claude session should know ----------
+def items(root):
+    out = []
+    d = os.path.join(root, "items")
+    for f in sorted(os.listdir(d)) if os.path.isdir(d) else []:
+        if f.endswith(".md"):
+            h, body = read_doc(os.path.join(d, f))
+            if h and h.get("id"):
+                out.append((h, body))
+    return out
+
+
+def session_start(args):
+    repo = os.path.abspath(args.repo)
+    root = os.path.join(repo, ".planner")
+    if not os.path.isdir(root):
+        return 0  # not a planner project: say nothing
+    proj, _ = read_doc(os.path.join(root, "project.md")) if os.path.isfile(os.path.join(root, "project.md")) else ({}, "")
+    its = items(root)
+    by = lambda s: [(h, b) for h, b in its if h.get("status") == s]
+    queue = []
+    qd = os.path.join(root, "queue")
+    for f in sorted(os.listdir(qd)) if os.path.isdir(qd) else []:
+        if f.endswith(".json"):
+            try:
+                with open(os.path.join(qd, f), encoding="utf-8") as fh:
+                    queue.append(json.load(fh))
+            except Exception:
+                pass
+    title = {h["id"]: h.get("title", "") for h, _ in its}
+    here = os.path.dirname(os.path.abspath(__file__))
+    py = f'"{sys.executable}"'
+    pages = (proj or {}).get("pages", ".planner/rounds")       # project.md may say where its round pages live
+    fb = (proj or {}).get("feedback", ".planner/feedback")
+    L = [f"# Planner project: {(proj or {}).get('name', os.path.basename(repo))}",
+         "This repo tracks its plan and work in `.planner/` with the planner skill. The user works in the Tracker page "
+         "and presses buttons there; start the server and the waiter (as background tasks) so those reach you:",
+         f"    {py} \"{os.path.join(here, 'serve_board.py')}\" serve --dir {pages} --out {fb} --planner .planner",
+         f"    {py} \"{os.path.join(here, 'serve_board.py')}\" wait --out {fb} --planner .planner",
+         "Read the planner skill's references/tracker.md for how to handle each event.", ""]
+    if queue:
+        L.append(f"## {len(queue)} request(s) queued while no session was connected")
+        L.append("The waiter hands these to you first, oldest first. Tell the user you're picking them up.")
+        for e in queue:
+            iid = e.get("item", "")
+            L.append(f"- {e.get('at', '')} {e.get('event', '?')} {iid} {title.get(iid, '')}".rstrip() + (f" (note: {e['note']})" if e.get("note") else ""))
+        L.append("")
+    doing = by("doing")
+    if doing:
+        L.append("## In progress (pick up from the progress note)")
+        for h, b in doing:
+            L.append(f"- {h['id']} {h.get('title', '')}" + (f" on branch `{h['branch']}`" if h.get("branch") else ""))
+            L += ["  " + x for x in bullets(b, "Progress")[:3]]
+        L.append("")
+    rev, inbox = by("done"), by("inbox")
+    planned = sorted(by("planned"), key=lambda x: int(x[0].get("rank", 1e9) or 1e9))
+    L.append("## Waiting on the user")
+    L.append(f"- To review: {len(rev)}" + (f" ({', '.join(h['id'] for h, _ in rev)})" if rev else ""))
+    L.append(f"- Inbox to triage: {len(inbox)}")
+    if planned:
+        L.append(f"- Next planned: {planned[0][0]['id']} {planned[0][0].get('title', '')}")
+    print("\n".join(L))
+    return 0
+
+
+def hook(args):
+    repo = os.path.abspath(args.repo)
+    # settings.local.json: the command holds this machine's paths, so it stays out of git
+    path = os.path.join(repo, ".claude", "settings.local.json")
+    cmd = f'"{sys.executable}" "{os.path.abspath(__file__)}" session-start --repo "{repo}"'
+    cfg = {}
+    if os.path.isfile(path):
+        with open(path, encoding="utf-8") as f:
+            cfg = json.load(f)
+    groups = cfg.setdefault("hooks", {}).setdefault("SessionStart", [])
+    for g in groups:
+        for h in g.get("hooks", []):
+            if "planner.py" in h.get("command", "") and "session-start" in h.get("command", ""):
+                h["command"] = cmd
+                break
+        else:
+            continue
+        break
+    else:
+        groups.append({"hooks": [{"type": "command", "command": cmd}]})
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    with open(path, "w", encoding="utf-8", newline="\n") as f:
+        json.dump(cfg, f, indent=2)
+        f.write("\n")
+    print(f"  SessionStart hook in {path}\n  {cmd}")
+    return 0
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = ap.add_subparsers(dest="cmd", required=True)
@@ -201,10 +296,14 @@ def main():
     sd.add_argument("--repo", required=True)
     sd.add_argument("--no-milestones", action="store_true")
     sd.add_argument("--no-todos", action="store_true")
+    ss = sub.add_parser("session-start", help="print what a new Claude session should know (the hook runs this)")
+    ss.add_argument("--repo", required=True)
+    hk = sub.add_parser("hook", help="install the session-start hook in <repo>/.claude/settings.local.json")
+    hk.add_argument("--repo", required=True)
     args = ap.parse_args()
     if not os.path.isfile(PAGE):
         sys.exit(f"missing {PAGE}")
-    return {"init": init, "seed": seed}[args.cmd](args)
+    return {"init": init, "seed": seed, "session-start": session_start, "hook": hook}[args.cmd](args)
 
 
 if __name__ == "__main__":

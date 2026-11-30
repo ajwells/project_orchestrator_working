@@ -20,7 +20,8 @@ Two commands, both run by Claude as background tasks:
            GET  /__fs/list?dir=items       -> {"files": [{name, mtime}]}  (.md / .json only)
            GET  /__fs/read?path=items/X.md -> {"ok": true, "text": "..."}
            POST /__fs/write {path, text}   -> writes inside .planner only
-           POST /__planner_event {event, item, note} -> an event that wakes Claude
+           POST /__planner_event {event, item, note} -> an event that wakes Claude, or, when no session
+                is listening, a request in <planner>/queue that the next session's `wait` runs first
                 (folder-mode pages write <planner>/events/*.json instead; wait --planner picks those up)
 
   wait   Blocks until new event files appear in <out>/events, moves them to
@@ -194,8 +195,15 @@ def serve(args):
                 # the Tracker asks Claude for something (triage a new item, …); wakes the waiter
                 kind = SAFE.sub("_", str(data.get("event", "event")))[:40]
                 item = SAFE.sub("_", str(data.get("item", "")))[:40]
-                event("planner", f"{kind}-{item}", {"kind": "planner", "event": kind, "item": item,
-                                                    "planner": planner, "note": str(data.get("note", ""))[:2000]})
+                payload = {"kind": "planner", "event": kind, "item": item, "planner": planner,
+                           "note": str(data.get("note", ""))[:2000], "at": datetime.now().strftime("%Y-%m-%d %H:%M")}
+                if planner and not claude_connected(planner):
+                    # nobody is listening: keep it in the repo's queue; the next session's waiter runs it
+                    q = os.path.join(planner, "queue")
+                    os.makedirs(q, exist_ok=True)
+                    write_atomic(os.path.join(q, f"{stamp()}-planner-{kind}-{item}.json"), json.dumps(payload, indent=2, ensure_ascii=False))
+                    return self._json(200, {"ok": True, "queued": True})
+                event("planner", f"{kind}-{item}", payload)
                 return self._json(200, {"ok": True})
             board = SAFE.sub("_", str(data.get("board", "board")))
             if self.path == "/__feedback":
@@ -254,6 +262,17 @@ def claude_status(planner, **fields):
     write_atomic(p, json.dumps(st, indent=2, ensure_ascii=False))
 
 
+def claude_connected(planner):
+    """A session is listening (fresh heartbeat) or working on something (fresh step)."""
+    try:
+        with open(os.path.join(planner, "status", "claude.json"), encoding="utf-8") as f:
+            st = json.load(f)
+        age = time.time() * 1000 - int(st.get("heartbeat", 0))
+        return (st.get("state") == "listening" and age < 30e3) or (st.get("state") == "working" and age < 15 * 60e3)
+    except Exception:
+        return False
+
+
 def working(planner):
     """True while Claude has said (with `progress`) that it is working on an item."""
     try:
@@ -278,11 +297,14 @@ def wait(args):
             else:
                 claude_status(planner, state="listening", step="", item="")
             beat = time.time()
-        # folder-mode pages (no server) drop their events into <planner>/events
-        if planner and os.path.isdir(os.path.join(planner, "events")):
-            for f in os.listdir(os.path.join(planner, "events")):
-                if f.endswith(".json"):
-                    os.replace(os.path.join(planner, "events", f), os.path.join(events, f))
+        # folder-mode pages (no server) drop their events into <planner>/events; requests made while
+        # no session was listening wait in <planner>/queue. Both are handed to Claude here, oldest first.
+        for sub in ("queue", "events"):
+            src = os.path.join(planner, sub) if planner else None
+            if src and os.path.isdir(src):
+                for f in sorted(os.listdir(src)):
+                    if f.endswith(".json"):
+                        os.replace(os.path.join(src, f), os.path.join(events, f))
         files = sorted(f for f in os.listdir(events) if f.endswith(".json"))
         if files:
             if not working(planner):
