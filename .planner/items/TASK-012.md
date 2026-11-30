@@ -32,3 +32,4 @@ Lighter buttons for when you're not ready for a fix: **Investigate** (find the c
 - 2026-11-30 17:49 Claude started it on branch item/TASK-012-investigate (TASK-011 is merged)
 - 2026-11-30 17:49 Claude marked it done on branch item/TASK-012-investigate; waiting for you to review
 - 2026-11-30 17:51 you verified it
+- 2026-11-30 17:52 Claude merged item/TASK-012-investigate into main and deleted the branch
