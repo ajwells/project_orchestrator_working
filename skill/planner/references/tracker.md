@@ -17,6 +17,7 @@ Contents
   milestones/       M1.md …   id, name, order; "## Done when", "## What gets built"
   items/            BUG-014.md FEAT-018.md TASK-004.md
   decisions/        D-007.md  (T4)
+  explain/          TASK-011.md: Claude's saved explanations of an item, one section per "Explain more"
   queue/            requests made while Claude wasn't running (T2)
   status/           claude.json: Claude's heartbeat and current step   (git-ignored)
   events/           requests from a folder-mode page                    (git-ignored)
@@ -91,11 +92,14 @@ after handling every event**, or the page shows Claude as not connected.
 | `feedback-<board>` | a round was sent: see SKILL.md, "Handling a sent round" |
 | `explain-<board>-<qid>` | write the explanation HTML to `answer_file` (visuals welcome) |
 | `planner-triage-<ID>` | read `items/<ID>.md`; write `suggest_links`, `suggest_priority`, optionally `suggest_type`, `suggest_dup`, `suggest_why`. Look at milestones' "Done when", other items (duplicates), and the code. Keep `status: inbox`: the user decides. |
+| `planner-explain-<ID>` | the user pressed Explain more on an item; `note` is `level N`. Append a section to `explain/<ID>.md` (create it with a `---` header holding `id: <ID>` and `updated:`): `## Level N · YYYY-MM-DD HH:MM`, then Markdown. Level 1: what it is, why it matters (cite their rounds and decisions), how it'll work, what's still open. Each higher level goes deeper (design details, files, edge cases), never repeating earlier levels. Diagrams go in a fenced `html` block holding an `<svg viewBox=…>` (one `marker-end` path per arrow, text `fill="currentColor"`). Never rewrite earlier sections: they are kept and shown every time. |
 | `planner-reopen-<ID>` | the user sent a done item back (status is now `doing`); `note` says what isn't right. Read the item, fix it, and mark it done again with new `## Evidence`. If the note is empty, ask on a round page what's wrong. |
 
 To show progress while working on something, update `status/claude.json`
 (`{"state": "working", "item": "BUG-014", "step": "running tests (3/5)"}`); `wait` sets it
 back to listening.
+
+Each item should also have a short `## What it is` section (two or three sentences in the user's terms); add one when you create or seed an item. The roadmap's ▸ More shows it.
 
 ## 6. Rules
 

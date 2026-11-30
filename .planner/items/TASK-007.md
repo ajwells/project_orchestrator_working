@@ -9,6 +9,9 @@ seed: plan:T1:Drag-and-drop planned column
 status: done
 ---
 
+## What it is
+On the Board, dragging a card to another column changes its status. Inside planned, dragging up and down sets the order Claude works in.
+
 ## Evidence
 - Board: drag between columns changes status; in planned, drag sets the order (ranks 1..n rewritten; tested)
 

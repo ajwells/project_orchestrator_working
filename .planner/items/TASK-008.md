@@ -9,6 +9,9 @@ seed: plan:T1:Seeding from plan milestones and TODO / FIXME
 status: done
 ---
 
+## What it is
+`planner.py seed` turns each milestone's "What gets built" into planned tasks and real TODO / FIXME comments into inbox items. Rerunning it adds nothing twice.
+
 ## Evidence
 - `planner.py seed`: milestones' builds -> planned tasks, real TODO / FIXME comments -> inbox; safe to rerun (this repo: 23 planned, 0 TODOs)
 

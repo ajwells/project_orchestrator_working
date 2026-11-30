@@ -9,6 +9,9 @@ seed: plan:T1:Claude's suggestions on inbox cards (links, priority, duplicates)
 status: done
 ---
 
+## What it is
+When an item arrives, Claude suggests its links, priority, type and any likely duplicate, with a one-line reason. You accept, edit or dismiss.
+
 ## Evidence
 - Cards show Claude's links, priority, similar item and reason; Accept applies them. Quick-add asks Claude to triage the new item
 

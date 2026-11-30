@@ -7,6 +7,9 @@ source: you (chat)
 created: 2026-11-29
 ---
 
+## What it is
+Turn the planner into a Claude Code skill (`skill/planner/`): instructions, references, the page templates and scripts, so any project can use it.
+
 ## Details
 - SKILL.md, round page template, server, Tracker and scripts in one installable folder.
 

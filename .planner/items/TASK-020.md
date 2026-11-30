@@ -10,5 +10,8 @@ seed: plan:T5:Discovery round for a feature → plan diff → change log
 rank: 20
 ---
 
+## What it is
+A new feature gets its own short round of questions. The answers become a proposed change to the plan, shown as a diff for you to approve, and are kept in a change log.
+
 ## History
 - 2026-11-29 21:30 created by seeding (plan)

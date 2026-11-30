@@ -10,5 +10,8 @@ seed: plan:T3:Verified flow with evidence you accept
 rank: 13
 ---
 
+## What it is
+Done items carry evidence such as test runs, screenshots and steps to reproduce. Accepting the evidence makes the item verified. Today's ✓ Verify button is the simple first version.
+
 ## History
 - 2026-11-29 21:30 created by seeding (plan)

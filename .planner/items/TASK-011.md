@@ -10,5 +10,8 @@ seed: plan:T2:Item page with summary-first review and Merge & done
 rank: 11
 ---
 
+## What it is
+When Claude finishes an item, its page shows a short summary first (what changed, why, the evidence), then the diff, with **Merge & done** to merge the branch or **Reopen** to send it back.
+
 ## History
 - 2026-11-29 21:30 created by seeding (plan)

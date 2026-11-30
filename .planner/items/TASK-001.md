@@ -2,12 +2,15 @@
 id: TASK-001
 type: task
 title: .planner/ layout: items, decisions, plan, queue
-status: done
+status: verified
 links: T0
 source: plan
 created: 2026-11-29
 seed: plan:T0:.planner/ layout: items, decisions, plan, queue
 ---
+
+## What it is
+A `.planner/` folder in the repo holds the plan, milestones, items and decisions as small Markdown files. The state of the work lives in git next to the code, and any new session can read it.
 
 ## Evidence
 - `planner.py init` creates it; used for this repo and examples/msgdef
@@ -15,3 +18,4 @@ seed: plan:T0:.planner/ layout: items, decisions, plan, queue
 ## History
 - 2026-11-29 21:30 created by seeding (plan)
 - 2026-11-29 21:31 Claude marked it done; waiting for you to verify
+- 2026-11-30 07:32 you verified it

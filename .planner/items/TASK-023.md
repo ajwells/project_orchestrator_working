@@ -10,5 +10,8 @@ seed: plan:T5:Board, Requirements, Activity tabs; since-you-were-here
 rank: 23
 ---
 
+## What it is
+Finish the other views: the requirement tree with each requirement's items and status, a full activity feed, and a "since you were last here" summary.
+
 ## History
 - 2026-11-29 21:30 created by seeding (plan)

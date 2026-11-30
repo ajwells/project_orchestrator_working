@@ -9,6 +9,9 @@ seed: plan:T1:Needs you view: card at a time + table toggle
 status: done
 ---
 
+## What it is
+Everything waiting on you in one place: finished work to verify, then inbox items to triage, either one card at a time or as a table for bulk actions.
+
 ## Evidence
 - Needs you lists reviews, then triage one card at a time (←/→) or as a table with bulk accept / dismiss / priority (tested on a scratch copy)
 
