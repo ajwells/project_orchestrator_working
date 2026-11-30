@@ -106,14 +106,21 @@ after handling every event**, or the page shows Claude as not connected.
 2. Run `git status`. With uncommitted changes, don't branch or stash: ask in the item's chat (`chat/<ID>.md`) what to do with them, and stop.
 3. `git switch -c item/<ID>-<short-slug>` from `main`. Set `status: doing` and `branch:` in the header, and add a history line.
 4. Keep a `## Progress` section on the item as you go: **Now**, **Next** and **Blocked on**, a line each. A new session reads it to pick up where you stopped.
-5. Report each step in `status/claude.json` (below), so the strip shows `Claude · <ID> · <step>`.
+5. Report each step with `serve_board.py progress` (below), so the strip shows `Claude · <ID> · <step>`.
 6. When it's finished: commit on the branch, set `status: done` and write `## Evidence` (tests run, what you checked). It waits in To review. Verify sends `planner-merge-<ID>`, and Reopen sends `planner-reopen-<ID>`: continue on the same branch.
 
 One item at a time: never start a second item while one is in doing, unless the user asked for parallel work.
 
-To show progress while working on something, update `status/claude.json`
-(`{"state": "working", "item": "BUG-014", "step": "running tests (3/5)"}`); `wait` sets it
-back to listening.
+To show progress while working on an item, report each step (the strip shows
+`Claude · BUG-014 · running tests (3/5)`), and say when you're finished:
+
+```
+py <skill>/scripts/serve_board.py progress --planner .planner --item BUG-014 --step "running tests (3/5)"
+py <skill>/scripts/serve_board.py progress --planner .planner --done
+```
+
+`wait` keeps a reported step for 15 minutes instead of resetting it to "listening", so
+report again at least that often during long work.
 
 Each item should also have a short `## What it is` section (two or three sentences in the user's terms); add one when you create or seed an item. The roadmap's ▸ More shows it.
 

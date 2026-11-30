@@ -866,7 +866,8 @@
           try { d = await d.getDirectoryHandle(".planner"); }
           catch { if (!confirm(`There's no .planner folder in “${d.name}”. Create one?`)) return; d = await d.getDirectoryHandle(".planner", { create: true }); }
         }
-        await idbSet("root", d); FS = DirFS(d); start();
+        idbSet("root", d).catch(() => {}); /* remembering is a bonus: never wait on it */
+        FS = DirFS(d); start();
       } catch (e) { if (e.name !== "AbortError") err(e.message); }
     };
     const again = document.getElementById("again");
@@ -891,7 +892,8 @@
       return;
     }
     if (!("showDirectoryPicker" in window)) return showConnect("unsupported");
-    const h = await idbGet("root").catch(() => null);
+    /* never let the browser store hang the page: give up after 1.5 s and ask for the folder */
+    const h = await Promise.race([idbGet("root").catch(() => null), new Promise(r => setTimeout(() => r(null), 1500))]);
     if (h) {
       try { if ((await h.queryPermission({ mode: "readwrite" })) === "granted") { FS = DirFS(h); return start(); } } catch {}
       return showConnect("reconnect", h);

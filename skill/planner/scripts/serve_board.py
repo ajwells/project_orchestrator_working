@@ -27,6 +27,10 @@ Two commands, both run by Claude as background tasks:
          <out>/events/handled/, prints their paths, and exits 0. Exiting is what
          wakes Claude up. Exit 2 on timeout. Marks sent rounds as "thinking".
 
+  progress  Claude says what it's working on (`--item BUG-014 --step "running tests"`, or `--done`).
+         The Tracker's strip shows it; `wait` keeps it while it is fresh (15 min) instead of
+         resetting it to "listening".
+
   status Claude reports progress on a sent round; the page shows it live and,
          with --next, opens the next round automatically.
 
@@ -250,6 +254,16 @@ def claude_status(planner, **fields):
     write_atomic(p, json.dumps(st, indent=2, ensure_ascii=False))
 
 
+def working(planner):
+    """True while Claude has said (with `progress`) that it is working on an item."""
+    try:
+        with open(os.path.join(planner, "status", "claude.json"), encoding="utf-8") as f:
+            st = json.load(f)
+        return st.get("state") == "working" and st.get("item") and time.time() * 1000 - int(st.get("set_at", 0)) < 15 * 60e3
+    except Exception:
+        return False
+
+
 def wait(args):
     events = os.path.join(os.path.abspath(args.out), "events")
     handled = os.path.join(events, "handled")
@@ -259,7 +273,10 @@ def wait(args):
     beat = 0
     while time.time() < end:
         if planner and time.time() - beat > 5:  # heartbeat: Claude is listening for buttons
-            claude_status(planner, state="listening", step="")
+            if working(planner):
+                claude_status(planner)  # keep Claude's own "working on X" step; just say it's alive
+            else:
+                claude_status(planner, state="listening", step="", item="")
             beat = time.time()
         # folder-mode pages (no server) drop their events into <planner>/events
         if planner and os.path.isdir(os.path.join(planner, "events")):
@@ -268,7 +285,8 @@ def wait(args):
                     os.replace(os.path.join(planner, "events", f), os.path.join(events, f))
         files = sorted(f for f in os.listdir(events) if f.endswith(".json"))
         if files:
-            claude_status(planner, state="working", step="reading your request")
+            if not working(planner):
+                claude_status(planner, state="working", step="reading your request")
             time.sleep(0.5)  # gather events that arrive together
             files = sorted(f for f in os.listdir(events) if f.endswith(".json"))
             for f in files:
@@ -307,7 +325,19 @@ def main():
     t.add_argument("--message", required=True)
     t.add_argument("--state", default="thinking", choices=["sent", "thinking", "ready", "done"])
     t.add_argument("--next", default=None, help="page to open when ready, e.g. track-d3.html")
+    g = sub.add_parser("progress", help="tell the Tracker what Claude is working on (shown in the strip)")
+    g.add_argument("--planner", required=True)
+    g.add_argument("--item", help="the item being worked on, e.g. BUG-014")
+    g.add_argument("--step", help='e.g. "running tests (3/5)"')
+    g.add_argument("--done", action="store_true", help="finished: back to listening")
     args = ap.parse_args()
+    if args.cmd == "progress":
+        if args.done:
+            claude_status(os.path.abspath(args.planner), state="listening", step="", item="", set_at=0)
+        else:
+            claude_status(os.path.abspath(args.planner), state="working", item=args.item or "", step=args.step or "",
+                          set_at=int(time.time() * 1000))
+        return 0
     if args.cmd == "status":
         set_status(os.path.abspath(args.out), args.board, args.message, args.state, args.next)
         return 0
