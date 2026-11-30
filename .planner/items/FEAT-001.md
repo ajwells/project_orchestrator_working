@@ -7,7 +7,8 @@ source: Claude
 created: 2026-11-29
 suggest_links: T2
 suggest_priority: medium
-suggest_why: Only matters once two projects are open at once; T2 is where Claude's buttons start, so it fits there.
+suggest_dup: TASK-010
+suggest_why: Updated after explaining: if one session per project is fine (B), merge this into TASK-010's queue. Only plan it separately if you want one Claude watching several projects (A).
 ---
 
 ## Details
@@ -15,3 +16,4 @@ suggest_why: Only matters once two projects are open at once; T2 is where Claude
 
 ## History
 - 2026-11-29 21:31 created by Claude
+- 2026-11-30 07:48 Claude explained it (level 1, saved in explain/FEAT-001.md) and updated its suggestion: merge into TASK-010
