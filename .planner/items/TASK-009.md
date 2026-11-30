@@ -2,7 +2,7 @@
 id: TASK-009
 type: task
 title: Start this item: branch, progress note, live status strip
-status: done
+status: verified
 links: T2
 source: plan
 created: 2026-11-29
@@ -23,3 +23,4 @@ A **Start** button on a planned item. Claude makes a branch for it, moves it to 
 - 2026-11-29 21:30 created by seeding (plan)
 - 2026-11-30 07:36 Claude explained it (level 1, saved in explain/TASK-009.md)
 - 2026-11-30 08:20 Claude marked it done (built at your request); waiting for you to verify
+- 2026-11-30 07:51 you verified it
