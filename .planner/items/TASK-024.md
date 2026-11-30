@@ -2,12 +2,12 @@
 id: TASK-024
 type: task
 title: Test folder mode (no server) with a real folder picker
-status: inbox
+status: planned
 source: Claude
 created: 2026-11-29
-suggest_links: T0
-suggest_priority: high
-suggest_why: Browser-first is the decision you chose, and it's the one path nobody has run. T0 isn't really done until it works.
+links: T0
+priority: high
+rank: 24
 ---
 
 ## Details
@@ -16,3 +16,4 @@ suggest_why: Browser-first is the decision you chose, and it's the one path nobo
 
 ## History
 - 2026-11-29 21:31 created by Claude
+- 2026-11-30 07:38 you accepted Claude's triage: links → T0, priority → high

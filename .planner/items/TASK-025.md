@@ -15,3 +15,4 @@ suggest_why: These are superseded mockups nobody will answer again. I'd dismiss 
 
 ## History
 - 2026-11-29 21:31 created by Claude
+- 2026-11-30 07:39 Claude explained it (level 1, saved in explain/TASK-025.md): only 2 pages lack Send, not 4
