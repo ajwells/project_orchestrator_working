@@ -15,3 +15,4 @@ A **Start** button on a planned item. Claude makes a branch for it, moves it to 
 
 ## History
 - 2026-11-29 21:30 created by seeding (plan)
+- 2026-11-30 07:36 Claude explained it (level 1, saved in explain/TASK-009.md)
