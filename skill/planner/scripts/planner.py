@@ -37,7 +37,7 @@ import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 PAGE = os.path.join(HERE, "..", "assets", "tracker.html")
-DIRS = ["milestones", "items", "decisions", "explain", "queue", "status", "events", "rounds", "feedback"]
+DIRS = ["milestones", "items", "decisions", "explain", "chat", "queue", "status", "events", "rounds", "feedback"]
 
 
 def header(fields, body=""):

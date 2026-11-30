@@ -172,6 +172,21 @@
   .xwait { color: var(--muted); font-size: 13px; display: inline-flex; gap: 8px; align-items: center; }
   .xwait::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--accent); animation: pz 1.2s infinite; }
   @keyframes pz { 50% { opacity: .25; } }
+  /* chat about an item: .planner/chat/<ID>.md */
+  .chat { border: 1px solid var(--line); border-radius: 10px; margin: 14px 0 4px; background: var(--soft); }
+  .chat .ch { font-size: 11.5px; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); padding: 9px 14px 0; }
+  .msgs { display: grid; gap: 8px; padding: 8px 14px 4px; max-height: 420px; overflow-y: auto; }
+  .msg { max-width: 86%; border-radius: 12px; padding: 7px 12px; font-size: 13.5px; }
+  .msg .md p, .msg .md ul { margin: 2px 0; font-size: 13.5px; }
+  .msg .who { font-size: 11px; color: var(--muted); margin-bottom: 2px; }
+  .msg.you { justify-self: end; background: var(--accent); color: #fff; border-bottom-right-radius: 4px; }
+  .msg.you .who { color: rgba(255,255,255,.75); }
+  .msg.cl { justify-self: start; background: var(--card); border: 1px solid var(--line); border-bottom-left-radius: 4px; }
+  .msg svg { width: 100%; max-width: 560px; height: auto; display: block; margin: 6px 0; }
+  .chatf { display: flex; gap: 8px; padding: 8px 10px 10px; align-items: flex-end; }
+  .chatf textarea { flex: 1; resize: none; min-height: 40px; max-height: 160px; font: 14px/1.4 var(--ui); color: var(--ink); background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 9px 11px; }
+  .chatf textarea:focus { outline: none; border-color: var(--accent); }
+  .chat .xwait { padding: 0 14px 4px; }
   .efr { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
   .efb { display: flex; gap: 8px; }
   .ih .btn { margin-left: 8px; }
@@ -251,15 +266,15 @@
   const idbSet = async (k, v) => { const db = await idb(); return new Promise(res => { const t = db.transaction("h", "readwrite"); t.objectStore("h").put(v, k); t.oncomplete = res; t.onerror = res; }); };
 
   /* ---------- state ---------- */
-  let FS = null, M = [], I = [], D = [], X = {}, P = null, bad = [], claude = null, sig = "", busy = false, offline = false;
+  let FS = null, M = [], I = [], D = [], X = {}, C = {}, P = null, bad = [], claude = null, sig = "", busy = false, offline = false;
   const UI = JSON.parse(localStorage.getItem("planner-ui") || "{}");
   UI.view = UI.view || "roadmap"; UI.tab = UI.tab || "tracker"; UI.open = UI.open || {}; UI.more = UI.more || {}; UI.pending = UI.pending || {};
   const saveUI = () => localStorage.setItem("planner-ui", JSON.stringify(UI));
   let flashMsg = "", flashErr = false;
 
   async function load(force) {
-    const [mf, itf, df, xf] = await Promise.all([FS.list("milestones"), FS.list("items"), FS.list("decisions"), FS.list("explain").catch(() => [])]);
-    const s = JSON.stringify([mf, itf, df, xf].map(a => a.filter(f => f.name.endsWith(".md")).map(f => f.name + ":" + f.mtime).sort()));
+    const [mf, itf, df, xf, cf] = await Promise.all([FS.list("milestones"), FS.list("items"), FS.list("decisions"), FS.list("explain").catch(() => []), FS.list("chat").catch(() => [])]);
+    const s = JSON.stringify([mf, itf, df, xf, cf].map(a => a.filter(f => f.name.endsWith(".md")).map(f => f.name + ":" + f.mtime).sort()));
     const st = await FS.read("status/claude.json");
     let c = null; try { c = st ? JSON.parse(st) : null; } catch { c = null; }
     const cChanged = JSON.stringify(c) !== JSON.stringify(claude); claude = c;
@@ -273,7 +288,8 @@
     M = (await readAll("milestones", mf)).sort((a, b) => (+a.h.order || 0) - (+b.h.order || 0) || a.h.id.localeCompare(b.h.id));
     I = (await readAll("items", itf)).sort((a, b) => a.h.id.localeCompare(b.h.id, undefined, { numeric: true }));
     D = (await readAll("decisions", df)).sort((a, b) => a.h.id.localeCompare(b.h.id, undefined, { numeric: true }));
-    X = {};
+    X = {}; C = {};
+    for (const f of cf.filter(f => f.name.endsWith(".md"))) { const t = await FS.read("chat/" + f.name), d = t != null && parseDoc(t); if (d && d.h.id) C[d.h.id] = d; }
     for (const f of xf.filter(f => f.name.endsWith(".md"))) { const t = await FS.read("explain/" + f.name), d = t != null && parseDoc(t); if (d && d.h.id) X[d.h.id] = d; }
     const pj = await FS.read("project.md"); P = pj && parseDoc(pj);
     return true;
@@ -378,6 +394,20 @@
     const x = X[id]; if (!x) return [];
     return x.body.split(/^(?=##\s)/m).map(s => s.match(/^##\s+(.*)\r?\n([\s\S]*)$/)).filter(Boolean).map(m => ({ head: m[1].trim(), body: m[2] }));
   }
+  function messages(id) {
+    const c = C[id]; if (!c) return [];
+    return c.body.split(/^(?=##\s)/m).map(s => s.match(/^##\s+(you|claude)\b\s*[·-]?\s*(.*)\r?\n([\s\S]*)$/i)).filter(Boolean)
+      .map(m => ({ who: m[1].toLowerCase(), when: m[2].trim(), body: m[3].trim() }));
+  }
+  function chatBox(i) {
+    const ms = messages(i.h.id), last = ms[ms.length - 1];
+    const waiting = last && last.who === "you";
+    return `<div class="chat"><div class="ch">Talk it through with Claude</div>
+      ${ms.length ? `<div class="msgs">${ms.map(m => `<div class="msg ${m.who === "you" ? "you" : "cl"}"><div class="who">${m.who === "you" ? "You" : "Claude"} · ${esc(m.when)}</div>${m.who === "you" ? `<div>${esc(m.body).replace(/\n/g, "<br>")}</div>` : `<div class="md">${mdLite(m.body)}</div>`}</div>`).join("")}</div>` : ""}
+      ${waiting ? `<span class="xwait">${claudeOn() ? "Claude is replying…" : "Sent. Claude replies when a session connects to this project"}</span>` : ""}
+      <form class="chatf" data-chat="${esc(i.h.id)}"><textarea data-chatin rows="1" maxlength="4000" placeholder="${ms.length ? "Reply…" : "Ask about this, add detail, or push back on Claude's suggestion…"}"></textarea><button class="btn primary">Send</button></form>
+      <div class="foot" style="margin:-4px 14px 8px">Enter sends · Shift+Enter for a new line · saved with the item</div></div>`;
+  }
   function explainBox(i) {
     const lv = levels(i.h.id), pend = UI.pending[i.h.id];
     const waiting = pend && lv.length < pend.level && Date.now() - pend.t < 30 * 60e3;
@@ -478,7 +508,7 @@
         <button class="mini" data-tnav="-1" ${k === 0 ? "disabled" : ""}>←</button><button class="mini" data-tnav="1" ${k === inbox.length - 1 ? "disabled" : ""}>→</button></div>
       <div class="ih"><span class="iid ${typeOf(i)}">${esc(i.h.id)}</span><h2>${esc(i.h.title)}</h2></div>
       ${i.body.replace(/^##\s+History[\s\S]*$/mi, "").trim() ? `<div class="md">${mdLite(i.body.replace(/^##\s+History[\s\S]*$/mi, ""))}</div>` : ""}
-      ${UI.editing === i.h.id ? editForm(i, true) : suggestBox(i) + explainBox(i) + `
+      ${UI.editing === i.h.id ? editForm(i, true) : suggestBox(i) + explainBox(i) + chatBox(i) + `
       <div class="tact" style="margin-top:14px"><button class="btn primary" data-tri="accept" data-id="${esc(i.h.id)}">${i.h.suggest_links || i.h.suggest_priority ? "Accept" : "Plan it"}</button>
         <button class="btn" data-tri="edit" data-id="${esc(i.h.id)}">Edit</button>
         ${i.h.suggest_dup ? `<button class="btn" data-tri="merge" data-id="${esc(i.h.id)}">Merge into ${esc(i.h.suggest_dup)}</button>` : ""}
@@ -538,7 +568,7 @@
           <button class="rbtn ok" data-verify="${esc(i.h.id)}">✓ Verify</button><button class="rbtn" data-reopenask="${esc(i.h.id)}">Reopen</button></div>
           ${UI.reopening === i.h.id ? reopenForm(i) : ""}` : ""}
         <div class="md">${mdLite(i.body) || `<p class="none">No details yet.</p>`}</div>
-        <h4 style="margin:18px 0 4px;font-size:14px">Claude's explanation</h4>${explainBox(i)}
+        <h4 style="margin:18px 0 4px;font-size:14px">Claude's explanation</h4>${explainBox(i)}${chatBox(i)}
         <p class="foot">Claude's buttons (start, investigate, propose a fix …) and the review arrive in T2. File: <code>.planner/${esc(i.file)}</code></p></div>`;
   }
   function planTab() {
@@ -576,6 +606,8 @@
     const focus = document.activeElement && document.activeElement.id === "qat";
     const draft = document.getElementById("qat") ? document.getElementById("qat").value : "";
     const qtype = document.getElementById("qatype") ? document.getElementById("qatype").value : "bug";
+    const chOld = app.querySelector("[data-chatin]"), chDraft = chOld ? chOld.value : "", chFocus = chOld && document.activeElement === chOld;
+    const msOld = app.querySelector(".msgs"), msAtEnd = !msOld || msOld.scrollTop + msOld.clientHeight >= msOld.scrollHeight - 8;
     const rnOld = app.querySelector("[data-rnote]"), rnDraft = rnOld ? rnOld.value : "", rnFocus = rnOld && document.activeElement === rnOld;
     const tr = UI.tab === "tracker";
     let body;
@@ -602,6 +634,9 @@
       </main>`;
     const rn = app.querySelector("[data-rnote]");
     if (rn && rnDraft) { rn.value = rnDraft; if (rnFocus) rn.focus(); }
+    const ch = app.querySelector("[data-chatin]");
+    if (ch) { if (chDraft) { ch.value = chDraft; grow(ch); } if (chFocus) { ch.focus(); ch.setSelectionRange(ch.value.length, ch.value.length); } }
+    const msNew = app.querySelector(".msgs"); if (msNew && msAtEnd) msNew.scrollTop = msNew.scrollHeight;
     const t = document.getElementById("qat");
     if (t) { t.value = draft; document.getElementById("qatype").value = qtype; if (focus) { t.focus(); t.setSelectionRange(t.value.length, t.value.length); } }
   }
@@ -673,7 +708,27 @@
       if (ids.length) run(async () => { for (const id of ids) await change(id, { priority: t.value }); }, `Priority set on ${ids.length}`);
     }
   });
+  const grow = t => { t.style.height = "auto"; t.style.height = Math.min(160, t.scrollHeight) + "px"; };
+  app.addEventListener("input", e => { if ("chatin" in e.target.dataset) grow(e.target); });
+  app.addEventListener("keydown", e => {
+    if ("chatin" in e.target.dataset && e.key === "Enter" && !e.shiftKey && !e.isComposing) { e.preventDefault(); e.target.form.requestSubmit(); }
+  });
+  async function sendChat(id, text) {
+    const path = `chat/${id}.md`, cur = await FS.read(path);
+    const base = cur && /^---/.test(cur) ? cur.replace(/\s*$/, "") + "\n\n" : `---\nid: ${id}\n---\n\n`;
+    await FS.write(path, base + `## you · ${stampNow()}\n${text.replace(/^(?=#)/gm, " ")}\n`);
+    await askClaude("chat", id, text);
+  }
   app.addEventListener("submit", e => {
+    const cid = e.target.dataset.chat;
+    if (cid) {
+      e.preventDefault();
+      const ta = e.target.querySelector("[data-chatin]"), text = (ta.value || "").trim();
+      if (!text) return;
+      ta.value = "";
+      run(() => sendChat(cid, text));
+      return;
+    }
     const r = e.target.dataset.reopen;
     if (r) {
       e.preventDefault();

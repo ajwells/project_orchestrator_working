@@ -103,7 +103,8 @@ and triage), a board, requirements and activity. You propose: triage suggestions
 (`suggest_*` fields), done with evidence, reorders. The user decides: planned,
 verified, links, order. Triage events (`planner-triage-<ID>`) arrive when the user
 quick-adds an item: fill in your suggestions. Explain events (`planner-explain-<ID>`) ask you to
-explain an item: append a saved section to `explain/<ID>.md`. Reopen events (`planner-reopen-<ID>`)
+explain an item: append a saved section to `explain/<ID>.md`. Chat events (`planner-chat-<ID>`) are a message on an item: append your reply
+to `chat/<ID>.md`. Reopen events (`planner-reopen-<ID>`)
 arrive when the user sends a done item back with a note: fix it and mark it done again.
 
 ## Files
