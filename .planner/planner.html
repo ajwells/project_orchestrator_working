@@ -91,7 +91,7 @@
   .empty { font-size: 13px; color: var(--muted); margin: 8px 0 0 42px; }
   .warnbox { background: var(--warn-soft); color: var(--ink); border-radius: 10px; padding: 10px 14px; font-size: 13.5px; margin: 0 0 14px; }
   .warnbox code { font: 12.5px var(--mono); }
-  .later { text-align: center; color: var(--muted); padding: 60px 20px; }
+  div.later { text-align: center; color: var(--muted); padding: 60px 20px; }
 
   /* views */
   .it { width: 100%; text-align: left; cursor: pointer; color: var(--ink); }
@@ -172,6 +172,10 @@
   .xwait { color: var(--muted); font-size: 13px; display: inline-flex; gap: 8px; align-items: center; }
   .xwait::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--accent); animation: pz 1.2s infinite; }
   @keyframes pz { 50% { opacity: .25; } }
+  .tw { overflow-x: auto; margin: 6px 0; }
+  .mdt { border-collapse: collapse; font-size: 13px; width: 100%; }
+  .mdt th, .mdt td { text-align: left; vertical-align: top; padding: 6px 9px; border-bottom: 1px solid var(--line); }
+  .mdt th { font-size: 12px; color: var(--muted); font-weight: 600; }
   /* chat about an item: .planner/chat/<ID>.md */
   .chat { border: 1px solid var(--line); border-radius: 10px; margin: 14px 0 4px; background: var(--soft); }
   .chat .ch { font-size: 11.5px; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); padding: 9px 14px 0; }
@@ -194,6 +198,8 @@
   [data-drag].dragging { opacity: .45; }
   .col.over { border-color: var(--accent); background: var(--accent-soft); }
   .st.dismissed, .st.merged { text-decoration: line-through; }
+  .st.later { background: var(--soft); color: var(--muted); border: 1px dashed var(--line); }
+  .ms.lat { border-style: dashed; } .ms.lat .mid { color: var(--muted); }
   /* connect */
   .connect { max-width: 560px; margin: 90px auto; background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: 28px 30px; }
   .connect h1 { font-size: 22px; margin: 0 0 8px; letter-spacing: -.01em; }
@@ -363,6 +369,7 @@
     SUGGEST.forEach(k => c[k] = null);
     await change(i.h.id, c, i.h.suggest_links || i.h.suggest_priority ? `you accepted Claude's triage: ${describe({ links: c.links, priority: c.priority })}` : "you planned it");
   }
+  async function later(i) { await change(i.h.id, { status: "later" }, "you kept it for later (a possible future task)"); }
   async function dismiss(i) { const c = { status: "dismissed" }; SUGGEST.forEach(k => c[k] = null); await change(i.h.id, c, "you dismissed it"); }
   async function merge(i, into) {
     const t = I.find(x => x.h.id === into); if (!t) return;
@@ -436,14 +443,14 @@
   function roadmap() {
     const placed = new Set();
     const ms = M.map(m => {
-      const its = I.filter(i => !["inbox", "dismissed", "merged"].includes(i.h.status) && list(i.h.links).includes(m.h.id));
+      const its = I.filter(i => !["inbox", "later", "dismissed", "merged"].includes(i.h.status) && list(i.h.links).includes(m.h.id));
       its.forEach(i => placed.add(i.h.id));
       const closed = its.filter(i => CLOSED.includes(i.h.status));
       const ord = i => (i.h.status === "doing" ? 0 : 1e6) + (+i.h.rank || 1e5);
       return { m, open: its.filter(i => !CLOSED.includes(i.h.status)).sort((a, b) => ord(a) - ord(b)), closed, total: its.length };
     });
     const cur = ms.find(x => x.open.length) || ms.find(x => !x.total);
-    const loose = I.filter(i => !["inbox", "dismissed", "merged"].includes(i.h.status) && !placed.has(i.h.id) && !CLOSED.includes(i.h.status));
+    const loose = I.filter(i => !["inbox", "later", "dismissed", "merged"].includes(i.h.status) && !placed.has(i.h.id) && !CLOSED.includes(i.h.status));
     if (!M.length) return `<div class="later">No milestones yet. Add files to <code>.planner/milestones/</code>, or let Claude seed them from the plan.</div>`;
     return ms.map(x => {
       const pct = x.total ? Math.round(100 * x.closed.length / x.total) : 0;
@@ -456,7 +463,18 @@
         ${x.open.length || x.closed.length ? `<div class="items">${x.open.map(roadRow).join("")}
           ${x.closed.length ? `<button class="fold" data-fold="${esc(x.m.h.id)}">${fo ? "▾" : "▸"} ${x.closed.length} closed</button>${fo ? x.closed.map(roadRow).join("") : ""}` : ""}</div>` : ""}
       </div>`;
-    }).join("") + (loose.length ? `<div class="ms"><div class="mh"><span class="mid">—</span><span class="mname">Not on a milestone</span></div><div class="items">${loose.map(roadRow).join("")}</div></div>` : "");
+    }).join("") + (loose.length ? `<div class="ms"><div class="mh"><span class="mid">—</span><span class="mname">Not on a milestone</span></div><div class="items">${loose.map(roadRow).join("")}</div></div>` : "")
+      + laterSection();
+  }
+  function laterSection() {
+    const lat = I.filter(i => i.h.status === "later");
+    if (!lat.length) return "";
+    const fo = UI.open.__later;
+    return `<div class="ms lat"><div class="mh"><span class="mid">Later</span><span class="mname">Possible future tasks</span><span class="cnt">${lat.length} kept for later</span></div>
+      <div class="dw">Not planned and not worked on. Plan one when its time comes.</div>
+      <div class="items"><button class="fold" data-fold="__later">${fo ? "▾" : "▸"} ${fo ? "hide" : "show"} ${lat.length}</button>
+      ${fo ? lat.map(i => `<div class="rr"><div class="rrr">${itemRow(i)}<button class="more" data-tri="accept" data-id="${esc(i.h.id)}" title="Move it to planned">Plan it</button>
+        <button class="more ${UI.more[i.h.id] ? "on" : ""}" data-more="${esc(i.h.id)}">${UI.more[i.h.id] ? "▾ Less" : "▸ More"}</button></div>${UI.more[i.h.id] ? details(i) : ""}</div>`).join("") : ""}</div></div>`;
   }
   function suggestBox(i) {
     const s = i.h;
@@ -476,7 +494,7 @@
     return `<form class="ef" data-edit="${esc(i.h.id)}">
       <label>Title<input data-f="title" value="${esc(i.h.title)}"></label>
       <div class="efr"><label>Type${sel("type", ["bug", "feature", "task"], i.h.type)}</label>
-        ${compact ? "" : `<label>Status${sel("status", ["inbox", "planned", "doing", "done", "verified", "dismissed"], i.h.status)}</label>`}
+        ${compact ? "" : `<label>Status${sel("status", ["inbox", "later", "planned", "doing", "done", "verified", "dismissed"], i.h.status)}</label>`}
         <label>Priority${sel("priority", ["", "high", "medium", "low"], i.h.priority || i.h.suggest_priority)}</label>
         <label>Effort${sel("effort", ["", "S", "M", "L"], i.h.effort)}</label></div>
       <label>Links <small>milestones ${esc(ms)} · requirements like R2.2</small><input data-f="links" value="${esc(i.h.links || i.h.suggest_links || "")}" placeholder="M1, R2.2"></label>
@@ -498,7 +516,7 @@
             <button class="more" style="padding:2px 8px;margin-left:6px" data-tcard="${inbox.indexOf(i)}" title="Open as a card with Explain more">${levels(i.h.id).length ? "✦ Explained" : "Explain"}</button></td>
           <td>${[i.h.suggest_links, i.h.suggest_priority, i.h.suggest_dup && "≈ " + i.h.suggest_dup].filter(Boolean).map(esc).join(" · ") || `<span class="none">—</span>`}</td>
           <td>${esc(i.h.source || "")}</td></tr>`).join("")}</table>
-        <div class="bulk"><button class="btn primary" data-bulk="accept">Accept selected</button><button class="btn" data-bulk="dismiss">Dismiss selected</button>
+        <div class="bulk"><button class="btn primary" data-bulk="accept">Accept selected</button><button class="btn" data-bulk="later">Later</button><button class="btn" data-bulk="dismiss">Dismiss selected</button>
           <select data-bulkprio><option value="">Set priority…</option><option>high</option><option>medium</option><option>low</option></select>
           <span class="foot">Accept uses Claude's suggestion where there is one; otherwise it just plans the item.</span></div>`;
     }
@@ -512,6 +530,7 @@
       <div class="tact" style="margin-top:14px"><button class="btn primary" data-tri="accept" data-id="${esc(i.h.id)}">${i.h.suggest_links || i.h.suggest_priority ? "Accept" : "Plan it"}</button>
         <button class="btn" data-tri="edit" data-id="${esc(i.h.id)}">Edit</button>
         ${i.h.suggest_dup ? `<button class="btn" data-tri="merge" data-id="${esc(i.h.id)}">Merge into ${esc(i.h.suggest_dup)}</button>` : ""}
+        <button class="btn" data-tri="later" data-id="${esc(i.h.id)}" title="A possible future task: kept, but not planned or worked on now">Later</button>
         <button class="btn" data-tri="dismiss" data-id="${esc(i.h.id)}">Dismiss</button></div>`}
     </div>`;
   }
@@ -539,12 +558,18 @@
         : `<p class="none">No history yet.</p>`);
   }
   function mdLite(body) {
-    const out = []; let ul = false, raw2 = null;
+    const out = []; let ul = false, raw2 = null, tb = null;
+    const cells = l => l.trim().replace(/^\||\|$/g, "").split("|").map(c => c.trim());
+    const tableHtml = rows => { const r = rows.filter(l => !/^\s*\|[\s:|-]+\|\s*$/.test(l)).map(cells), [h, ...b] = r;
+      return `<div class="tw"><table class="mdt"><tr>${h.map(c => `<th>${inl(c)}</th>`).join("")}</tr>${b.map(row => `<tr>${row.map(c => `<td>${inl(c)}</td>`).join("")}</tr>`).join("")}</table></div>`; };
     const inl = s => esc(s).replace(/`([^`]+)`/g, "<code>$1</code>").replace(/\*\*([^*]+)\*\*/g, "<b>$1</b>").replace(/(^|[\s(])\*([^*\s][^*]*)\*/g, "$1<i>$2</i>");
     for (const raw of String(body).split(/\r?\n/)) {
       if (raw2) { if (/^\s*```\s*$/.test(raw)) { out.push(raw2.join("\n")); raw2 = null; } else raw2.push(raw); continue; }
       if (/^\s*```html\s*$/i.test(raw)) { if (ul) { out.push("</ul>"); ul = false; } raw2 = []; continue; }
       const line = raw.trimEnd();
+      const tr = /^\s*\|.*\|\s*$/.test(line);
+      if (!tr && tb) { out.push(tableHtml(tb)); tb = null; }
+      if (tr) { if (ul) { out.push("</ul>"); ul = false; } (tb = tb || []).push(line); continue; }
       const li = line.match(/^\s*[-*]\s+(.*)$/);
       if (!li && ul) { out.push("</ul>"); ul = false; }
       if (/^#{1,6}\s/.test(line)) out.push(`<h4>${esc(line.replace(/^#+\s*/, ""))}</h4>`);
@@ -552,6 +577,7 @@
       else if (line.trim()) out.push(`<p>${inl(line)}</p>`);
     }
     if (raw2) out.push(raw2.join("\n"));
+    if (tb) out.push(tableHtml(tb));
     if (ul) out.push("</ul>");
     return out.join("");
   }
@@ -667,6 +693,7 @@
       if (d.tri === "edit") { UI.editing = i.h.id; saveUI(); render(); return; }
       if (d.tri === "accept") run(() => accept(i), `${i.h.id} planned`);
       if (d.tri === "dismiss") run(() => dismiss(i), `${i.h.id} dismissed`);
+      if (d.tri === "later") run(() => later(i), `${i.h.id} kept for later (Roadmap, bottom)`);
       if (d.tri === "merge") run(() => merge(i, i.h.suggest_dup), `${i.h.id} merged into ${i.h.suggest_dup}`);
     }
     else if (d.more) { UI.more[d.more] = !UI.more[d.more]; saveUI(); render(); }
@@ -695,8 +722,8 @@
     else if (d.bulk) {
       const ids = Object.keys(UI.sel || {}).filter(k => UI.sel[k]), its = I.filter(i => ids.includes(i.h.id) && i.h.status === "inbox");
       if (!its.length) return;
-      run(async () => { for (const i of its) await (d.bulk === "accept" ? accept(i) : dismiss(i)); UI.sel = {}; saveUI(); },
-          `${its.length} item${its.length > 1 ? "s" : ""} ${d.bulk === "accept" ? "planned" : "dismissed"}`);
+      run(async () => { for (const i of its) await ({ accept, later, dismiss }[d.bulk])(i); UI.sel = {}; saveUI(); },
+          `${its.length} item${its.length > 1 ? "s" : ""} ${{ accept: "planned", later: "kept for later", dismiss: "dismissed" }[d.bulk]}`);
     }
   });
   app.addEventListener("change", e => {

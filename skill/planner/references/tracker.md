@@ -33,7 +33,7 @@ Markdown with a small header. One `key: value` per line; lists are comma-separat
 id: BUG-014
 type: bug                      # bug · feature · task
 title: CRC mismatch after 0x7D 0x5E
-status: inbox                  # inbox → planned → doing → done → verified (or dismissed, merged)
+status: inbox                  # inbox → planned → doing → done → verified (or later, dismissed, merged)
 links: R2.2, M1                # requirements and milestones
 priority: high                 # high · medium · low
 effort: S                      # S · M · L (Claude guesses, the user adjusts)
@@ -109,4 +109,5 @@ Each item should also have a short `## What it is` section (two or three sentenc
 - Claude may move an item from planned to doing when it starts work, and to done with
   `## Evidence` when finished. Never to verified, never dismissed, never reordered.
 - Only the user changes what an item links to; suggestions go in `suggest_*`.
+- `later` means a possible future task the user kept but didn't plan: never start one, and don't count it on a milestone. If an inbox item looks like one, say so in `suggest_why`; the user presses Later.
 - Item files are the source of truth; the page re-reads them every 2 s.
