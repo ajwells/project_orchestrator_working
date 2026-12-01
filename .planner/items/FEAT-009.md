@@ -2,12 +2,15 @@
 id: FEAT-009
 type: feature
 title: add a location to talk to claude outside of a specific task
-status: inbox
+status: planned
+queued: after BUG-007
 source: you
 created: 2026-11-30
 suggest_links: T5
 suggest_priority: medium
 suggest_why: Every chat today belongs to an item, so a question about the project as a whole ("what's next?", "why is T4 split this way?") has nowhere to go except a made-up item or the terminal. It fits T5 (Features + the rest), and it reuses the item chat as it is.
+approved: Proposed fix · 2026-12-01 07:30
+rank: 2
 ---
 
 ## Proposed fix · 2026-12-01 07:30
@@ -30,3 +33,5 @@ suggest_why: Every chat today belongs to an item, so a question about the projec
 - 2026-11-30 19:07 created by you (quick-add)
 - 2026-11-30 22:42 Claude suggested triage: links T5, priority medium
 - 2026-12-01 07:30 Claude proposed a fix (an Ask Claude tab with a project-wide chat); waiting for your approval
+- 2026-12-01 07:34 you approved Claude's fix (Proposed fix · 2026-12-01 07:30)
+- 2026-12-01 07:34 queued after BUG-007 (Claude is working on that); starts when it's done
