@@ -2,12 +2,11 @@
 id: TASK-015
 type: task
 title: Test failures from Claude's runs → inbox
-status: done
+status: verified
 links: T3
 source: plan
 created: 2026-11-29
 seed: plan:T3:Test failures from Claude's runs → inbox
-rank: 15
 branch: item/TASK-015-test-failures
 ---
 
@@ -35,3 +34,4 @@ When one of Claude's own test runs fails on something outside the item it's work
 - 2026-11-30 17:49 Claude queued it after TASK-014: one task at a time, in the order you pressed Start
 - 2026-11-30 18:03 Claude started it on branch item/TASK-015-test-failures (TASK-014 is merged)
 - 2026-11-30 18:06 Claude marked it done on branch item/TASK-015-test-failures; waiting for you to review
+- 2026-11-30 18:07 you verified it
