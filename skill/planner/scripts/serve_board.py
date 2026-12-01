@@ -8,7 +8,8 @@ Two commands, both run by Claude as background tasks:
          to it with:
            GET  /__ping                    -> {"ok": true, "live": true}
            POST /__feedback  {board, text, state}
-                writes <out>/<board>-<ts>.md + .json and an event file
+                writes <out>/<board>-<ts>.md + .json and an event file; with --planner it also
+                logs the answers as decisions in <planner>/decisions (planner.py log-round)
            POST /__explain   {board, qid, question, level, state}
                 writes an event file and returns {"ok": true, "id": ...};
                 Claude answers by writing <out>/explain/<id>.html
@@ -88,6 +89,25 @@ def set_status(out, board, message, state, nxt=None, reset=False):
     if nxt is not None:
         st["next"] = nxt
     write_atomic(p, json.dumps(st, indent=2, ensure_ascii=False))
+
+
+def log_answers(planner, feedback_md, pages):
+    """T4: log a sent round's answers as decisions in <planner>/decisions (planner.py log_round).
+    Never lets a problem here break the send: returns the new IDs, or [] on any error."""
+    if not planner:
+        return []
+    try:
+        here = os.path.dirname(os.path.abspath(__file__))
+        if here not in sys.path:
+            sys.path.insert(0, here)
+        import planner as planner_py
+        return planner_py.log_round(planner, feedback_md, pages=pages, quiet=True)
+    except Exception as e:  # noqa: BLE001
+        try:
+            print(f"note: couldn't log {os.path.basename(feedback_md)} as decisions: {e!r}", file=sys.stderr, flush=True)
+        except Exception:
+            pass
+        return []
 
 
 def serve(args):
@@ -211,7 +231,9 @@ def serve(args):
                 write_atomic(base + ".md", data.get("text", ""))
                 write_atomic(base + ".json", json.dumps(data.get("state", {}), indent=2, ensure_ascii=False))
                 set_status(out, board, "Sent your answers", "sent", reset=True)
-                event("feedback", board, {"kind": "feedback", "board": board, "text": base + ".md", "state": base + ".json"})
+                logged = log_answers(planner, base + ".md", root)
+                event("feedback", board, {"kind": "feedback", "board": board, "text": base + ".md", "state": base + ".json",
+                                          "decisions": logged})
                 return self._json(200, {"ok": True})
             if self.path == "/__explain":
                 qid = SAFE.sub("_", str(data.get("qid", "q")))
