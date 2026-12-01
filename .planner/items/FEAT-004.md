@@ -13,3 +13,4 @@ suggest_why: Today you only get one line in the strip at the top ("Claude · TAS
 ## History
 - 2026-11-30 18:06 created by you (quick-add)
 - 2026-11-30 18:07 Claude suggested triage: links T2, priority high (next to FEAT-003)
+- 2026-11-30 18:08 Claude replied in the chat with a mockup (task panel + roadmap line)
