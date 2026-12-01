@@ -71,12 +71,23 @@ Always append to `## History` when you change an item: `- YYYY-MM-DD HH:MM <who>
 ```
 py <skill>/scripts/planner.py init --repo . --name "Project" [--milestones ms.json]
 py <skill>/scripts/planner.py seed --repo .      # milestones' builds -> planned, TODO/FIXME -> inbox
-py <skill>/scripts/planner.py hook --repo .      # hooks in .claude/settings.local.json: session start, plus a permission prompt shown on the page (Notification / PostToolUse)
+py <skill>/scripts/planner.py hook --repo .      # hooks in .claude/settings.local.json: session start, plus a permission prompt shown on the page (Notification / PostToolUse), plus the usage status line
 ```
 
 `ms.json` is `[{"id": "M1", "name": "…", "done": ["…"], "builds": ["…"]}]`, usually taken
 from the approved plan page's milestones. Add `plan: /<plan page>.html` to `project.md`
 (and `pages:` / `feedback:` if the round pages don't live in `.planner/rounds` and `.planner/feedback`).
+
+The hook also sets the project's `statusLine` to `planner.py usage`. Claude Code hands a status line
+the usage after each reply (`rate_limits`: the 5-hour and weekly `used_percentage` and `resets_at`,
+only when it knows them); `usage` saves them to `.planner/status/usage.json` and prints
+`5h 62% · week 31%`. A status line the user already had is kept: it runs after the saving step on
+the same input, and its output is what the terminal shows. The page shows the higher percentage at
+the right of the status strip (amber with the reset time from 80%). It treats the limit as reached
+at 100%, or at 95% when requests have waited in the queue for 3 minutes with no step reported; the
+strip then says when Claude is back, Up next marks queued tasks "waits for the limit" and the tab
+title gets a ⏸. It clears after the reset time or with the next step. Requests waiting over 3
+minutes with no step and no limit show "Claude hasn't picked up your requests since …".
 
 The hook runs `planner.py session-start` when a Claude session starts in the repo, so a new
 session picks up where the last one stopped. It prints the commands to start the server and
