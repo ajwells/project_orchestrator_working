@@ -2,8 +2,7 @@
 id: FEAT-010
 type: feature
 title: clear claude context
-status: planned
-queued: after TASK-028
+status: doing
 round: FEAT-010-discover-3.html
 suggest_links: T6
 suggest_priority: medium
@@ -12,8 +11,12 @@ source: you
 created: 2026-12-01
 links: T6
 tasks: TASK-027, TASK-028
-rank: 3
 ---
+
+## Progress
+- **Now:** built through its two tasks, TASK-027 (Wrap up, then /clear) and TASK-028 (the context meter), running in parallel
+- **Next:** when both are done, check the feature works end to end (T6's "done when") and mark it done
+- **Blocked on:** TASK-027 and TASK-028
 
 ## History
 - 2026-12-01 07:45 created by you (quick-add)
@@ -26,3 +29,6 @@ rank: 3
 - 2026-12-01 08:32 planned through PC-001 (you approved it): links T6, tasks TASK-027, TASK-028, later FEAT-011
 - 2026-12-01 08:34 you pressed Start
 - 2026-12-01 08:34 queued after TASK-028 (its two tasks come first; when they're done, Claude checks FEAT-010 is covered and marks it done)
+- 2026-12-01 08:34 the task in front (TASK-028) started in parallel; now after TASK-027
+- 2026-12-01 08:34 you started it now, in parallel with TASK-027
+- 2026-12-01 08:35 you started it in parallel; its work is TASK-027 and TASK-028, so Claude isn't building it separately (that would do the same work twice). It's done when both are, after an end-to-end check
