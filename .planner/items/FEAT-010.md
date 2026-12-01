@@ -2,7 +2,7 @@
 id: FEAT-010
 type: feature
 title: clear claude context
-status: done
+status: verified
 round: FEAT-010-discover-3.html
 suggest_links: T6
 suggest_priority: medium
@@ -42,3 +42,4 @@ tasks: TASK-027, TASK-028
 - 2026-12-01 08:34 you started it now, in parallel with TASK-027
 - 2026-12-01 08:35 you started it in parallel; its work is TASK-027 and TASK-028, so Claude isn't building it separately (that would do the same work twice). It's done when both are, after an end-to-end check
 - 2026-12-01 08:40 Claude marked it done: its work is TASK-027 and TASK-028 (checked together); waiting for you to review
+- 2026-12-01 16:52 you verified it
