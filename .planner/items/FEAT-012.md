@@ -5,7 +5,7 @@ title: show both usage values (weekly and 5 hour)
 status: inbox
 source: you
 created: 2026-12-01
-round: FEAT-012-discover-2.html
+round: FEAT-012-discover-3.html
 suggest_links: T6
 suggest_priority: low
 suggest_type: feature
@@ -17,3 +17,4 @@ suggest_why: The strip shows only the higher of the two usage limits (usageNow, 
 - 2026-12-01 17:15 Claude suggested triage: T6, low
 - 2026-12-01 17:20 Claude built the discovery round FEAT-012-discover.html (playback + 3 questions: layout, when it turns amber, reset times)
 - 2026-12-01 17:28 round 1 sent (bars; each amber on its own from 80%; reset time once amber; keep asking): Claude built round 2, FEAT-012-discover-2.html (percentages, context meter as a bar?)
+- 2026-12-01 17:32 round 2 sent (numbers once amber; context meter becomes a third bar; keep asking): Claude built round 3, FEAT-012-discover-3.html (context bar's number, done when)
