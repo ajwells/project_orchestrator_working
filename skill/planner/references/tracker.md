@@ -243,6 +243,39 @@ report again at least that often during long work.
 
 Each item should also have a short `## What it is` section (two or three sentences in the user's terms); add one when you create or seed an item. The roadmap's ▸ More shows it.
 
+### Decisions
+
+One file per decision in `decisions/D-NNN.md` (three-digit IDs, next free number): a header with
+`id`, `title` (one line: what was decided), `area` (short: protocol, ui, build, planning, tracker,
+testing …), `status` (`accepted` | `proposed` | `rejected` | `superseded`), `source`
+(`round:<board>#<n>` | `claude` | `you`), `made`, and optionally `supersedes`, `superseded_by` and
+`kind: lesson`; then `## Decision`, `## Why`, `## Alternatives` and `## History`. The user's
+decisions are `accepted` right away; your own calls and lessons start as `proposed`, `source: claude`.
+
+Write one with:
+
+```
+py <skill>/scripts/planner.py decide --repo . --title "<one line>" --area <area> --why "<reason>" \
+   --decision "<a sentence or two>" --alternative "<not chosen>" --alternative "<…>" \
+   [--status proposed --source claude] [--kind lesson] [--supersedes D-004]
+```
+
+It prints the new ID. With `--supersedes D-004`, the old file gets `superseded_by`,
+`status: superseded` and a History line. Never edit an old decision's text to change it: supersede it.
+
+**Round answers are logged for you.** When a round is sent to a server started with `--planner`, each
+answered question becomes an accepted decision (`source: round:<board>#<n>`; the card's other
+choices are its alternatives, the answer and note are quoted under Why), and the event lists the new
+IDs under `decisions`. Skipped questions and playback checks aren't logged, except a playback item
+marked WRONG with an "actually:" correction. Without the server (or for older rounds), run it yourself:
+
+```
+py <skill>/scripts/planner.py log-round --repo . --feedback .planner/feedback/<board>-<time>.md [...]
+```
+
+It's safe to rerun: a round file already logged, or the same answer sent again, adds nothing. A
+changed answer to the same question supersedes the earlier decision.
+
 ## 6. Rules
 
 - The user makes every call. Claude proposes (triage, done, evidence, reorders); the user accepts.
