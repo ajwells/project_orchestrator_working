@@ -2,13 +2,14 @@
 id: TASK-027
 type: task
 title: Wrap up, then /clear
-status: planned
+status: doing
 links: T6
-rank: 1
 part_of: FEAT-010
 source: PC-001
 created: 2026-12-01
 seed: plan:T6:Wrap up, then /clear (FEAT-010): a Wrap up button; running tasks finish first and no new task starts; Claude writes a progress note on everything in flight; the page then says it's safe to type /clear
+branch: item/TASK-027-wrap-up-then-clear
+worktree: D:\claude\planning_skill-worktrees\TASK-027
 ---
 
 ## What it is
@@ -20,5 +21,12 @@ From PC-001's rounds (feature FEAT-010):
 - Round 2, Q1: if tasks are running, they finish first and no new task starts.
 - Round 2, Q3: it worked when "after /clear, the new session picks up the queue by itself, the strip says connected, and nothing I'd started is lost". That's T6's first "done when".
 
+## Progress
+- **Now:** reading how the strip, the status file and the session-start hook work
+- **Next:** the Wrap up button and its states, the wrapup command, the rules
+- **Blocked on:** nothing
+
 ## History
 - 2026-12-01 08:32 created from plan change PC-001 (you approved it)
+- 2026-12-01 08:34 you pressed Start
+- 2026-12-01 08:34 Claude started it on branch item/TASK-027-wrap-up-then-clear
