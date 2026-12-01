@@ -28,3 +28,13 @@ The cost: it becomes a program you install and keep running. Sign-in and billing
 
 **My suggestion:** keep the skill as the planning brain and the `.planner` file format. Treat "an Agent SDK app that runs the Tracker and owns the sessions" as a possible next stage, not a rewrite now. The clearest signal it's time: when FEAT-010's "fresh session per task" or the permission-prompt workarounds become the main thing in the way. If you want to look at it properly, **Make it an item** on your message and run a discovery round on it.
 
+## you · 2026-12-01 17:03
+does the pro claude plan support api usage?
+
+## Claude · 2026-12-01 17:10
+No, the API is billed separately.
+
+- **Pro** is a subscription to Claude itself: claude.ai, the desktop and mobile apps, and **Claude Code** (what's running this project). Its usage limits are the "5h / week" numbers on the strip.
+- **The API** (calling Claude from your own code through `api.anthropic.com` with an API key) is pay-as-you-go. You buy credits in the Claude Console and pay per token, and none of it comes out of the Pro subscription.
+
+The planner itself doesn't call the API: everything goes through this Claude Code session, so Pro covers it. Prices and plan details change, so check Anthropic's pricing page before relying on any of this.
