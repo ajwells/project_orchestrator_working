@@ -38,3 +38,21 @@ No, the API is billed separately.
 - **The API** (calling Claude from your own code through `api.anthropic.com` with an API key) is pay-as-you-go. You buy credits in the Claude Console and pay per token, and none of it comes out of the Pro subscription.
 
 The planner itself doesn't call the API: everything goes through this Claude Code session, so Pro covers it. Prices and plan details change, so check Anthropic's pricing page before relying on any of this.
+
+## you · 2026-12-01 17:12
+what would be a better name for this skill as it does more than planning now
+
+## Claude · 2026-12-01 17:17
+It's grown into a loop: ask → plan → track → build → prove → merge. The name should say that you steer the work from a page while Claude does it. Some options:
+
+- **workbench**: where you plan, watch and review the work. Short and plain. *My pick.*
+- **cockpit**: you steer, Claude flies. Says "control from the page" well, but it's a bit gimmicky.
+- **project-desk** or **workdesk**: plainer versions of the same idea.
+- **tracker**: matches the page's name (the Tracker), but loses the discovery-first planning, which is still the heart of it.
+- **roundtable**: plays on the rounds, but it's less clear to someone new.
+
+Whatever you pick, two things matter more than the name:
+1. **The `description:` line in SKILL.md** decides when Claude reaches for the skill. It already covers tracking bugs and tasks, so a rename doesn't change when it triggers.
+2. **A rename touches a lot:** the skill folder (`skill/planner/`), the `.planner/` folder in every project, the session-start hook path in `.claude/settings.local.json`, `planner.py`, and `planner.html`. A middle way is to rename the skill (what you call it) but keep the `.planner/` folder name, so existing projects keep working.
+
+If you want to go ahead, **Make it an item** from your message so it goes through triage.

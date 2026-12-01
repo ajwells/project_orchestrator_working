@@ -1,0 +1,18 @@
+---
+id: FEAT-012
+type: feature
+title: show both usage values (weekly and 5 hour)
+status: inbox
+source: you
+created: 2026-12-01
+round: FEAT-012-discover.html
+suggest_links: T6
+suggest_priority: low
+suggest_type: feature
+suggest_why: The strip shows only the higher of the two usage limits (usageNow, tracker.html:890, from BUG-011). Both values are already saved in usage.json and listed in its tooltip, so this changes only how the strip shows them. It sits next to the context meter from TASK-028 in T6 (Sessions). Low priority, because the warning that matters (amber from 80%, the limit-reached strip) already works off the higher value. A short discovery round could settle the layout (both always, or the second only when it's close).
+---
+
+## History
+- 2026-12-01 17:11 created by you (quick-add)
+- 2026-12-01 17:15 Claude suggested triage: T6, low
+- 2026-12-01 17:20 Claude built the discovery round FEAT-012-discover.html (playback + 3 questions: layout, when it turns amber, reset times)
