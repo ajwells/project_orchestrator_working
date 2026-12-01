@@ -1546,15 +1546,20 @@
     let blk = a; while (blk && blk.parentElement !== main) blk = blk.parentElement;
     if (!blk) return;
     const kind = e => e.nodeName + "." + (e.classList[0] || "") + "|" + (keyOf(e) || "");
-    const nth = [...main.children].filter(e => kind(e) === kind(blk)).indexOf(blk);
-    const twin = [...nmain.children].filter(e => kind(e) === kind(blk))[nth];
+    const twinOf = e => [...nmain.children].filter(x => kind(x) === kind(e))[[...main.children].filter(x => kind(x) === kind(e)).indexOf(e)];
+    const keepOf = e => { const k = document.createElement("div"); k.__keep = e; return k; };
+    const twin = twinOf(blk);
     const da = [...a.attributes].find(x => x.name.startsWith("data-"));
     const sel = a.id ? "#" + CSS.escape(a.id) : da ? `${a.nodeName.toLowerCase()}[${da.name}="${CSS.escape(da.value)}"]` : null;
     if (twin && sel && twin.querySelector(sel)) return;   /* the box is still there: patch as usual */
-    const keep = document.createElement("div"); keep.__keep = blk;
-    if (twin) twin.replaceWith(keep);
-    else nmain.insertBefore(keep, nmain.children[[...main.children].indexOf(blk)] || null);
     held = true;
+    if (twin) { twin.replaceWith(keepOf(blk)); return; }
+    /* the whole section is going: keep it with the parts just before it that go too (its heading), after the part that stays before them */
+    const group = [blk];
+    for (let p = blk.previousElementSibling; p && !twinOf(p); p = p.previousElementSibling) { group.unshift(p); if (p.querySelector("h2, h3")) break; }
+    const anchor = group[0].previousElementSibling, at = anchor && twinOf(anchor);
+    const ref = at ? at.nextSibling : nmain.firstChild;
+    for (const e of group) nmain.insertBefore(keepOf(e), ref);
   }
   const tagOf = n => n.nodeType === 1 ? (n.classList && n.classList[0] ? n.nodeName.toLowerCase() + "." + n.classList[0] : n.nodeName.toLowerCase()) : "#text";
   function swap(o, n) {   /* replace o with n, unless you're typing inside o */
@@ -1589,11 +1594,16 @@
     const newKeys = new Set(news.map(keyOf).filter(Boolean));
     let cur = op.firstChild;
     const skip = () => { while (cur && (used.has(cur) || (keyOf(cur) && !newKeys.has(keyOf(cur))))) cur = cur.nextSibling; };
+    const place = m => {   /* put m at cur. Moving a node takes the focus out of a box inside it, so that one stays and the rest goes around it */
+      if (m === cur) { cur = cur.nextSibling; return; }
+      const a = typingIn();
+      if (a && m.contains(a)) { if (cur && (cur.compareDocumentPosition(m) & Node.DOCUMENT_POSITION_FOLLOWING)) cur = m.nextSibling; return; }
+      op.insertBefore(m, cur);
+    };
     for (const n of news) {
       skip();
       if (n.__keep) {   /* a section kept while you type: put it here unchanged */
-        const m = n.__keep; used.add(m);
-        if (m === cur) cur = cur.nextSibling; else op.insertBefore(m, cur);
+        const m = n.__keep; used.add(m); place(m);
         patch.stats.held++; continue;
       }
       const k = keyOf(n);
@@ -1601,8 +1611,7 @@
       if (k) { const l = byKey.get(k); m = l && l.find(o => !used.has(o)) || null; }
       else if (cur && !keyOf(cur) && cur.nodeName === n.nodeName) m = cur;
       if (m) {
-        used.add(m);
-        if (m === cur) cur = cur.nextSibling; else op.insertBefore(m, cur);
+        used.add(m); place(m);
         morph(m, n);
       } else {
         const a = typingIn();
