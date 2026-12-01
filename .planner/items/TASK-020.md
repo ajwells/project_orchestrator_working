@@ -2,14 +2,12 @@
 id: TASK-020
 type: task
 title: Discovery round for a feature → plan diff → change log
-status: done
+status: verified
 links: T5
 source: plan
 created: 2026-11-29
 seed: plan:T5:Discovery round for a feature → plan diff → change log
-rank: 20
-branch: item/TASK-020-discovery-round-for-a-feature
-worktree: D:\claude\planning_skill-worktrees\TASK-020
+branch: item/TASK-020-discovery-round-for-a-feature (merged)
 ---
 
 ## What it is
@@ -40,3 +38,5 @@ A new feature gets its own short round of questions. The answers become a propos
 - 2026-11-30 20:49 you pressed Start (in parallel with TASK-016)
 - 2026-11-30 22:42 Claude started it in parallel with TASK-016 and the others you started, in its own worktree on branch item/TASK-020-discovery-round-for-a-feature
 - 2026-11-30 22:50 Claude marked it done on branch item/TASK-020-discovery-round-for-a-feature (worked in parallel, in its own worktree); waiting for you to review
+- 2026-12-01 07:40 you verified it
+- 2026-12-01 07:42 Claude merged item/TASK-020-discovery-round-for-a-feature into main
