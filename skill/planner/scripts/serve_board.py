@@ -351,14 +351,31 @@ def main():
     g.add_argument("--planner", required=True)
     g.add_argument("--item", help="the item being worked on, e.g. BUG-014")
     g.add_argument("--step", help='e.g. "running tests (3/5)"')
-    g.add_argument("--done", action="store_true", help="finished: back to listening")
+    g.add_argument("--done", action="store_true", help="finished with --item (or with everything): back to listening")
     args = ap.parse_args()
     if args.cmd == "progress":
+        pl = os.path.abspath(args.planner)
+        st = {}
+        try:
+            with open(os.path.join(pl, "status", "claude.json"), encoding="utf-8") as fh:
+                st = json.load(fh)
+        except Exception:
+            pass
+        now = int(time.time() * 1000)
+        its = {k: v for k, v in (st.get("items") or {}).items() if now - int(v.get("at", 0)) < 15 * 60e3}
         if args.done:
-            claude_status(os.path.abspath(args.planner), state="listening", step="", item="", set_at=0)
+            its.pop(args.item or st.get("item") or "", None)
+            if args.item is None:
+                its = {}
+            if its:  # another item is still being worked on (parallel): show that one
+                k = max(its, key=lambda k: its[k].get("at", 0))
+                claude_status(pl, state="working", item=k, step=its[k].get("step", ""), set_at=its[k].get("at", now), items=its)
+            else:
+                claude_status(pl, state="listening", step="", item="", set_at=0, items={})
         else:
-            claude_status(os.path.abspath(args.planner), state="working", item=args.item or "", step=args.step or "",
-                          set_at=int(time.time() * 1000))
+            if args.item:
+                its[args.item] = {"step": args.step or "", "at": now}
+            claude_status(pl, state="working", item=args.item or "", step=args.step or "", set_at=now, items=its)
         return 0
     if args.cmd == "status":
         set_status(os.path.abspath(args.out), args.board, args.message, args.state, args.next)

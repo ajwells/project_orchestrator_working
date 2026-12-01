@@ -157,6 +157,7 @@
   .rhead { display: flex; align-items: center; gap: 8px; } .rhead .sub { flex: 1; }
   .ract { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; background: var(--soft); border-radius: 10px; padding: 10px 12px; margin: 12px 0; font-size: 13.5px; }
   .ract .sp { flex: 1; }
+  .sask { font-size: 12.5px; color: var(--muted); white-space: nowrap; }
   pre.code { background: var(--soft); border: 1px solid var(--line); border-radius: 8px; padding: 8px 12px; font: 12px/1.45 ui-monospace, Consolas, monospace; overflow-x: auto; max-height: 360px; margin: 6px 0; }
   .dropz { border: 1.5px dashed var(--line); border-radius: 12px; padding: 12px 14px; margin: 4px 0 18px; font-size: 13.5px; color: var(--muted); transition: background .15s, border-color .15s; }
   .dropz b { color: var(--ink); } .dropz.over { border-color: var(--accent); background: var(--accent-soft); }
@@ -578,6 +579,10 @@
   /* Start button: planned -> Claude takes it (branch, doing, progress note). Pending until the file says doing. */
   function startBtn(i, cls) {
     if (i.h.status !== "planned") return "";
+    if (UI.startAsk === i.h.id) {
+      const busy = I.filter(x => x.h.status === "doing").map(x => x.h.id).join(", ");
+      return `<span class="sask">Claude is on ${esc(busy)}:</span><button class="${cls} go" data-startq="${esc(i.h.id)}" title="Start it once ${esc(busy)} is done (the default)">Queue after it</button><button class="${cls}" data-startp="${esc(i.h.id)}" title="Claude starts it now in its own git worktree, alongside ${esc(busy)}">⇉ Start now, in parallel</button><button class="${cls}" data-startx title="Don't start it">✕</button>`;
+    }
     const t = UI.starting[i.h.id];
     if (i.h.queued)
       return `<button class="${cls} wait" disabled title="Claude starts it ${esc(i.h.queued)}">Queued · ${esc(i.h.queued)}</button>`;
@@ -864,6 +869,9 @@
     const lined = I.filter(i => i.h.queued && i.h.status === "planned");
     const tip = [...Q.map(e => what(e) + " (waiting for a Claude session)"), ...lined.map(i => `start ${i.h.id} (${i.h.queued})`)];
     const qs = `<span class="sp"></span>${tip.length ? `<span class="qn" title="Queued for Claude:&#10;${esc(tip.join("\n"))}">${tip.length} queued</span>` : "queue empty"}`;
+    const its = Object.entries(c.items || {}).filter(([, v]) => Date.now() - (+v.at || 0) < 15 * 60e3);
+    if (c.state === "working" && age < 15 * 60e3 && its.length > 1)
+      return `<div class="strip live"><span class="dot"></span><b>Claude</b>&nbsp;on ${its.length} tasks · ${its.map(([k, v]) => `${esc(k)}: ${esc(v.step || "working")}`).join(" · ")}${qs}</div>`;
     if (c.state === "working" && age < 15 * 60e3)
       return `<div class="strip live"><span class="dot"></span><b>Claude</b>&nbsp;${c.item ? esc(c.item) + " · " : ""}${esc(c.step || "working")}${qs}</div>`;
     if (c.state === "listening" && age < 30e3)
@@ -943,18 +951,17 @@
       if (d.tri === "later") run(() => later(i), `${i.h.id} kept for later (Roadmap, bottom)`);
       if (d.tri === "merge") run(() => merge(i, i.h.suggest_dup), `${i.h.id} merged into ${i.h.suggest_dup}`);
     }
-    else if (d.start) {
-      const id = d.start, busy = I.filter(x => x.h.status === "doing" && x.h.id !== id);
-      let note = "start";
-      if (busy.length) {
-        if (!confirm(`Claude is already on ${busy.map(x => x.h.id).join(", ")}. Queue ${id} to start when that's done?`)) return;
-        note = "queue after " + busy.map(x => x.h.id).join(", ");
-      }
-      UI.starting[id] = Date.now(); saveUI();
+    else if (d.start || d.startq || d.startp) {
+      const id = d.start || d.startq || d.startp, busy = I.filter(x => x.h.status === "doing" && x.h.id !== id).map(x => x.h.id).join(", ");
+      if (d.start && busy) { UI.startAsk = id; saveUI(); render(); return; }   /* ask: queue or parallel */
+      UI.startAsk = null; UI.starting[id] = Date.now(); saveUI();
       const i = I.find(x => x.h.id === id);
-      run(async () => { await saveItem(i, busy.length ? { queued: "after " + busy.map(x => x.h.id).join(", ") } : {}, `you pressed Start${busy.length ? " (queued after " + busy.map(x => x.h.id).join(", ") + ")" : ""}`); await askClaude("start", id, note); },
-          claudeOn() ? `Asked Claude to start ${id}` : `${id} queued: Claude starts it when a session connects`);
+      const par = !!d.startp && busy, queue = !!d.startq && busy;
+      const note = par ? "parallel with " + busy : queue ? "queue after " + busy : "start";
+      run(async () => { await saveItem(i, queue ? { queued: "after " + busy } : {}, `you pressed Start${queue ? ` (queued after ${busy})` : par ? ` (in parallel with ${busy})` : ""}`); await askClaude("start", id, note); },
+          !claudeOn() ? `${id} queued: Claude starts it when a session connects` : par ? `Asked Claude to start ${id} now, alongside ${busy}` : queue ? `${id} queued after ${busy}` : `Asked Claude to start ${id}`);
     }
+    else if ("startx" in d) { UI.startAsk = null; saveUI(); render(); }
     else if ("changefolder" in d) {
       if (!("showDirectoryPicker" in window)) { flashMsg = "This browser can't open folders: use Chrome or Edge"; flashErr = true; render(); return; }
       clearInterval(timer); const back = FS; FS = null; showConnect("pick", null, back);
