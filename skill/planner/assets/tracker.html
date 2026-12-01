@@ -225,6 +225,9 @@
   .ract .sp { flex: 1; }
   .strip.waitp { background: var(--bad-soft); border-color: var(--bad); color: var(--ink); } .strip.waitp b { color: var(--bad); }
   .strip.waitp .dot { background: var(--bad); animation: wpulse 1s infinite; }
+  /* BUG-012: a prompt open over 30 minutes may already be answered: grey */
+  .strip.waitp.wold { background: var(--soft); border-color: var(--line); color: var(--muted); } .strip.waitp.wold b { color: var(--muted); }
+  .waitp.wold .dot, .waitp.wold .wdot { background: var(--muted); animation: none; } .wline.waitp.wold, .wnow.waitp.wold { color: var(--muted); }
   /* BUG-009: several tasks: one line (the latest step clipped with …) and a ▾ all N dropdown */
   .strip.multi { position: relative; white-space: nowrap; } .strip.multi > * { flex: none; } .strip.multi > .sp { flex: 1; }
   .strip.multi .slast { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
@@ -821,11 +824,22 @@
       ${pn.next || pn.blocked ? `<div class="wnb">${pn.next ? `<span><b>Next</b> ${esc(pn.next)}</span>` : ""}${pn.blocked ? `<span class="${blocked ? "bad" : ""}"><b>Blocked on</b> ${esc(pn.blocked)}</span>` : ""}</div>` : ""}</div>`;
   }
   /* BUG-008: Claude Code is showing a permission prompt in the terminal (set by the Notification hook) */
-  const waitingOn = () => { const w = claude && claude.waiting; return w && Date.now() - (+w.at || 0) < 2 * 3600e3 ? w : null; };
-  const waitsHere = i => { const w = waitingOn(); if (!w || i.h.status !== "doing") return false;
-    const doing = I.filter(x => x.h.status === "doing"); return w.item ? w.item === i.h.id : doing.length === 1; };
-  const waitLine = (i, cls) => { const w = waitingOn();
-    return `<div class="${cls} waitp"><span class="wdot"></span>waiting for your permission in the terminal · ${mins(Date.now() - w.at)}${w.message ? ` <small>“${esc(w.message)}”</small>` : ""}</div>`; };
+  /* BUG-012: one entry per open prompt, by its tool call: waiting.prompts [{id, tool, what, item, at}].
+     The old single flag {message, item, at} still reads as one prompt. Over 30 min: "may already be answered" (grey). */
+  const waitList = () => { const w = claude && claude.waiting; if (!w || typeof w !== "object") return [];
+    const raw = Array.isArray(w) ? w : Array.isArray(w.prompts) ? w.prompts : [{ tool: "", what: w.message || "", item: w.item || "", at: w.at }];
+    return raw.filter(x => x && typeof x === "object" && Date.now() - (+x.at || 0) < 2 * 3600e3)
+      .map(x => ({ ...x, at: +x.at, label: [x.tool, x.what].filter(Boolean).join(" "), old: Date.now() - +x.at > 30 * 60e3 })); };
+  const waitingOn = () => { const l = waitList(); if (!l.length) return null; const f = l.find(x => !x.old) || l[0];
+    return { list: l, at: f.at, message: f.label, item: f.item || "", old: l.every(x => x.old) }; };
+  const waitOne = x => `${x.label ? "“" + x.label + "”" : "a permission prompt"}${x.item ? " · on " + x.item : ""} · ${mins(Date.now() - x.at)}${x.old ? " · may already be answered" : ""}`;
+  const waitFor = i => { const w = waitingOn(); if (!w || i.h.status !== "doing") return [];
+    const doing = I.filter(x => x.h.status === "doing"); return w.list.filter(x => x.item ? x.item === i.h.id : doing.length === 1); };
+  const waitsHere = i => waitFor(i).length > 0;
+  const waitLine = (i, cls) => { const l = waitFor(i), x = l.find(y => !y.old) || l[0], old = l.every(y => y.old);
+    return `<div class="${cls} waitp ${old ? "wold" : ""}" title="${esc(l.map(waitOne).join("\n"))}"><span class="wdot"></span>${l.length > 1 ? l.length + " permission prompts waiting in the terminal" : "waiting for your permission in the terminal"} · ${mins(Date.now() - x.at)}${old ? " · may already be answered" : ""}${x.label ? ` <small>“${esc(x.label)}”${l.length > 1 ? ` and ${l.length - 1} more` : ""}</small>` : ""}</div>`; };
+  const waitStrip = (w, qs) => { const n = w.list.length;
+    return `<div class="strip waitp ${w.old ? "wold" : ""}" title="${esc(w.list.map(waitOne).join("\n"))}"><span class="dot"></span><b>${n > 1 ? n + " permission prompts waiting in the terminal" : "Claude is waiting for your permission in the terminal"}</b>&nbsp;${w.message ? "“" + esc(w.message) + "”" : ""}${n > 1 ? " and " + (n - 1) + " more" : w.item ? " · on " + esc(w.item) : ""} · for ${mins(Date.now() - w.at)}${w.old ? " · may already be answered" : ""}${qs}</div>`; };
   function workLine(i) {
     if (waitsHere(i)) return waitLine(i, "wline");
     if (i.h.status !== "doing") return "";
@@ -1423,7 +1437,7 @@
     const qs = `<span class="sp"></span>${tip.length ? `<span class="qn" title="Queued for Claude:&#10;${esc(tip.join("\n"))}">${tip.length} queued</span>` : "queue empty"}${use}`;
     const its = Object.entries(c.items || {}).filter(([, v]) => Date.now() - (+v.at || 0) < 15 * 60e3);
     const w = waitingOn(), hit = limitHit();
-    if (w) return `<div class="strip waitp"><span class="dot"></span><b>Claude is waiting for your permission in the terminal</b>&nbsp;${w.message ? "“" + esc(w.message) + "”" : ""}${w.item ? " · on " + esc(w.item) : ""} · for ${mins(Date.now() - w.at)}${qs}</div>`;
+    if (w) return waitStrip(w, qs);
     if (hit) return `<div class="strip lim"><span class="dot"></span><b>Claude reached the ${hit.k === "seven_day" ? "weekly " : ""}usage limit${hit.reset ? " · back at " + atTime(hit.reset) : ""}.</b>&nbsp;${Q.length ? "Your requests wait in the queue." : "Anything you ask waits in the queue."}${qs}</div>`;
     if (stalled()) return `<div class="strip lim"><span class="dot"></span><b>Claude hasn't picked up your requests since ${atTime(QT)}</b>${qs}</div>`;
     const runs = stripRuns(its);
