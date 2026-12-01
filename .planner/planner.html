@@ -724,16 +724,18 @@
     for (const d of doing) walk(d.h.id);
     for (const i of I.filter(i => !["doing", "planned"].includes(i.h.status))) walk(i.h.id);   /* after a done / verified one */
     for (const q of queued.filter(q => !seen.has(q.h.id)).sort((a, b) => (+a.h.rank || 0) - (+b.h.rank || 0))) { seen.add(q.h.id); out.push(q); walk(q.h.id); }
-    return { doing, queued: out };
+    const starting = I.filter(i => i.h.status === "planned" && !i.h.queued && (UI.starting[i.h.id] || Q.some(e => e.event === "start" && e.item === i.h.id)));
+    return { doing, starting, queued: out };
   }
   function upNext() {
-    const { doing, queued } = queueOrder();
-    if (!doing.length && !queued.length) return "";
+    const { doing, starting, queued } = queueOrder();
+    if (!doing.length && !starting.length && !queued.length) return "";
+    const late = i => { const t = UI.starting[i.h.id]; return t && Date.now() - t >= 30 * 60e3; };
     const row = (i, k) => `<div class="qrow" ${k >= 0 ? `draggable="true" data-qdrag="${esc(i.h.id)}"` : ""}>
-        <span class="qk">${k < 0 ? "now" : k + 1}</span>${k >= 0 ? `<span class="grip" title="Drag to change the order">⋮⋮</span>` : ""}
+        <span class="qk">${k === -2 ? (late(i) ? "not picked up yet" : "starting") : k < 0 ? "now" : k + 1}</span>${k >= 0 ? `<span class="grip" title="Drag to change the order">⋮⋮</span>` : ""}
         <button class="lnk qt" data-item="${esc(i.h.id)}"><b>${esc(i.h.id)}</b> ${esc(i.h.title)}</button><span class="sp"></span>${startBtn(i, "more")}</div>`;
     return `<div class="ms upn"><div class="mh"><span class="mid">▶</span><span class="mname">Up next</span><span class="sp"></span><span class="cnt">${queued.length ? "drag to change the order" : "nothing queued"}</span></div>
-      <div class="qlist">${doing.map(i => row(i, -1)).join("")}${queued.map(row).join("")}</div></div>`;
+      <div class="qlist">${doing.map(i => row(i, -1)).join("")}${starting.map(i => row(i, -2)).join("")}${queued.map(row).join("")}</div></div>`;
   }
   function roadmap() {
     const placed = new Set();
