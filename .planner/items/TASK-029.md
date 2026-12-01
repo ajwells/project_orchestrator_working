@@ -58,3 +58,4 @@ So you can see the weekly limit coming even while the 5-hour one is low (today o
 - 2026-12-01 17:48 Claude started it on item/TASK-029-usage-context-bars
 - 2026-12-01 18:02 Claude finished it on its branch; waiting for your review
 - 2026-12-01 17:36 you verified it
+- 2026-12-01 18:10 Claude merged item/TASK-029-usage-context-bars into main and deleted the branch; page copied to .planner/planner.html
