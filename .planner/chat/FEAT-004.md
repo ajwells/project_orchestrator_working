@@ -59,3 +59,12 @@ Here's how it would look. Two places: the **task's own page** gets a live panel 
 - With parallel work (TASK-022, which I'm building now) each running task shows its own line.
 
 Does this match what you had in mind? If you want something different, such as a separate "Claude" tab listing every task I'm on or a smaller panel, say so here and I'll redraw it.
+
+## you · 2026-11-30 18:09
+yes that works accept this as a proposed fix
+
+## Claude · 2026-11-30 18:09
+Done: it's written up as the **Proposed fix** on this task, so **▶ Approve & start** and **Not this…** are now just above this chat. The write-up adds one thing the mockup didn't show: where the steps come from. Each progress report I make is also saved to a small per-task log, so the timeline stays after I finish.
+
+Approving it also plans the task. It then queues behind what's already waiting (TASK-022 now, then FEAT-002, FEAT-003, BUG-002). It sits well next to FEAT-003, since the panel is where Stop goes.
+
