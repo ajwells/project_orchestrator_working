@@ -73,11 +73,100 @@ def stamp():
     return datetime.now().strftime("%Y%m%d-%H%M%S-%f")[:-3]
 
 
+def replace_retry(tmp, path, wait=2.0):
+    """os.replace, retried for up to `wait` s while Windows refuses it because another process has
+    `path` open (the page server reading it, a hook) (BUG-016). Removes `tmp` if it finally fails."""
+    end = time.time() + wait
+    while True:
+        try:
+            os.replace(tmp, path)
+            return
+        except PermissionError:
+            if time.time() >= end:
+                try:
+                    os.remove(tmp)
+                except OSError:
+                    pass
+                raise
+            time.sleep(0.002)
+
+
+def unique_tmp(path):
+    """A temp name no other writer uses (BUG-016: they all shared `<path>.tmp`)."""
+    return f"{path}.{os.getpid()}.{os.urandom(4).hex()}.tmp"
+
+
 def write_atomic(path, text):
-    tmp = path + ".tmp"
-    with open(tmp, "w", encoding="utf-8") as f:
-        f.write(text)
-    os.replace(tmp, path)
+    tmp = unique_tmp(path)
+    try:
+        with open(tmp, "w", encoding="utf-8") as f:
+            f.write(text)
+    except BaseException:
+        try:
+            os.remove(tmp)
+        except OSError:
+            pass
+        raise
+    replace_retry(tmp, path)
+
+
+STATUS_LOCK_STALE = 5.0  # s: a lock older than this was left by a crashed writer; take it over
+
+
+def _status_lock(lock):
+    """Take <planner>/status/claude.lock (created exclusively). True when taken; False if it couldn't
+    be had within ~10 s (the update then goes ahead without it rather than block forever)."""
+    end = time.time() + 2 * STATUS_LOCK_STALE
+    while True:
+        try:
+            fd = os.open(lock, os.O_CREAT | os.O_EXCL | os.O_WRONLY)
+            try:
+                os.write(fd, str(os.getpid()).encode())
+            finally:
+                os.close(fd)
+            return True
+        except FileExistsError:
+            try:
+                if time.time() - os.path.getmtime(lock) > STATUS_LOCK_STALE:
+                    os.remove(lock)
+                    continue
+            except OSError:
+                pass
+        except OSError:  # e.g. Windows: the lock is being deleted right now
+            pass
+        if time.time() >= end:
+            return False
+        time.sleep(0.001)
+
+
+def update_status(planner, change):
+    """BUG-016: the one way every writer updates <planner>/status/claude.json. Under a short lock
+    (status/claude.lock): read the file, `change(st)` it in place (return False to leave it as it
+    was), write it to a unique temp file and replace, retrying while Windows says it's in use.
+    Returns the new status. Raises only if the replace still fails after the retries."""
+    d = os.path.join(planner, "status")
+    os.makedirs(d, exist_ok=True)
+    p = os.path.join(d, "claude.json")
+    lock = os.path.join(d, "claude.lock")
+    got = _status_lock(lock)
+    try:
+        st = {}
+        try:
+            with open(p, encoding="utf-8") as f:
+                st = json.load(f)
+        except Exception:
+            pass
+        if not isinstance(st, dict):
+            st = {}
+        if change(st) is not False:
+            write_atomic(p, json.dumps(st, indent=2, ensure_ascii=False))
+        return st
+    finally:
+        if got:
+            try:
+                os.remove(lock)
+            except OSError:
+                pass
 
 
 def set_status(out, board, message, state, nxt=None, reset=False):
@@ -180,10 +269,10 @@ def serve(args):
             if not (body.startswith(b"\x89PNG\r\n\x1a\n") or body.startswith(b"\xff\xd8\xff")):
                 return self._json(400, {"ok": False, "error": "PNG or JPEG images only"})
             os.makedirs(os.path.dirname(p), exist_ok=True)
-            tmp = p + ".tmp"
+            tmp = unique_tmp(p)
             with open(tmp, "wb") as f:
                 f.write(body)
-            os.replace(tmp, p)
+            replace_retry(tmp, p)
             return self._json(200, {"ok": True, "path": rel})
 
         def do_GET(self):
@@ -318,17 +407,16 @@ def claude_status(planner, **fields):
     """Write <planner>/status/claude.json so the Tracker can show whether Claude is listening."""
     if not planner:
         return
-    d = os.path.join(planner, "status")
-    os.makedirs(d, exist_ok=True)
-    p = os.path.join(d, "claude.json")
-    st = {}
+    update_status(planner, lambda st: st.update(fields, heartbeat=int(time.time() * 1000)))
+
+
+def waiter_status(planner, **fields):
+    """BUG-016: the waiter never dies over the status file: a failed update is one line on stderr
+    (stdout is for the event paths) and it carries on waiting; the next heartbeat tries again."""
     try:
-        with open(p, encoding="utf-8") as f:
-            st = json.load(f)
-    except Exception:
-        pass
-    st.update(fields, heartbeat=int(time.time() * 1000))
-    write_atomic(p, json.dumps(st, indent=2, ensure_ascii=False))
+        claude_status(planner, **fields)
+    except Exception as e:
+        print(f"status update failed, still waiting: {e}", file=sys.stderr, flush=True)
 
 
 def claude_connected(planner):
@@ -362,9 +450,9 @@ def wait(args):
     while time.time() < end:
         if planner and time.time() - beat > 5:  # heartbeat: Claude is listening for buttons
             if working(planner):
-                claude_status(planner)  # keep Claude's own "working on X" step; just say it's alive
+                waiter_status(planner)  # keep Claude's own "working on X" step; just say it's alive
             else:
-                claude_status(planner, state="listening", step="", item="")
+                waiter_status(planner, state="listening", step="", item="")
             beat = time.time()
         # folder-mode pages (no server) drop their events into <planner>/events; requests made while
         # no session was listening wait in <planner>/queue. Both are handed to Claude here, oldest first.
@@ -377,7 +465,7 @@ def wait(args):
         files = sorted(f for f in os.listdir(events) if f.endswith(".json"))
         if files:
             if not working(planner):
-                claude_status(planner, state="working", step="reading your request")
+                waiter_status(planner, state="working", step="reading your request")
             time.sleep(0.5)  # gather events that arrive together
             files = sorted(f for f in os.listdir(events) if f.endswith(".json"))
             for f in files:
@@ -394,6 +482,27 @@ def wait(args):
         time.sleep(1)
     print(f"No events within {args.timeout}s.", flush=True)
     return 2
+
+
+def progress_change(st, args, now):
+    """`progress`: change claude.json (`st`, in place) to say what Claude is working on."""
+    # BUG-012: a step no longer clears `waiting`: with tasks in parallel it may come from another
+    # task; the prompt's own tool call clears it (planner.py attention)
+    its = {k: v for k, v in (st.get("items") or {}).items() if now - int(v.get("at", 0)) < 15 * 60e3}
+    if args.done:
+        its.pop(args.item or st.get("item") or "", None)
+        if args.item is None:
+            its = {}
+        if its:  # another item is still being worked on (parallel): show that one
+            k = max(its, key=lambda k: its[k].get("at", 0))
+            st.update(state="working", item=k, step=its[k].get("step", ""), set_at=its[k].get("at", now), items=its)
+        else:
+            st.update(state="listening", step="", item="", set_at=0, items={})
+    else:
+        if args.item:
+            its[args.item] = {"step": args.step or "", "at": now}
+        st.update(state="working", item=args.item or "", step=args.step or "", set_at=now, items=its)
+    st["heartbeat"] = int(time.time() * 1000)
 
 
 def main():
@@ -433,16 +542,8 @@ def main():
     args = ap.parse_args()
     if args.cmd == "wrapup":
         pl = os.path.abspath(args.planner)
-        p = os.path.join(pl, "status", "claude.json")
         if args.state == "off":
-            st = {}
-            try:
-                with open(p, encoding="utf-8") as fh:
-                    st = json.load(fh)
-            except Exception:
-                pass
-            if st.pop("wrapup", None) is not None:
-                write_atomic(p, json.dumps(st, indent=2, ensure_ascii=False))
+            update_status(pl, lambda st: st.pop("wrapup", None) is not None)
         else:
             claude_status(pl, wrapup={"state": args.state, "message": args.message, "at": int(time.time() * 1000)})
         return 0
@@ -471,16 +572,7 @@ def main():
         return 0
     if args.cmd == "progress":
         pl = os.path.abspath(args.planner)
-        st = {}
-        try:
-            with open(os.path.join(pl, "status", "claude.json"), encoding="utf-8") as fh:
-                st = json.load(fh)
-        except Exception:
-            pass
-        # BUG-012: a step no longer clears `waiting`: with tasks in parallel it may come from another
-        # task; the prompt's own tool call clears it (planner.py attention)
         now = int(time.time() * 1000)
-        its = {k: v for k, v in (st.get("items") or {}).items() if now - int(v.get("at", 0)) < 15 * 60e3}
         if args.item:  # FEAT-004: keep the steps with the task, for its live panel and afterwards
             sp = os.path.join(pl, "status", "steps", re.sub(r"[^A-Za-z0-9_-]", "_", args.item) + ".json")
             os.makedirs(os.path.dirname(sp), exist_ok=True)
@@ -494,19 +586,9 @@ def main():
             elif args.step and not (log["steps"] and log["steps"][-1].get("step") == args.step and not log["steps"][-1].get("done")):
                 log["steps"].append({"step": args.step, "at": now})
             write_atomic(sp, json.dumps(log, indent=1, ensure_ascii=False))
-        if args.done:
-            its.pop(args.item or st.get("item") or "", None)
-            if args.item is None:
-                its = {}
-            if its:  # another item is still being worked on (parallel): show that one
-                k = max(its, key=lambda k: its[k].get("at", 0))
-                claude_status(pl, state="working", item=k, step=its[k].get("step", ""), set_at=its[k].get("at", now), items=its)
-            else:
-                claude_status(pl, state="listening", step="", item="", set_at=0, items={})
-        else:
-            if args.item:
-                its[args.item] = {"step": args.step or "", "at": now}
-            claude_status(pl, state="working", item=args.item or "", step=args.step or "", set_at=now, items=its)
+
+        # BUG-016: read and written under the status lock, so no other writer's change is lost
+        update_status(pl, lambda st: progress_change(st, args, now))
         return 0
     if args.cmd == "status":
         set_status(os.path.abspath(args.out), args.board, args.message, args.state, args.next)
