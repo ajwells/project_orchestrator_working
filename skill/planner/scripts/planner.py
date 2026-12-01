@@ -9,7 +9,7 @@
                                       hooks that show open permission prompts on it: `attention`)
   py planner.py decide --repo PATH --title "..." [--area A --why W --alternative X --supersedes D-004]
   py planner.py log-round --repo PATH --feedback .planner/feedback/<board>-<time>.md   answers -> decisions
-  py planner.py usage --repo PATH     the status line: saves rate_limits to .planner/status/usage.json
+  py planner.py usage --repo PATH     the status line: saves rate_limits and the context % to .planner/status/usage.json
   py planner.py plan-change --repo PATH --apply PC-001   approved plan change -> milestones, tasks, backlog
 
 Creates (never overwrites existing files):
@@ -577,7 +577,8 @@ def hook(args):
 
 def usage(args):
     """Claude Code status line (BUG-011), its JSON on stdin. Saves `rate_limits` (the 5-hour and weekly
-    usage, only there when Claude Code knows them) to .planner/status/usage.json for the Tracker and
+    usage, only there when Claude Code knows them) and the context % (TASK-028: `context_window`, as
+    `context`) to .planner/status/usage.json for the Tracker and
     prints a short line for the terminal. With --then, runs the user's own status line (base64) on the
     same input and prints its output instead. Never fails: exit 0 whatever the input."""
     raw = b""
@@ -607,6 +608,19 @@ def usage(args):
                 resets = None
             out[key] = {"pct": round(pct, 1), "resets_at": resets}
             parts.append(f"{label} {round(pct)}%")
+        # TASK-028: how full this session's context is (`context_window`, missing early in a session)
+        cw = data.get("context_window") if isinstance(data, dict) else None
+        if isinstance(cw, dict):
+            try:
+                cp = float(cw.get("used_percentage"))
+            except Exception:
+                try:
+                    cp = 100 - float(cw.get("remaining_percentage"))
+                except Exception:
+                    cp = None
+            if cp is not None and 0 <= cp <= 100:
+                out["context"] = {"pct": round(cp, 1)}
+                parts.append(f"context {round(cp)}%")
         line = " · ".join(parts)
         pl = os.path.join(os.path.abspath(args.repo), ".planner")
         if out and os.path.isdir(pl):

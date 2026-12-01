@@ -44,6 +44,12 @@
   /* Claude status strip */
   .strip { display: flex; align-items: center; gap: 8px; margin: 10px 0 0; padding: 7px 12px; border-radius: 9px; background: var(--soft);
     border: 1px solid var(--line); font-size: 13.5px; color: var(--muted); }
+  /* TASK-028: the context meter, amber "wrap up soon" from 75%, red "wrap up now" from 85%, and its Wrap up suggestion */
+  .strip .ctx { font-size: 12px; color: var(--muted); white-space: nowrap; cursor: help; margin-left: 10px; }
+  .strip .ctx.amber { color: var(--warn); font-weight: 600; } .strip .ctx.red { color: var(--bad); font-weight: 600; }
+  .strip .wsug { font: inherit; font-size: 12px; font-weight: 600; white-space: nowrap; cursor: pointer; margin-left: 6px; padding: 1px 9px;
+    border-radius: 999px; border: 1px solid var(--warn); background: var(--warn-soft); color: var(--warn); }
+  .strip .wsug.red { border-color: var(--bad); background: var(--bad-soft); color: var(--bad); }
   /* BUG-011: usage % from the status line, and the usage limit */
   .strip .use { font-size: 12px; color: var(--muted); white-space: nowrap; cursor: help; margin-left: 10px; }
   .strip .use.hi { color: var(--warn); font-weight: 600; }
@@ -490,9 +496,9 @@
     const ut = await FS.read("status/usage.json").catch(() => null);
     if (ut !== load.ut) { load.ut = ut; try { U = ut ? JSON.parse(ut) : null; } catch { U = null; } }
     QT = qf.length ? Math.min(...qf.map(f => +f.mtime || Date.now())) : 0;
-    const un = usageNow(), lim = limitHit() ? "limit" : "";
-    if (un || lim || stalled()) c = c || {};
-    if (c) { c.__u = (un ? un.k + ":" + un.pct + ":" + ut : "") + "|" + (stalled() ? QT : ""); c.__lim = lim; }
+    const un = usageNow(), lim = limitHit() ? "limit" : "", cx = !!(U && U.context);   /* TASK-028: the context % only redraws the strip */
+    if (un || lim || stalled() || cx) c = c || {};
+    if (c) { c.__u = (un || cx ? (un ? un.k + ":" + un.pct : "") + ":" + ut : "") + "|" + (stalled() ? QT : ""); c.__lim = lim; }
     const old = claude || {}, wasOn = claudeOn();
     const cChanged = JSON.stringify(c) !== JSON.stringify(claude); claude = c;
     const nw = c || {};
@@ -889,6 +895,15 @@
       if (!top || w.pct > top.pct) top = { k, name, pct: w.pct, reset };
     }
     return top;
+  }
+  /* TASK-028: how full Claude's context is (the status line's context_window), shown while a session is connected */
+  function ctxNow() { const x = U && U.context; return x && typeof x.pct === "number" && claudeOn() ? x.pct : null; }
+  function ctxMeter(idle) {   /* amber "wrap up soon" from 75%, red "wrap up now" from 85%, each with a Wrap up suggestion (data-wrapup: TASK-027 handles the click) */
+    const p = ctxNow(); if (p === null) return "";
+    const lvl = p >= 85 ? "red" : p >= 75 ? "amber" : "", say = lvl === "red" ? "wrap up now" : lvl ? "wrap up soon" : "";
+    const tip = `Claude's context is ${Math.round(p)}% full\nas of ${atTime(+U.at || 0)}\n` + (lvl ? "Wrap up: Claude writes a progress note on everything in flight, then you type /clear" : "Wrap up is suggested from 75%");
+    const why = idle ? "Nothing is running: a good moment to wrap up, then type /clear" : "Running tasks finish first and no new task starts; then Claude wraps up and you type /clear";
+    return `<span class="ctx ${lvl}" title="${esc(tip)}">context ${Math.round(p)}%${say ? " · " + say : ""}</span>` + (lvl ? `<button class="wsug ${lvl}" data-wrapup title="${esc(why)}">Wrap up</button>` : "");
   }
   const lastStepAt = () => Math.max(0, ...Object.values(ST).flat().map(s => +s.at || 0));
   /* requests waiting in the queue for over 3 minutes and no step reported for 3 minutes */
@@ -1490,7 +1505,9 @@
     /* BUG-011: usage at the right: grey, amber with the reset time from 80% */
     const u = usageNow(), uTip = u ? USE_WIN.filter(([k]) => U[k] && typeof U[k].pct === "number").map(([k, n]) => `${n} usage ${Math.round(U[k].pct)}%${+U[k].resets_at ? " · resets " + atTime(U[k].resets_at * 1000) : ""}`).join("\n") + `\nas of ${atTime(+U.at || 0)}` : "";
     const use = u ? `<span class="use ${u.pct >= 80 ? "hi" : ""}" title="${esc(uTip)}">usage ${Math.round(u.pct)}%${u.pct >= 80 && u.reset ? " · resets " + atTime(u.reset) : ""}</span>` : "";
-    const qs = `<span class="sp"></span>${tip.length ? `<span class="qn" title="Queued for Claude:&#10;${esc(tip.join("\n"))}">${tip.length} queued</span>` : "queue empty"}${use}`;
+    /* TASK-028: the context meter after it; "idle" is between tasks, nothing running */
+    const idle = !(c.state === "working" && age < 15 * 60e3) && !Object.values(c.items || {}).some(v => Date.now() - (+v.at || 0) < 15 * 60e3);
+    const qs = `<span class="sp"></span>${tip.length ? `<span class="qn" title="Queued for Claude:&#10;${esc(tip.join("\n"))}">${tip.length} queued</span>` : "queue empty"}${use}${ctxMeter(idle)}`;
     const its = Object.entries(c.items || {}).filter(([, v]) => Date.now() - (+v.at || 0) < 15 * 60e3);
     const w = waitingOn(), hit = limitHit();
     if (w) return waitStrip(w, qs);
