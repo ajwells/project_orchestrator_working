@@ -48,3 +48,4 @@ From PC-001's rounds (feature FEAT-010):
 - 2026-12-01 08:35 Claude started it on branch item/TASK-028-context-meter-in-the-status-st, in parallel with TASK-027 (own worktree, a helper builds it)
 - 2026-12-01 08:39 Claude marked it done on branch item/TASK-028-context-meter-in-the-status-st (worked in parallel, in its own worktree); waiting for you to review
 - 2026-12-01 16:52 you verified it
+- 2026-12-01 16:55 Claude merged it into main (with FEAT-010's other task); worktree and branch removed

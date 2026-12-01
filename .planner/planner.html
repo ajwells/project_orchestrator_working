@@ -44,6 +44,12 @@
   /* Claude status strip */
   .strip { display: flex; align-items: center; gap: 8px; margin: 10px 0 0; padding: 7px 12px; border-radius: 9px; background: var(--soft);
     border: 1px solid var(--line); font-size: 13.5px; color: var(--muted); }
+  /* TASK-028: the context meter, amber "wrap up soon" from 75%, red "wrap up now" from 85%, and its Wrap up suggestion */
+  .strip .ctx { font-size: 12px; color: var(--muted); white-space: nowrap; cursor: help; margin-left: 10px; }
+  .strip .ctx.amber { color: var(--warn); font-weight: 600; } .strip .ctx.red { color: var(--bad); font-weight: 600; }
+  .strip .wsug { font: inherit; font-size: 12px; font-weight: 600; white-space: nowrap; cursor: pointer; margin-left: 6px; padding: 1px 9px;
+    border-radius: 999px; border: 1px solid var(--warn); background: var(--warn-soft); color: var(--warn); }
+  .strip .wsug.red { border-color: var(--bad); background: var(--bad-soft); color: var(--bad); }
   /* BUG-011: usage % from the status line, and the usage limit */
   .strip .use { font-size: 12px; color: var(--muted); white-space: nowrap; cursor: help; margin-left: 10px; }
   .strip .use.hi { color: var(--warn); font-weight: 600; }
@@ -228,6 +234,8 @@
   .ract { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; background: var(--soft); border-radius: 10px; padding: 10px 12px; margin: 12px 0; font-size: 13.5px; }
   .ract .sp { flex: 1; }
   .strip.waitp { background: var(--bad-soft); border-color: var(--bad); color: var(--ink); } .strip.waitp b { color: var(--bad); }
+  .strip.wrap { background: var(--soft); border-color: #d9a23a; } .strip.wrap b { color: #b7791f; } .strip.wrapok { border-color: var(--good); } .strip.wrapok b { color: var(--good); }
+  .wbtn { margin-left: 10px; font: inherit; font-size: 12.5px; padding: 1px 9px; border-radius: 999px; border: 1px solid var(--line); background: var(--card); color: var(--ink); cursor: pointer; white-space: nowrap; } .wbtn:hover { border-color: var(--muted); }
   .strip.waitp .dot { background: var(--bad); animation: wpulse 1s infinite; }
   /* BUG-012: a prompt open over 30 minutes may already be answered: grey */
   .strip.waitp.wold { background: var(--soft); border-color: var(--line); color: var(--muted); } .strip.waitp.wold b { color: var(--muted); }
@@ -488,9 +496,9 @@
     const ut = await FS.read("status/usage.json").catch(() => null);
     if (ut !== load.ut) { load.ut = ut; try { U = ut ? JSON.parse(ut) : null; } catch { U = null; } }
     QT = qf.length ? Math.min(...qf.map(f => +f.mtime || Date.now())) : 0;
-    const un = usageNow(), lim = limitHit() ? "limit" : "";
-    if (un || lim || stalled()) c = c || {};
-    if (c) { c.__u = (un ? un.k + ":" + un.pct + ":" + ut : "") + "|" + (stalled() ? QT : ""); c.__lim = lim; }
+    const un = usageNow(), lim = limitHit() ? "limit" : "", cx = !!(U && U.context);   /* TASK-028: the context % only redraws the strip */
+    if (un || lim || stalled() || cx) c = c || {};
+    if (c) { c.__u = (un || cx ? (un ? un.k + ":" + un.pct : "") + ":" + ut : "") + "|" + (stalled() ? QT : ""); c.__lim = lim; }
     const old = claude || {}, wasOn = claudeOn();
     const cChanged = JSON.stringify(c) !== JSON.stringify(claude); claude = c;
     const nw = c || {};
@@ -887,6 +895,15 @@
       if (!top || w.pct > top.pct) top = { k, name, pct: w.pct, reset };
     }
     return top;
+  }
+  /* TASK-028: how full Claude's context is (the status line's context_window), shown while a session is connected */
+  function ctxNow() { const x = U && U.context; return x && typeof x.pct === "number" && claudeOn() ? x.pct : null; }
+  function ctxMeter(idle) {   /* amber "wrap up soon" from 75%, red "wrap up now" from 85%, each with a Wrap up suggestion (data-wrapup: TASK-027 handles the click) */
+    const p = ctxNow(); if (p === null) return "";
+    const lvl = p >= 85 ? "red" : p >= 75 ? "amber" : "", say = lvl === "red" ? "wrap up now" : lvl ? "wrap up soon" : "";
+    const tip = `Claude's context is ${Math.round(p)}% full\nas of ${atTime(+U.at || 0)}\n` + (lvl ? "Wrap up: Claude writes a progress note on everything in flight, then you type /clear" : "Wrap up is suggested from 75%");
+    const why = idle ? "Nothing is running: a good moment to wrap up, then type /clear" : "Running tasks finish first and no new task starts; then Claude wraps up and you type /clear";
+    return `<span class="ctx ${lvl}" title="${esc(tip)}">context ${Math.round(p)}%${say ? " · " + say : ""}</span>` + (lvl ? `<button class="wsug ${lvl}" data-wrapup title="${esc(why)}">Wrap up</button>` : "");
   }
   const lastStepAt = () => Math.max(0, ...Object.values(ST).flat().map(s => +s.at || 0));
   /* requests waiting in the queue for over 3 minutes and no step reported for 3 minutes */
@@ -1448,11 +1465,37 @@
     UI.stripOpen = false; saveUI();
     const el = app.querySelector(".strip"); if (el) el.outerHTML = strip();
   });
+  app.addEventListener("click", e => {   /* TASK-027: Wrap up (any [data-wrapup], also the context meter's suggestion) and Cancel */
+    const b = e.target.closest("[data-wrapup], [data-wrapcancel]"); if (!b) return;
+    if ("wrapcancel" in b.dataset) {
+      UI.wrapAsked = 0; saveUI();
+      run(() => askClaude("wrapup", "project", "cancel"), "Asked Claude to carry on instead of wrapping up");
+      return;
+    }
+    if (!confirm("Wrap up this session?\n\nClaude lets the running tasks finish (no new task starts), writes a progress note on everything in flight, then tells you it's safe to type /clear in the terminal. The next session picks up from there.")) return;
+    UI.wrapAsked = Date.now(); saveUI();
+    run(() => askClaude("wrapup", "project", ""), claudeOn() ? "Asked Claude to wrap up" : "Wrap up queued: Claude does it when a session connects");
+  });
   /* Ask Claude tab (FEAT-009): one running conversation about the whole project, in chat/project.md */
   function askTab() {
     return `<h2 class="sub">Ask Claude</h2>
       <p class="foot" style="margin:0 0 4px">Questions about the project as a whole: what's next, why the plan is shaped this way, what a decision means. Claude answers from the roadmap, the work in progress and queued, the decisions and recent activity. It doesn't create items or change code from here: <b>Make it an item</b> under one of your messages puts it in the quick-add box.</p>
       ${chatBox({ h: { id: "project" } })}`;
+  }
+  /* TASK-027: Wrap up, then /clear. Claude reports the stages with serve_board.py wrapup (claude.json's wrapup);
+     "asked" is the page's own note until Claude picks the request up. */
+  const wrapBtn = qs => claudeOn() && !/data-wrapup/.test(qs) ? `<button class="wbtn" data-wrapup title="Get ready to clear Claude's context: running tasks finish, Claude writes notes, then you type /clear">Wrap up</button>` : "";
+  function wrapStrip(c, qs) {
+    const w = c.wrapup, cancel = `<button class="wbtn" data-wrapcancel title="Carry on in this session instead">Cancel</button>`;
+    if (!w || !w.state) {
+      if (UI.wrapAsked && Date.now() - UI.wrapAsked < 10 * 60e3 && claudeOn())
+        return `<div class="strip wrap"><span class="dot"></span><b>Wrap up asked</b>&nbsp;· Claude finishes what's running, then writes notes${cancel}${qs}</div>`;
+      return "";
+    }
+    if (w.state === "ready")
+      return `<div class="strip wrapok"><span class="dot"></span><b>Ready for /clear</b>&nbsp;· type <code>/clear</code> in the terminal. The next session picks up from the notes and the queue${w.message ? " · " + esc(w.message) : ""}${qs}</div>`;
+    const what = w.state === "notes" ? "writing progress notes on everything in flight" : (w.message || "finishing the running tasks first");
+    return `<div class="strip wrap"><span class="dot"></span><b>Wrapping up</b>&nbsp;· ${esc(what)}. No new task starts; anything you start waits for the next session${cancel}${qs}</div>`;
   }
   function strip() {
     const c = claude || {}, age = Date.now() - (+c.heartbeat || 0);
@@ -1462,24 +1505,27 @@
     /* BUG-011: usage at the right: grey, amber with the reset time from 80% */
     const u = usageNow(), uTip = u ? USE_WIN.filter(([k]) => U[k] && typeof U[k].pct === "number").map(([k, n]) => `${n} usage ${Math.round(U[k].pct)}%${+U[k].resets_at ? " · resets " + atTime(U[k].resets_at * 1000) : ""}`).join("\n") + `\nas of ${atTime(+U.at || 0)}` : "";
     const use = u ? `<span class="use ${u.pct >= 80 ? "hi" : ""}" title="${esc(uTip)}">usage ${Math.round(u.pct)}%${u.pct >= 80 && u.reset ? " · resets " + atTime(u.reset) : ""}</span>` : "";
-    const qs = `<span class="sp"></span>${tip.length ? `<span class="qn" title="Queued for Claude:&#10;${esc(tip.join("\n"))}">${tip.length} queued</span>` : "queue empty"}${use}`;
+    /* TASK-028: the context meter after it; "idle" is between tasks, nothing running */
+    const idle = !(c.state === "working" && age < 15 * 60e3) && !Object.values(c.items || {}).some(v => Date.now() - (+v.at || 0) < 15 * 60e3);
+    const qs = `<span class="sp"></span>${tip.length ? `<span class="qn" title="Queued for Claude:&#10;${esc(tip.join("\n"))}">${tip.length} queued</span>` : "queue empty"}${use}${ctxMeter(idle)}`;
     const its = Object.entries(c.items || {}).filter(([, v]) => Date.now() - (+v.at || 0) < 15 * 60e3);
     const w = waitingOn(), hit = limitHit();
     if (w) return waitStrip(w, qs);
+    const wr = wrapStrip(c, qs); if (wr) return wr;   /* TASK-027 */
     if (hit) return `<div class="strip lim"><span class="dot"></span><b>Claude reached the ${hit.k === "seven_day" ? "weekly " : ""}usage limit${hit.reset ? " · back at " + atTime(hit.reset) : ""}.</b>&nbsp;${Q.length ? "Your requests wait in the queue." : "Anything you ask waits in the queue."}${qs}</div>`;
     if (stalled()) return `<div class="strip lim"><span class="dot"></span><b>Claude hasn't picked up your requests since ${atTime(QT)}</b>${qs}</div>`;
     const runs = stripRuns(its);
     if (c.state === "working" && age < 15 * 60e3 && runs.length > 1) {   /* BUG-009: one line, the latest step, and a dropdown of every running task */
       const now = Date.now(), top = runs.reduce((a, r) => (r.at || 0) > (a.at || 0) ? r : a), open = !!UI.stripOpen;
       return `<div class="strip live multi"><span class="dot"></span><span class="sn"><b>Claude</b>&nbsp;on ${runs.length} tasks ·</span><span class="slast" title="${esc(top.id + ": " + top.step)}">${esc(top.id)}: ${esc(top.step)}</span>`
-        + `<button class="sall ${open ? "on" : ""}" data-stripall aria-expanded="${open}" title="Every task Claude is running">▾ all ${runs.length}</button>${qs}`
+        + `<button class="sall ${open ? "on" : ""}" data-stripall aria-expanded="${open}" title="Every task Claude is running">▾ all ${runs.length}</button>${wrapBtn(qs)}${qs}`
         + (open ? `<div class="sdrop" role="list">${runs.map(r => `<button class="sdrow ${r.stale ? "stale" : ""}" role="listitem" data-item="${esc(r.id)}" data-striprow title="Open ${esc(r.id)}"><span class="wdot"></span><b>${esc(r.id)}</b><span class="sds">${esc(r.step)}</span><small>${r.at ? mins(now - r.at) + " ago" : "no step yet"}</small></button>`).join("")}</div>` : "")
         + `</div>`;
     }
     if (c.state === "working" && age < 15 * 60e3)
-      return `<div class="strip live"><span class="dot"></span><b>Claude</b>&nbsp;${c.item ? esc(c.item) + " · " : ""}${esc(c.step || "working")}${qs}</div>`;
+      return `<div class="strip live"><span class="dot"></span><b>Claude</b>&nbsp;${c.item ? esc(c.item) + " · " : ""}${esc(c.step || "working")}${wrapBtn(qs)}${qs}</div>`;
     if (c.state === "listening" && age < 30e3)
-      return `<div class="strip on"><span class="dot"></span><b>Claude</b>&nbsp;connected · listening for your buttons${qs}</div>`;
+      return `<div class="strip on"><span class="dot"></span><b>Claude</b>&nbsp;connected · listening for your buttons${wrapBtn(qs)}${qs}</div>`;
     return `<div class="strip"><span class="dot"></span><b>Claude</b>&nbsp;not connected to this project. The page still works; ${Q.length ? "your requests wait in the queue and run when a session starts here" : "anything you ask Claude waits in the queue until a session starts here"}.${qs}</div>`;
   }
   const VIEWS = [["roadmap", "Roadmap"], ["needs", "Needs you"], ["board", "Board"], ["reqs", "Requirements"], ["activity", "Activity"]];
