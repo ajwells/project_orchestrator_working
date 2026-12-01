@@ -26,3 +26,5 @@ rank: 2
 - 2026-12-01 17:24 planned through PC-002 (you approved it): links T6, tasks TASK-029
 - 2026-12-01 17:27 you pressed Start
 - 2026-12-01 17:50 its work is TASK-029, which Claude has started; the feature finishes when TASK-029 is verified
+- 2026-12-01 17:58 you pressed Start
+- 2026-12-01 18:14 Claude didn't start anything: its only task TASK-029 is verified and merged (explained in the chat; see BUG-018)
