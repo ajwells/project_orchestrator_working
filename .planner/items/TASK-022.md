@@ -2,12 +2,11 @@
 id: TASK-022
 type: task
 title: Start in parallel (worktrees)
-status: done
+status: verified
 links: T5
 source: plan
 created: 2026-11-29
 seed: plan:T5:Start in parallel (worktrees)
-rank: 22
 branch: item/TASK-022-parallel
 ---
 
@@ -34,3 +33,4 @@ Start several items at once. Each runs in its own git worktree so the changes do
 - 2026-11-30 17:49 Claude queued it after TASK-015: one task at a time, in the order you pressed Start
 - 2026-11-30 18:07 Claude started it on branch item/TASK-022-parallel (TASK-015 is merged)
 - 2026-11-30 18:10 Claude marked it done on branch item/TASK-022-parallel; waiting for you to review
+- 2026-11-30 18:13 you verified it
