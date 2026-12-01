@@ -123,6 +123,7 @@ The page's buttons arrive as `planner-<event>-<ID>` events (details in the refer
 - `reopen`: a done item came back with a note. Fix it on the same branch and mark it done again.
 - A test run failing on something outside your item: don't fix it there, file it with `planner.py failure` (see the reference).
 - `merge`: the user verified an item that has a branch. Merge it into `main`.
+- `wrapup`: the user pressed **Wrap up** to get ready for `/clear`: let running tasks finish, write Progress notes, stop the waiter, then say it's safe (`serve_board.py wrapup` shows each stage; see the reference).
 
 Fixes are only written when the user asks (Propose a fix or the chat).
 

@@ -35,6 +35,10 @@ Two commands, both run by Claude as background tasks:
          The Tracker's strip shows it; `wait` keeps it while it is fresh (15 min) instead of
          resetting it to "listening".
 
+  wrapup  The Wrap up stages for the Tracker's strip (`--state finishing|notes|ready|off`, `--message`):
+         running tasks finish, notes are written, then it says it's safe to type /clear. The next
+         session's session-start clears it.
+
   status Claude reports progress on a sent round; the page shows it live and,
          with --next, opens the next round automatically.
 
@@ -422,7 +426,26 @@ def main():
     g.add_argument("--item", help="the item being worked on, e.g. BUG-014")
     g.add_argument("--step", help='e.g. "running tests (3/5)"')
     g.add_argument("--done", action="store_true", help="finished with --item (or with everything): back to listening")
+    wu = sub.add_parser("wrapup", help="TASK-027: show the Wrap up stages on the Tracker (finishing, notes, ready for /clear, off)")
+    wu.add_argument("--planner", required=True)
+    wu.add_argument("--state", required=True, choices=["finishing", "notes", "ready", "off"])
+    wu.add_argument("--message", default="", help='e.g. "finishing TASK-028 first"')
     args = ap.parse_args()
+    if args.cmd == "wrapup":
+        pl = os.path.abspath(args.planner)
+        p = os.path.join(pl, "status", "claude.json")
+        if args.state == "off":
+            st = {}
+            try:
+                with open(p, encoding="utf-8") as fh:
+                    st = json.load(fh)
+            except Exception:
+                pass
+            if st.pop("wrapup", None) is not None:
+                write_atomic(p, json.dumps(st, indent=2, ensure_ascii=False))
+        else:
+            claude_status(pl, wrapup={"state": args.state, "message": args.message, "at": int(time.time() * 1000)})
+        return 0
     if args.cmd == "shot":
         import shutil
         pl = os.path.abspath(args.planner)
