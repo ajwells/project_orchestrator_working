@@ -153,6 +153,12 @@
   .rbtn { font: 600 13px var(--ui); border-radius: 8px; padding: 7px 12px; cursor: pointer; border: 1px solid var(--line); background: var(--card); color: var(--ink); white-space: nowrap; }
   .rbtn.ok { background: var(--good); border-color: var(--good); color: #fff; }
   .rbtn:hover { filter: brightness(.96); }
+  /* decisions to OK (TASK-017): Claude's own calls and lessons */
+  .dok .it .st.lesson { background: var(--accent-soft); color: var(--accent); }
+  .dok .meta { white-space: nowrap; }
+  .dokb { margin: 4px 0 6px 12px; padding: 8px 12px; border-left: 2px solid var(--line); font-size: 13.5px; }
+  .dokb .dkh { font: 700 11px var(--ui); color: var(--muted); letter-spacing: .04em; text-transform: uppercase; margin-top: 6px; }
+  .dokb .dkh:first-child { margin-top: 0; }
   .rnote { display: flex; gap: 6px; margin: 0 0 4px; }
   .rnote input { flex: 1; font: 14px var(--ui); color: var(--ink); background: var(--soft); border: 1px solid var(--line); border-radius: 8px; padding: 7px 9px; }
   .rhead { display: flex; align-items: center; gap: 8px; } .rhead .sub { flex: 1; }
@@ -772,12 +778,32 @@
       <label>Links <small>milestones ${esc(ms)} · requirements like R2.2</small><input data-f="links" value="${esc(i.h.links || i.h.suggest_links || "")}" placeholder="M1, R2.2"></label>
       <div class="efb"><button class="btn primary">${compact ? "Save & plan" : "Save"}</button><button type="button" class="btn" data-cancel>Cancel</button></div></form>`;
   }
+  /* Claude's own calls and lessons (TASK-017): proposed decisions wait in Needs you until you OK them */
+  const proposedDecs = () => D.filter(d => d.h.status === "proposed");
+  const decPart = (body, head) => { const m = String(body).match(new RegExp("^##\\s+" + head + "\\s*$([\\s\\S]*?)(?=^##\\s|$(?![\\s\\S]))", "mi")); return m ? m[1].trim() : ""; };
+  function decRow(d) {
+    const id = d.h.id, open = UI.open["dec:" + id], lesson = d.h.kind === "lesson";
+    const dec = decPart(d.body, "Decision"), why = decPart(d.body, "Why");
+    return `<div><div class="rvr"><button class="it" data-fold="dec:${esc(id)}" title="${open ? "Fold" : "Show the decision and why"}"><span class="iid task">${esc(id)}</span><span class="t">${esc(d.h.title || "")}</span>
+        ${d.h.area ? `<span class="meta">${esc(d.h.area)}</span>` : ""}<span class="st ${lesson ? "lesson" : ""}">${lesson ? "lesson" : "Claude's call"}</span></button>
+      <button class="rbtn ok" data-dok="${esc(id)}" title="It counts from now on">✓ OK</button><button class="rbtn" data-dno="${esc(id)}" title="Turn it down with a note for Claude">Not this…</button></div>
+      ${open ? `<div class="dokb"><div class="dkh">Decision</div><div class="md">${dec ? mdLite(dec) : `<span class="none">—</span>`}</div><div class="dkh">Why</div><div class="md">${why ? mdLite(why) : `<span class="none">—</span>`}</div></div>` : ""}
+      ${UI.dnoting === id ? `<form class="rnote" data-dreject="${esc(id)}"><input data-rnote placeholder="What's wrong with it? Claude gets this note" maxlength="500" autofocus>
+        <button class="rbtn">Turn down</button><button type="button" class="rbtn" data-dnocancel>Cancel</button></form>` : ""}</div>`;
+  }
+  function decisionsOk() {
+    const ds = proposedDecs(); if (!ds.length) return "";
+    return `<div class="rhead"><h3 class="sub">Decisions to OK <small>${ds.length}</small></h3>${ds.length > 1 ? `<button class="rbtn" data-dokall>✓ OK all ${ds.length}</button>` : ""}</div>
+      <p class="foot" style="margin-top:0">Calls Claude made on its own and lessons it learned. Claude carried on with them, but they only count once you OK them. Click one to read it; <b>Not this…</b> turns it down with a note for Claude.</p>
+      <div class="rv dok">${ds.map(decRow).join("")}</div>`;
+  }
   function needs() {
     const inbox = I.filter(i => i.h.status === "inbox"), review = I.filter(i => i.h.status === "done");
     let out = "";
     if (review.length) out += `<div class="rhead"><h3 class="sub">To review <small>${review.length}</small></h3>${review.length > 1 ? `<button class="rbtn" data-verifyall>✓ Verify all ${review.length}</button>` : ""}</div>
       <p class="foot" style="margin-top:0">Claude marked these done. Open one to read Claude's summary and the changes, then <b>✓ Merge &amp; done</b> (or <b>✓ Verify</b> when there's no branch), or <b>Reopen</b> it with a note for Claude.</p>
       <div class="rv">${review.map(reviewRow).join("")}</div>`;
+    out += decisionsOk();
     out += dropZone();
     out += `<div class="trh"><h3 class="sub">Triage <small>${inbox.length}</small></h3><span class="sp"></span>${inbox.length > 1 ? `<div class="seg"><button class="${UI.table ? "" : "on"}" data-table="0">One at a time</button><button class="${UI.table ? "on" : ""}" data-table="1">Table</button></div>` : ""}</div>`;
     if (!inbox.length) return out + `<p class="none">The inbox is empty. Nice.</p>`;
@@ -999,7 +1025,7 @@
   function render() {
     const name = (P && P.h.name) || "Planner";
     document.title = name + " · " + ({ plan: "Plan", tracker: "Tracker", decisions: "Decisions" }[UI.tab] || "Tracker");
-    const inbox = I.filter(i => i.h.status === "inbox").length, review = I.filter(i => i.h.status === "done").length;
+    const inbox = I.filter(i => i.h.status === "inbox").length, review = I.filter(i => i.h.status === "done").length + proposedDecs().length;
     const focus = document.activeElement && document.activeElement.id === "qat";
     const draft = document.getElementById("qat") ? document.getElementById("qat").value : "";
     const qtype = document.getElementById("qatype") ? document.getElementById("qatype").value : "bug";
@@ -1242,6 +1268,30 @@
     run(() => change(i.h.id, c), `${i.h.id} saved`);
   });
 
+  /* decisions to OK (TASK-017) */
+  app.addEventListener("click", e => {
+    const b = e.target.closest("button"); if (!b) return;
+    const d = b.dataset, dec = id => D.find(x => x.h.id === id);
+    if (d.dok) { const x = dec(d.dok); if (x) run(() => saveItem(x, { status: "accepted" }, "you OK'd it"), `${x.h.id} OK'd`); }
+    else if ("dokall" in d) {
+      const ds = proposedDecs(); if (!ds.length || !confirm(`OK all ${ds.length} decisions?`)) return;
+      run(async () => { for (const x of ds) await saveItem(x, { status: "accepted" }, "you OK'd it"); }, `${ds.length} decisions OK'd`);
+    }
+    else if (d.dno) { UI.dnoting = UI.dnoting === d.dno ? null : d.dno; UI.reopening = null; saveUI(); render();
+      const f = document.querySelector("[data-dreject] [data-rnote]"); if (f) f.focus(); }
+    else if ("dnocancel" in d) { UI.dnoting = null; saveUI(); render(); }
+  });
+  app.addEventListener("submit", e => {
+    const id = e.target.dataset.dreject; if (!id) return;
+    e.preventDefault();
+    const x = D.find(y => y.h.id === id); if (!x) return;
+    const note = (e.target.querySelector("[data-rnote]").value || "").trim();
+    UI.dnoting = null; saveUI();
+    run(async () => {
+      await saveItem(x, { status: "rejected" }, `you turned it down${note ? ": " + note.replace(/\s+/g, " ") : ""}`);
+      await askClaude("decision", id, note);
+    }, `${id} turned down${claudeOn() ? "; Claude was told" : "; Claude will see it when a session connects"}`);
+  });
   /* files dragged in from the desktop: onto the drop zone (anywhere on Needs you); never let the browser open them */
   const hasFiles = e => e.dataTransfer && [...(e.dataTransfer.types || [])].includes("Files");
   document.addEventListener("dragover", e => { if (!hasFiles(e)) return; e.preventDefault();
