@@ -380,6 +380,44 @@ def failure(args):
     print(iid)
 
 
+def worktree(args):
+    """Parallel work: give an item its own git worktree (next to the repo) on its own branch,
+    and record it on the item (worktree:, branch:). --remove takes it away after the merge."""
+    repo = os.path.abspath(args.repo)
+    root = os.path.join(repo, ".planner")
+    it = next((h for h, _ in items(root) if h.get("id") == args.item), None)
+    if not it:
+        sys.exit(f"no item {args.item}")
+    path = os.path.join(os.path.dirname(repo), os.path.basename(repo) + "-worktrees", args.item)
+    if args.remove:
+        wt = it.get("worktree") or path
+        if os.path.isdir(wt):
+            git(repo, "worktree", "remove", wt)
+        git(repo, "worktree", "prune")
+        try:
+            os.rmdir(os.path.dirname(wt))  # the <repo>-worktrees folder, once it's empty
+        except OSError:
+            pass
+        print(f"removed {wt}")
+        return
+    slug = re.sub(r"[^a-z0-9]+", "-", (it.get("title") or "").lower()).strip("-")[:30].rstrip("-") or "work"
+    branch = (it.get("branch") or "").split(" ")[0] or f"item/{args.item}-{slug}"
+    exists = subprocess.run(["git", "-C", repo, "rev-parse", "--verify", "--quiet", branch], capture_output=True).returncode == 0
+    if not os.path.isdir(path):
+        git(repo, "worktree", "add", path, branch) if exists else git(repo, "worktree", "add", "-b", branch, path, args.base or "main")
+    p = os.path.join(root, "items", args.item + ".md")
+    text = open(p, encoding="utf-8").read()
+    head, sep, body = text.partition("\n---\n")
+    for k, v in (("branch", branch), ("worktree", path)):
+        if re.search(rf"^{k}:", head, re.M):
+            head = re.sub(rf"^{k}:.*$", lambda m, k=k, v=v: f"{k}: {v}", head, flags=re.M)  # v may hold backslashes
+        else:
+            head += f"\n{k}: {v}"
+    with open(p, "w", encoding="utf-8", newline="\n") as fh:
+        fh.write(head + sep + body)
+    print(path)
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = ap.add_subparsers(dest="cmd", required=True)
@@ -405,6 +443,11 @@ def main():
     fl.add_argument("--note", help="one line on why it's not part of --during")
     fl.add_argument("--links"); fl.add_argument("--priority"); fl.add_argument("--why")
     fl.add_argument("--tail", type=int, default=40, help="lines of output to keep")
+    wt = sub.add_parser("worktree", help="parallel work: give an item its own git worktree (or --remove it)")
+    wt.add_argument("--repo", required=True)
+    wt.add_argument("--item", required=True)
+    wt.add_argument("--base", help="branch to start from (default main)")
+    wt.add_argument("--remove", action="store_true")
     rv = sub.add_parser("review", help="write .planner/review/<ID>.md (the item branch's diff) for the item page")
     rv.add_argument("--repo", required=True)
     rv.add_argument("--item", required=True)
@@ -413,7 +456,7 @@ def main():
     args = ap.parse_args()
     if not os.path.isfile(PAGE):
         sys.exit(f"missing {PAGE}")
-    return {"init": init, "seed": seed, "session-start": session_start, "hook": hook, "review": review, "failure": failure}[args.cmd](args)
+    return {"init": init, "seed": seed, "session-start": session_start, "hook": hook, "review": review, "failure": failure, "worktree": worktree}[args.cmd](args)
 
 
 if __name__ == "__main__":

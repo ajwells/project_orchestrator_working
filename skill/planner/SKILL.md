@@ -111,7 +111,7 @@ The page's buttons arrive as `planner-<event>-<ID>` events (details in the refer
 - `triage`: the user quick-added an item. Fill in your `suggest_*` fields.
 - `explain`: append a saved section to `explain/<ID>.md`, going deeper each time.
 - `chat`: a message on an item. Append your reply to `chat/<ID>.md`.
-- `start`: ▶ Start on a planned item. Make a branch, move it to doing, keep a progress note, then mark it done with a summary and evidence, and save its diff (`planner.py review`).
+- `start`: ▶ Start on a planned item. Make a branch, move it to doing, keep a progress note, then mark it done with a summary and evidence, and save its diff (`planner.py review`). `note: parallel with X` means its own worktree (`planner.py worktree`) and a background helper; see the reference.
 - `investigate`, `propose`, `evidence`: look into an item without changing code. Add a `## Findings`, `## Proposed fix` or `## Evidence gathered` section; an approved proposal arrives as `start`.
 - `drop`: the user dropped a log or capture. Draft inbox items from `drops/<id>.json`, each pointing at its lines, then a `drops/<id>.md` note.
 - `reopen`: a done item came back with a note. Fix it on the same branch and mark it done again.
@@ -122,7 +122,7 @@ The page's buttons arrive as `planner-<event>-<ID>` events (details in the refer
 
 - `scripts/serve_board.py`: page server (Send, Explain, live status, Tracker files) and the event waiter.
 - `scripts/build_round.py`: ROUND data → page.
-- `scripts/planner.py`: `init`, `seed`, `session-start`, `hook`, `review` (an item branch's diff for its page) and `failure` (a test failure outside your item → inbox).
+- `scripts/planner.py`: `init`, `seed`, `session-start`, `hook`, `review` (an item branch's diff for its page), `failure` (a test failure outside your item → inbox) and `worktree` (parallel work).
 - `assets/round.html`: the one renderer behind every round, explore and plan page.
 - `assets/tracker.html`: the Tracker.
 - `references/rounds.md`: ROUND fields, question types, sketches, plan pages.

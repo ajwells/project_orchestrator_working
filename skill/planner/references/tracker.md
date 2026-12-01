@@ -113,7 +113,7 @@ after handling every event**, or the page shows Claude as not connected.
 | `planner-propose-<ID>` | the user wants a fix proposed, not made. Change no code. Add `## Proposed fix · YYYY-MM-DD HH:MM` to the item: the change in a few bullets (files, approach), why this one, the risks and how you'd test it, and a short diff sketch if it helps. The page shows **Approve & start** and **Not this…** under it. Approval sets `approved: Proposed fix · <time>` and sends `planner-start-<ID>` with `note: approved fix: …`: build that proposal, not a different one. **Not this…** arrives as a chat message: answer it, and write a new `## Proposed fix` section if asked. |
 | `planner-evidence-<ID>` | the user wants proof that something works or doesn't. Run the tests, scripts or replays that bear on it and change no code. Add `## Evidence gathered · YYYY-MM-DD HH:MM`: what you ran (exact commands), what came out, and what it shows. On a done item, this is extra proof for the review. |
 | `planner-drop-<DROP>` | the user dropped a log or capture on Needs you; `note` is the file name. Read `drops/<DROP>.json`: `name`, `size`, `kind` (`text` with `parts: [{from, text}]`, where `from` is the first line number of each part, and `cut` when the middle of a big file was left out; or `binary` with `base64`). Draft one **inbox** item per distinct problem (group repeats of the same error into one, skip noise), each with `source: drop`, `drop: <DROP>`, `lines: 120-134, 300` (the real line numbers it points at), `suggest_*` triage, and a `## From the log` section: what happens, how often, and why you think it's a problem. For binary captures, point at offsets or frames in the text instead of `lines:`. Check existing items first and use `suggest_dup` rather than drafting a duplicate. Then write `drops/<DROP>.md` (`id: <DROP>`, `name:`, `items: BUG-004, BUG-005`) with a few lines on what you found and what you skipped: the page shows it next to the file. |
-| `planner-merge-<ID>` | the user verified an item that has a `branch:`. `git switch main`, `git merge --no-ff <branch>`, delete the branch, add a history line. On a conflict, stop and explain it in the item's chat. |
+| `planner-merge-<ID>` | the user verified an item that has a `branch:`. `git switch main`, `git merge --no-ff <branch>`, delete the branch (after `planner.py worktree --remove` if the item has a `worktree:`), add a history line. On a conflict, stop and explain it in the item's chat. |
 | `planner-reopen-<ID>` | the user sent a done item back (status is now `doing`); `note` says what isn't right. Read the item, fix it, and mark it done again with new `## Evidence`. If the note is empty, ask on a round page what's wrong. |
 
 ### Starting an item (`planner-start-<ID>`)
@@ -137,6 +137,29 @@ after handling every event**, or the page shows Claude as not connected.
    `planner-reopen-<ID>`: continue on the same branch.
 
 One item at a time: never start a second item while one is in doing, unless the user asked for parallel work.
+
+### Parallel starts (`note: parallel with X`)
+
+When the user presses Start while you're busy, the page asks: **Queue after it** (the default:
+`note: queue after X`, handled above) or **⇉ Start now, in parallel** (`note: parallel with X`).
+For a parallel start:
+
+1. `py <skill>/scripts/planner.py worktree --repo . --item <ID>` makes a git worktree at
+   `<repo>-worktrees/<ID>` on a new `item/<ID>-<slug>` branch from main, and writes `branch:` and
+   `worktree:` on the item. Set `status: doing` and add a history line, as for any start.
+2. Hand the work to a background helper (the Agent tool) and keep the waiter running yourself. Tell
+   the helper: work and commit only inside the worktree path; report steps with
+   `serve_board.py progress --planner <repo>/.planner --item <ID> --step …`; when finished, write
+   `## Summary` and `## Evidence` on the item, run `planner.py review`, set `status: done`, and
+   `progress --item <ID> --done`. If there's no helper to hand it to, alternate between the two
+   items, reporting progress for each.
+3. **The `.planner` that counts is the main repo's.** The worktree has its own checked-out copy;
+   never edit or commit `.planner` files there, or the merge will conflict with the page's writes.
+4. On `planner-merge-<ID>`: merge from the main repo as usual, then
+   `planner.py worktree --repo . --item <ID> --remove` and delete the branch.
+
+`progress` keeps one step per item, so the strip shows "Claude on 2 tasks · TASK-022: … · BUG-002: …".
+`progress --item <ID> --done` ends just that item; without `--item` it clears everything.
 
 ### Test failures outside the item
 
