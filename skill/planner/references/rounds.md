@@ -116,6 +116,7 @@ For one new feature on the Tracker (the user pressed **Run a discovery round** o
 round page, kept short. `id: "<ID>-discover"`, `label` naming the item, playback of what the item
 says so far, 2–4 questions about the feature only, and `nextOptions` that fit: usually
 `[["plan", "Propose the plan change", "A diff of the milestones for you to approve."], ["ask", "Keep asking", "Another small round."]]`.
+An answer like "look into it later" goes in the plan change's `## Later` (a backlog feature), not into the milestone.
 The answers become a plan change, not a plan page: see `references/tracker.md`,
 "A feature's discovery round".
 

@@ -186,21 +186,32 @@ Plan tab, and approved changes are kept in a change log.
    +- export the failing frames as a .bin capture
    ```
 
+   ## Later
+   - Export as video: raised in Q3 as something to look into later
+
    ## History
    - 2026-11-30 14:05 Claude proposed it from round FEAT-012-discover
    ````
 
    `## Change` is a unified diff against the current `.planner/milestones/*.md`, paths relative to
    `.planner`, one `diff --git` header per file (as `git diff --no-index` writes it); a new milestone is
-   a `new file` diff. Change only milestone files, and nothing yet: the diff is a proposal. Finish the
+   a `new file` diff. Ideas the user wants to look into later go in `## Later`, one bullet each, never in the
+   milestone's "What gets built" (those lines become tasks). Change only milestone files, and nothing yet: the diff is a proposal. Finish the
    round's status with `--state done` and say in the terminal that the change waits on the Plan tab.
    If the answers don't change the plan, write no plan change: say so on the item (history line) and in the terminal.
-3. **When the user approves** (`planner-planchange-<PC>`, `note: approve`): apply the diff to the
-   milestone files (check it still applies; if a milestone changed since, redo the diff as a new plan
-   change instead of forcing it), add a history line to the plan change, and append one line to
-   `.planner/plan-changes/CHANGELOG.md` (create it with a `# Plan change log` heading):
-   `- YYYY-MM-DD · PC-001 · FEAT-012 · one-line summary`. The Plan tab shows the log newest first.
-   If the item isn't linked to the milestone it now belongs to, suggest it in `suggest_links` (the user links it).
+3. **When the user approves** (`planner-planchange-<PC>`, `note: approve`), run
+   `py <skill>/scripts/planner.py plan-change --repo . --apply PC-001`. The approval is the user's planning decision,
+   so it turns the plan into work in one go, and is safe to rerun:
+   - applies the diff from the repo root into `.planner` (stops if a milestone changed since: then redo the diff as a
+     new plan change instead of forcing it);
+   - one **planned task** per "What gets built" line the change added, linked to that milestone, with
+     `part_of: <feature>` and a `## What it is` from the line and `## Why` (same keys as `seed`, so seeding never repeats them);
+   - each `## Later` bullet becomes a **backlog feature** (`status: later`, `related: <feature>`);
+   - the **feature** leaves Triage: `status: planned`, the milestone in `links:`, its tasks in `tasks:`;
+   - a history line on the plan change, and one line in `.planner/plan-changes/CHANGELOG.md`:
+     `- YYYY-MM-DD · PC-001 · FEAT-012 · one-line summary → TASK-024, TASK-025, FEAT-013`. The Plan tab shows the log
+     newest first, with the items as links.
+   Then read the tasks it made and improve each `## What it is` from the rounds' answers if the line alone is thin.
 4. **When the user turns it down** (`note` is their reason, `status: rejected`): change nothing in
    the milestones and don't log it. Read the note; answer with a history line on the plan change, or a
    new plan change if the note says what to do instead, or another short round if it's unclear.
