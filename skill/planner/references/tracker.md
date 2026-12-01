@@ -90,6 +90,13 @@ strip then says when Claude is back, Up next marks queued tasks "waits for the l
 title gets a ⏸. It clears after the reset time or with the next step. Requests waiting over 3
 minutes with no step and no limit show "Claude hasn't picked up your requests since …".
 
+The status line also hands over how full the session's context is (`context_window`:
+`used_percentage`, or 100 minus `remaining_percentage`; both can be missing early in a session).
+`usage` saves it as `context` in the same `usage.json` and adds `context 78%` to its line. While a
+session is connected, the strip shows it after the usage %: grey, amber "wrap up soon" from 75%, red
+"wrap up now" from 85%. From 75% a small **Wrap up** button (`data-wrapup`) sits next to it; its tip
+says it's a good moment when nothing is running, and otherwise that running tasks finish first.
+
 The hook runs `planner.py session-start` when a Claude session starts in the repo, so a new
 session picks up where the last one stopped. It prints the commands to start the server and
 waiter, and any requests queued while no session was connected (when it shows those, start the
