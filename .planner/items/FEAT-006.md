@@ -9,7 +9,6 @@ suggest_links: T3
 suggest_priority: medium
 suggest_why: Most of my checks are visual (headless screenshots of the page), but today you only read my description of them in Evidence; the pictures stay in my scratch folder. T3 (Bugs and proof) is about evidence you can trust, and TASK-013 noted that inline screenshots were left out. Related to FEAT-004 (the live panel, in progress now), which is where it would show during the work.
 approved: Proposed fix · 2026-11-30 18:24
-queued: after BUG-003, FEAT-004
 rank: 24
 ---
 
@@ -31,3 +30,4 @@ rank: 24
 - 2026-11-30 18:22 Claude suggested triage: links T3, priority medium (related to FEAT-004 and TASK-013)
 - 2026-11-30 18:24 Claude proposed a fix (screenshots saved per task, shown live in the panel and inline in Evidence); waiting for your approval
 - 2026-11-30 18:24 you approved Claude's fix (Proposed fix · 2026-11-30 18:24) and it's queued after BUG-003, FEAT-004
+- 2026-11-30 18:25 you started it now, in parallel with BUG-003
