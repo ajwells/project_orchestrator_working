@@ -2,13 +2,16 @@
 id: FEAT-010
 type: feature
 title: clear claude context
-status: inbox
+status: planned
 round: FEAT-010-discover-3.html
 suggest_links: T6
 suggest_priority: medium
 suggest_why: A long session fills my context, and when it compacts I lose detail; a fresh one starts clean. What the page can do is limited: a web page can't type /clear or /compact into the terminal, and a session can't clear its own context. What already helps: the SessionStart hook means a new session reads what's in progress and queued, and the queue keeps your button presses while no session is listening. Worth deciding what you want the button to do before anything is proposed.
 source: you
 created: 2026-12-01
+links: T6
+tasks: TASK-027, TASK-028
+rank: 3
 ---
 
 ## History
@@ -19,3 +22,4 @@ created: 2026-12-01
 - 2026-12-01 08:01 you answered round 2 (finish running tasks, then wrap up; warn around 85%; what 'it worked' means); Claude made round 3: FEAT-010-discover-3.html
 - 2026-12-01 08:19 you answered round 3 (amber at 75%, red at 85%; a new milestone T6); Claude proposed plan change PC-001 (a new milestone T6, Sessions), waiting for your approval on the Plan tab
 - 2026-12-01 08:20 you approved plan change PC-001; milestone T6 (Sessions) now holds this feature. Claude suggests linking it to T6
+- 2026-12-01 08:32 planned through PC-001 (you approved it): links T6, tasks TASK-027, TASK-028, later FEAT-011
