@@ -2,7 +2,7 @@
 id: FEAT-012
 type: feature
 title: show both usage values (weekly and 5 hour)
-status: inbox
+status: planned
 source: you
 created: 2026-12-01
 round: FEAT-012-discover-4.html
@@ -10,6 +10,9 @@ suggest_links: T6
 suggest_priority: low
 suggest_type: feature
 suggest_why: The strip shows only the higher of the two usage limits (usageNow, tracker.html:890, from BUG-011). Both values are already saved in usage.json and listed in its tooltip, so this changes only how the strip shows them. It sits next to the context meter from TASK-028 in T6 (Sessions). Low priority, because the warning that matters (amber from 80%, the limit-reached strip) already works off the higher value. A short discovery round could settle the layout (both always, or the second only when it's close).
+links: T6
+tasks: TASK-029
+rank: 2
 ---
 
 ## History
@@ -20,3 +23,4 @@ suggest_why: The strip shows only the higher of the two usage limits (usageNow, 
 - 2026-12-01 17:32 round 2 sent (numbers once amber; context meter becomes a third bar; keep asking): Claude built round 3, FEAT-012-discover-3.html (context bar's number, done when)
 - 2026-12-01 17:38 round 3 sent (context bar shows its number once amber; asked whether Wrap up is always available; 'done when' skipped; keep asking): Claude built round 4, FEAT-012-discover-4.html (where Wrap up sits, done when again)
 - 2026-12-01 17:42 round 4 sent (Wrap up always next to the ctx bar; propose the plan change): Claude wrote PC-002, waiting on the Plan tab
+- 2026-12-01 17:24 planned through PC-002 (you approved it): links T6, tasks TASK-029
