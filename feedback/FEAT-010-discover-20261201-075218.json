@@ -1,0 +1,24 @@
+{
+  "pb": {},
+  "pbfix": {},
+  "a": {
+    "what": "and add warn, leave fresh to look into more later"
+  },
+  "chips": {
+    "what": [
+      "handoff"
+    ],
+    "when": [
+      "Only when I press a button",
+      "Suggest it when context is getting full",
+      "Between tasks, when nothing is running"
+    ]
+  },
+  "next": "ask",
+  "flag": {},
+  "fnote": {},
+  "rank": {},
+  "pairs": {},
+  "explain": {},
+  "xpending": {}
+}
