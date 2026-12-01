@@ -2,7 +2,7 @@
 id: FEAT-010
 type: feature
 title: clear claude context
-status: doing
+status: done
 round: FEAT-010-discover-3.html
 suggest_links: T6
 suggest_priority: medium
@@ -13,10 +13,19 @@ links: T6
 tasks: TASK-027, TASK-028
 ---
 
-## Progress
-- **Now:** built through its two tasks, TASK-027 (Wrap up, then /clear) and TASK-028 (the context meter), running in parallel
-- **Next:** when both are done, check the feature works end to end (T6's "done when") and mark it done
-- **Blocked on:** TASK-027 and TASK-028
+## Summary
+- FEAT-010 is built by its two tasks, both waiting for your review:
+  - **TASK-027:** a Wrap up button and the stages in the strip, ending in "Ready for /clear", and the next session picking up;
+  - **TASK-028:** the context meter, amber at 75% and red at 85%, with a Wrap up suggestion.
+- Merged together, they work as one: the meter's Wrap up button starts the wrap-up.
+
+## Evidence
+- **Merged together:** TASK-027's and TASK-028's branches merge with no conflicts (tried in a temporary worktree, since removed).
+- **The suggestion starts the wrap-up:** at 86% the strip shows "context 86% · wrap up now" with one Wrap up button (the plain one hides). Clicking it sends the `planner-wrapup-project` request and the strip says "Wrap up asked…".
+  ![TASK-027 and TASK-028 together](shots/FEAT-010/084047-e2e.png)
+- **One rough edge:** during a wrap-up, the meter's Wrap up button still shows next to "Wrap up asked…". Pressing it again just repeats the request.
+- **Not checked live:** the round trip with a real `/clear` and a new session (see TASK-027's evidence).
+- **To check:** merge TASK-027 and TASK-028, then verify this.
 
 ## History
 - 2026-12-01 07:45 created by you (quick-add)
@@ -32,3 +41,4 @@ tasks: TASK-027, TASK-028
 - 2026-12-01 08:34 the task in front (TASK-028) started in parallel; now after TASK-027
 - 2026-12-01 08:34 you started it now, in parallel with TASK-027
 - 2026-12-01 08:35 you started it in parallel; its work is TASK-027 and TASK-028, so Claude isn't building it separately (that would do the same work twice). It's done when both are, after an end-to-end check
+- 2026-12-01 08:40 Claude marked it done: its work is TASK-027 and TASK-028 (checked together); waiting for you to review
