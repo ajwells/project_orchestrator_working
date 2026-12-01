@@ -167,6 +167,10 @@
   .kv { display: grid; grid-template-columns: 110px 1fr; gap: 4px 12px; font-size: 13.5px; margin: 14px 0; padding: 12px 0; border-block: 1px solid var(--line); }
   .kv span:nth-child(odd) { color: var(--muted); }
   .md h4 { margin: 16px 0 4px; font-size: 14px; } .md p, .md ul { margin: 4px 0; font-size: 14px; }
+  /* BUG-014: a feature's discovery round: waiting line, then a link to the round and its state */
+  a.rbtn.dround, .rbtn.dround { background: var(--accent); border-color: var(--accent); color: #fff; text-decoration: none; display: inline-block; }
+  .dstate { font-size: 12.5px; color: var(--muted); } .dstate.ans { color: var(--good); font-weight: 600; }
+  .doff { font-size: 13px; color: var(--muted); } .doff code { font: 12.5px var(--mono); color: var(--ink); }
   /* TASK-020: plan changes (a feature's discovery round -> a diff of the milestones -> the change log) */
   .pc { border: 1px solid var(--line); border-radius: 12px; padding: 10px 14px 2px; margin: 10px 0; background: var(--card); }
   .pc-h { display: flex; gap: 8px; align-items: baseline; flex-wrap: wrap; font-size: 14px; } .pc-h .sp { flex: 1; } .pc-h small { color: var(--muted); }
@@ -767,6 +771,29 @@
     propose: { label: "Propose a fix", sec: "Proposed fix", doing: "writing a fix proposal", tip: "Claude proposes a fix for you to approve before any code changes" },
     evidence: { label: "Gather evidence", sec: "Evidence gathered", doing: "gathering evidence", tip: "Claude runs and checks things to show whether it works or not. No code changes" } };
   const workSecs = (i, sec) => (i.body.match(new RegExp("^##\\s+" + sec + "\\b.*$", "gmi")) || []);
+  /* BUG-014: Run a discovery round -> "Claude is making it" -> Open the discovery round (newest round: wins), with its state.
+     Answered = the round's answers were logged as decisions (source: round:<board>#n); the feedback files
+     themselves usually sit outside .planner, where the page can't read them. */
+  const roundOf = i => String(i.h.round || "").trim().split(/[\\/]/).pop();
+  function discoverBit(i) {
+    const id = i.h.id, r = roundOf(i), w = (UI.discovering || {})[id];
+    if (w && r === w.was && Date.now() - w.t < 30 * 60e3)
+      return `<span class="xwait">${claudeOn() ? "Claude is making a discovery round; it opens here when ready" : "Asked. Claude makes it when a session connects"}</span>`;
+    if (r) {
+      const board = r.replace(/\.html?$/i, ""), src = "round:" + board.toLowerCase() + "#";
+      const made = D.filter(d => String(d.h.source || "").trim().toLowerCase().startsWith(src)).map(d => String(d.h.made || "")).filter(Boolean).sort()[0];
+      const today = stampNow().slice(0, 10), when = made && (made.slice(0, 10) === today ? made.slice(11, 16) : made);
+      const state = made ? `<span class="dstate ans">answered at ${esc(when)}</span>` : `<span class="dstate">waiting for your answers</span>`;
+      const pages = String((P && P.h.pages) || "").trim().replace(/\\/g, "/").replace(/^\.\//, "").replace(/\/+$/, "");
+      const inPlanner = !pages || /^\.planner(\/|$)/.test(pages);
+      const link = FS && FS.kind === "server"
+        ? `<a class="rbtn dround" href="/${encodeURIComponent(r)}" target="_blank" rel="noopener" title="${esc(r)}">Open the discovery round →</a>`
+        : inPlanner ? `<button class="rbtn dround" data-roundopen="${esc(id)}" title="${esc(r)}">Open the discovery round →</button>`
+        : `<span class="doff">Round ready: <code>${esc(r)}</code>. Open it from the server (the pages are in <code>${esc(pages)}/</code>)</span>`;
+      return link + state;
+    }
+    return i.h.type === "feature" && ["inbox", "planned"].includes(i.h.status) ? `<button class="rbtn" data-discover="${esc(id)}" title="Claude asks you a short round of questions about this feature, then proposes a change to the plan for you to approve">Run a discovery round</button>` : "";
+  }
   function workBox(i) {
     if (["doing", "dismissed", "merged"].includes(i.h.status)) return "";
     const id = i.h.id, a = UI.asking[id];
@@ -777,9 +804,9 @@
     return `<div class="work">${lastProp && !approved && ["inbox", "planned", "later"].includes(i.h.status) ? `<div class="ract prop"><span><b>Claude proposed a fix</b> (above). Nothing changes until you approve it.</span><span class="sp"></span>
           <button class="rbtn ok" data-approve="${esc(id)}" title="Claude starts the item and builds this fix">▶ Approve &amp; start</button><button class="rbtn" data-notthis="${esc(id)}" title="Tell Claude what to change in the chat">Not this…</button></div>` : ""}
       <div class="xask">${waiting
-        ? `<span class="xwait">${claudeOn() ? `Claude is ${WORK[a.kind].doing}; it appears in the item by itself` : `Asked to ${WORK[a.kind].label.toLowerCase()}. Claude does it when a session connects to this project`}</span>`
+        ? `<span class="xwait">${claudeOn() ? `Claude is ${WORK[a.kind].doing}; it appears in the item by itself` : `Asked to ${WORK[a.kind].label.toLowerCase()}. Claude does it when a session connects to this project`}</span>` + discoverBit(i)
         : kinds.map(k => `<button class="rbtn" data-work="${k}" data-id="${esc(id)}" title="${WORK[k].tip}">${WORK[k].label}</button>`).join("")
-          + (i.h.type === "feature" && ["inbox", "planned"].includes(i.h.status) ? `<button class="rbtn" data-discover="${esc(id)}" title="Claude asks you a short round of questions about this feature, then proposes a change to the plan for you to approve">Run a discovery round</button>` : "")
+          + discoverBit(i)
           + `<span class="foot" style="margin:0">${kinds.length > 1 ? "Not ready for a fix? Claude can look first. Nothing in the code changes." : "Claude checks it again and adds what it finds."}</span>`}</div></div>`;
   }
   /* Start button: planned -> Claude takes it (branch, doing, progress note). Pending until the file says doing. */
@@ -1837,7 +1864,22 @@
   app.addEventListener("click", e => {
     const b = e.target.closest("button"); if (!b) return;
     const d = b.dataset, pc = id => PC.find(x => x.h.id === id);
-    if (d.discover) run(() => askClaude("discover", d.discover), claudeOn() ? `Asked Claude for a discovery round on ${d.discover}` : `${d.discover}: the discovery round is queued until a Claude session connects`);
+    if (d.discover) {
+      const i = I.find(x => x.h.id === d.discover); if (!i) return;
+      (UI.discovering = UI.discovering || {})[i.h.id] = { t: Date.now(), was: roundOf(i) }; saveUI();
+      run(() => askClaude("discover", d.discover), claudeOn() ? `Asked Claude for a discovery round on ${d.discover}` : `${d.discover}: the discovery round is queued until a Claude session connects`);
+    }
+    else if (d.roundopen) {   /* BUG-014: folder mode: open the round from .planner/rounds (or the pages: folder inside .planner) */
+      const i = I.find(x => x.h.id === d.roundopen); if (!i) return;
+      const r = roundOf(i), pages = String((P && P.h.pages) || "").trim().replace(/\\/g, "/").replace(/^\.\//, "").replace(/\/+$/, "");
+      const dir = pages ? pages.replace(/^\.planner\/?/, "") : "rounds", w = window.open("", "_blank");
+      FS.url((dir ? dir + "/" : "") + r).then(u => {
+        if (u) { if (w) w.location.href = u; else window.open(u, "_blank"); return; }
+        if (w) w.close();
+        flashMsg = `Couldn't find ${r} in .planner/${dir || ""}: open it from the server`; flashErr = true; render();
+        setTimeout(() => { flashMsg = ""; render(); }, 4000);
+      });
+    }
     else if (d.pcok) { const x = pc(d.pcok); if (x) run(async () => { await saveItem(x, { status: "approved" }, "you approved it"); await askClaude("planchange", x.h.id, "approve"); },
       `${x.h.id} approved${claudeOn() ? "; Claude applies it to the milestones" : "; Claude applies it when a session connects"}`); }
     else if (d.pcno) { UI.pcnoting = UI.pcnoting === d.pcno ? null : d.pcno; saveUI(); render();

@@ -158,6 +158,7 @@ Plan tab, and approved changes are kept in a change log.
    "done" means for it. Use the board name `<ID>-discover` (the round's `id`, so the page is
    `<ID>-discover.html`), and link it from the item: `round: <ID>-discover.html` in the header, plus a
    history line. Tell the user in a line or two where the round is.
+   Always set `round:` on the item as soon as a round is ready, including a follow-up round (`<ID>-discover-2.html`, …): the newest round wins, and the page's "Open the discovery round" link and waiting line go by it.
 2. **When that round is sent** (`feedback-<ID>-discover`): handle it as any sent round (status
    messages while you work), then write a plan change, `.planner/plan-changes/PC-NNN.md` (the next free
    number):
