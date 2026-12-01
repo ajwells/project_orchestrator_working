@@ -43,6 +43,7 @@ import json
 import os
 import shutil
 import sys
+import time
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 PAGE = os.path.join(HERE, "..", "assets", "tracker.html")
@@ -362,6 +363,114 @@ def items(root):
     return out
 
 
+def replace_retry(tmp, path, wait=2.0):
+    """os.replace, retried for up to `wait` s while Windows refuses it because another process has
+    `path` open (the page server reading it, a hook) (BUG-016). Removes `tmp` if it finally fails.
+    (The same as in serve_board.py: the scripts are standalone.)"""
+    end = time.time() + wait
+    while True:
+        try:
+            os.replace(tmp, path)
+            return
+        except PermissionError:
+            if time.time() >= end:
+                try:
+                    os.remove(tmp)
+                except OSError:
+                    pass
+                raise
+            time.sleep(0.002)
+
+
+def unique_tmp(path):
+    """A temp name no other writer uses (BUG-016: they all shared `<path>.tmp`)."""
+    return f"{path}.{os.getpid()}.{os.urandom(4).hex()}.tmp"
+
+
+def write_atomic(path, text):
+    tmp = unique_tmp(path)
+    try:
+        with open(tmp, "w", encoding="utf-8") as f:
+            f.write(text)
+    except BaseException:
+        try:
+            os.remove(tmp)
+        except OSError:
+            pass
+        raise
+    replace_retry(tmp, path)
+
+
+STATUS_LOCK_STALE = 5.0  # s: a lock older than this was left by a crashed writer; take it over
+
+
+def _status_lock(lock):
+    """Take <planner>/status/claude.lock (created exclusively). True when taken; False if it couldn't
+    be had within ~10 s (the update then goes ahead without it rather than block forever)."""
+    end = time.time() + 2 * STATUS_LOCK_STALE
+    while True:
+        try:
+            fd = os.open(lock, os.O_CREAT | os.O_EXCL | os.O_WRONLY)
+            try:
+                os.write(fd, str(os.getpid()).encode())
+            finally:
+                os.close(fd)
+            return True
+        except FileExistsError:
+            try:
+                if time.time() - os.path.getmtime(lock) > STATUS_LOCK_STALE:
+                    os.remove(lock)
+                    continue
+            except OSError:
+                pass
+        except OSError:  # e.g. Windows: the lock is being deleted right now
+            pass
+        if time.time() >= end:
+            return False
+        time.sleep(0.001)
+
+
+def update_status(planner, change):
+    """BUG-016: the one way every writer updates <planner>/status/claude.json (as in serve_board.py).
+    Under a short lock (status/claude.lock): read the file, `change(st)` it in place (return False to
+    leave it as it was), write it to a unique temp file and replace, retrying while Windows says it's
+    in use. Returns the new status. Raises only if the replace still fails after the retries."""
+    d = os.path.join(planner, "status")
+    os.makedirs(d, exist_ok=True)
+    p = os.path.join(d, "claude.json")
+    lock = os.path.join(d, "claude.lock")
+    got = _status_lock(lock)
+    try:
+        st = {}
+        try:
+            with open(p, encoding="utf-8") as f:
+                st = json.load(f)
+        except Exception:
+            pass
+        if not isinstance(st, dict):
+            st = {}
+        if change(st) is not False:
+            write_atomic(p, json.dumps(st, indent=2, ensure_ascii=False))
+        return st
+    finally:
+        if got:
+            try:
+                os.remove(lock)
+            except OSError:
+                pass
+
+
+def carry_changes(st, before, after):
+    """Apply to `st` what turned `before` into `after` (keys removed, added or changed), so a change
+    worked out on an earlier read doesn't undo what another writer did since."""
+    for k in before:
+        if k not in after:
+            st.pop(k, None)
+    for k, v in after.items():
+        if k not in before or before[k] != v:
+            st[k] = v
+
+
 def session_start(args):
     repo = os.path.abspath(args.repo)
     root = os.path.join(repo, ".planner")
@@ -376,14 +485,13 @@ def session_start(args):
         cp = os.path.join(root, "status", "claude.json")
         with open(cp, encoding="utf-8") as f:
             cst = json.load(f)
+        seen = dict(cst) if isinstance(cst, dict) else {}  # BUG-016: what changes below is applied under the lock
         if isinstance(cst, dict) and ("waiting" in cst or "wrapup" in cst):
             cst.pop("waiting", None)
             wrapped = cst.pop("wrapup", None)
             if isinstance(wrapped, dict) and wrapped.get("at"):
                 cst["wrapped_at"] = wrapped["at"]  # BUG-017: the page forgets a Wrap up press made before this
-            with open(cp + ".tmp", "w", encoding="utf-8") as f:
-                json.dump(cst, f, indent=2, ensure_ascii=False)
-            os.replace(cp + ".tmp", cp)
+            update_status(root, lambda st: carry_changes(st, seen, cst))
     except Exception:
         pass
     proj, _ = read_doc(os.path.join(root, "project.md")) if os.path.isfile(os.path.join(root, "project.md")) else ({}, "")
@@ -629,10 +737,7 @@ def usage(args):
             out["at"] = int(datetime.now().timestamp() * 1000)
             p = os.path.join(pl, "status", "usage.json")
             os.makedirs(os.path.dirname(p), exist_ok=True)
-            tmp = p + ".tmp"
-            with open(tmp, "w", encoding="utf-8") as f:
-                json.dump(out, f, indent=2)
-            os.replace(tmp, p)
+            write_atomic(p, json.dumps(out, indent=2))  # BUG-016: unique temp name, replace retried
     except Exception:
         pass
     try:
@@ -699,51 +804,52 @@ def attention(args):
         p = os.path.join(os.path.abspath(args.repo), ".planner", "status", "claude.json")
         if not os.path.isdir(os.path.dirname(p)):
             return 0
-        try:
-            with open(p, encoding="utf-8") as f:
-                st = json.load(f)
-        except Exception:
-            st = {}
-        now = int(datetime.now().timestamp() * 1000)
-        w = st.get("waiting") if isinstance(st.get("waiting"), dict) else {}
-        old = w.get("prompts")
-        if isinstance(old, list):
-            prompts = [x for x in old if isinstance(x, dict)]
-        elif w:  # the single flag an older hook wrote: keep it as a prompt with no id
-            prompts = [{"id": "", "tool": "", "what": str(w.get("message", "")), "item": w.get("item", ""), "at": w.get("at", now)}]
-        else:
-            prompts = []
-        before = json.dumps(prompts)
-        event = data.get("hook_event_name", "")
-        tid = str(data.get("tool_use_id", "") or "")
-        msg = str(data.get("message", ""))
-        if event == "PermissionRequest":
-            prompts = [x for x in prompts if x.get("id")]  # a Notification fallback for this same prompt isn't needed
-            if not any(x.get("id") == tid for x in prompts) or not tid:
-                prompts.append({"id": tid, "tool": str(data.get("tool_name", "")), "what": prompt_what(data),
-                                "item": st.get("item", ""), "at": now})
-        elif event == "Notification":
-            if not ("permission" in msg.lower() or data.get("notification_type") == "permission_prompt"):
-                return 0
-            if any(x.get("id") for x in prompts):
-                return 0  # this Claude Code has PermissionRequest: those entries already say it
-            prompts = [{"id": "", "tool": "", "what": msg[:300], "item": st.get("item", ""), "at": now}]
-        elif event in ("PostToolUse", "PostToolUseFailure", "PermissionDenied"):  # only that call's prompt goes
-            prompts = [x for x in prompts if x.get("id") and x.get("id") != tid]
-        else:
-            return 0
-        if json.dumps(prompts) == before:
-            return 0
-        if prompts:
-            f0 = prompts[0]
-            st["waiting"] = {"kind": "permission", "message": " ".join(x for x in (f0.get("tool", ""), f0.get("what", "")) if x)[:300],
-                             "item": f0.get("item", ""), "at": f0.get("at", now), "prompts": prompts}
-        else:
-            st.pop("waiting", None)
-        tmp = p + ".tmp"
-        with open(tmp, "w", encoding="utf-8") as f:
-            json.dump(st, f, indent=2, ensure_ascii=False)
-        os.replace(tmp, p)
+        if data.get("hook_event_name") in ("PostToolUse", "PostToolUseFailure", "PermissionDenied"):
+            try:  # most tool calls: no prompt is open, nothing to clear, so don't take the lock
+                with open(p, encoding="utf-8") as f:
+                    if "waiting" not in json.load(f):
+                        return 0
+            except Exception:
+                pass
+
+        def change(st):  # BUG-016: under the status lock, so a heartbeat or step can't undo it
+            now = int(datetime.now().timestamp() * 1000)
+            w = st.get("waiting") if isinstance(st.get("waiting"), dict) else {}
+            old = w.get("prompts")
+            if isinstance(old, list):
+                prompts = [x for x in old if isinstance(x, dict)]
+            elif w:  # the single flag an older hook wrote: keep it as a prompt with no id
+                prompts = [{"id": "", "tool": "", "what": str(w.get("message", "")), "item": w.get("item", ""), "at": w.get("at", now)}]
+            else:
+                prompts = []
+            before = json.dumps(prompts)
+            event = data.get("hook_event_name", "")
+            tid = str(data.get("tool_use_id", "") or "")
+            msg = str(data.get("message", ""))
+            if event == "PermissionRequest":
+                prompts = [x for x in prompts if x.get("id")]  # a Notification fallback for this same prompt isn't needed
+                if not any(x.get("id") == tid for x in prompts) or not tid:
+                    prompts.append({"id": tid, "tool": str(data.get("tool_name", "")), "what": prompt_what(data),
+                                    "item": st.get("item", ""), "at": now})
+            elif event == "Notification":
+                if not ("permission" in msg.lower() or data.get("notification_type") == "permission_prompt"):
+                    return False
+                if any(x.get("id") for x in prompts):
+                    return False  # this Claude Code has PermissionRequest: those entries already say it
+                prompts = [{"id": "", "tool": "", "what": msg[:300], "item": st.get("item", ""), "at": now}]
+            elif event in ("PostToolUse", "PostToolUseFailure", "PermissionDenied"):  # only that call's prompt goes
+                prompts = [x for x in prompts if x.get("id") and x.get("id") != tid]
+            else:
+                return False
+            if json.dumps(prompts) == before:
+                return False
+            if prompts:
+                f0 = prompts[0]
+                st["waiting"] = {"kind": "permission", "message": " ".join(x for x in (f0.get("tool", ""), f0.get("what", "")) if x)[:300],
+                                 "item": f0.get("item", ""), "at": f0.get("at", now), "prompts": prompts}
+            else:
+                st.pop("waiting", None)
+        update_status(os.path.dirname(os.path.dirname(p)), change)
     except Exception:
         pass
     return 0
