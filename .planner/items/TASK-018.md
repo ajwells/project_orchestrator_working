@@ -37,3 +37,4 @@ The Decisions tab lists decisions grouped by area (protocol, UI, build …). A d
 - 2026-11-30 18:57 Claude started it in parallel with BUG-008 and the rest of T4, in its own worktree on branch item/TASK-018-decisions-tab-grouped-by-area
 - 2026-11-30 19:00 Claude marked it done on branch item/TASK-018-decisions-tab-grouped-by-area (worked in parallel, in its own worktree); waiting for you to review
 - 2026-11-30 19:04 you verified it
+- 2026-11-30 22:42 Claude merged the branch into main and deleted it and its worktree (resolved a conflict in tracker.html where needed)
