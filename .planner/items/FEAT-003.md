@@ -53,3 +53,4 @@ base: item/FEAT-002-continue-queue
 - 2026-11-30 18:16 Claude started it on branch item/FEAT-003-queue-controls, stacked on FEAT-002 (done, not merged yet), building the approved fix
 - 2026-11-30 18:18 Claude marked it done on branch item/FEAT-003-queue-controls (stacked on FEAT-002); waiting for you to review
 - 2026-11-30 18:19 you verified it
+- 2026-11-30 18:20 Claude merged item/FEAT-003-queue-controls into main and deleted the branch

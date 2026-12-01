@@ -80,6 +80,7 @@
   .dw { font-size: 12.5px; color: var(--muted); margin: 6px 0 0 42px; }
   .dw b { font-weight: 600; }
   .items { margin: 10px 0 0 42px; display: grid; gap: 6px; }
+  .items, .rr { grid-template-columns: minmax(0, 1fr); }  /* a column can shrink to the box, so long titles end in … (BUG-002) */
   .it { display: flex; align-items: center; gap: 10px; padding: 7px 11px; border: 1px solid var(--line); border-radius: 8px; background: var(--card); font-size: 14px; }
   .iid { font: 600 12px var(--mono); flex: none; }
   .iid.bug { color: var(--bad); } .iid.feature { color: var(--accent); } .iid.task { color: var(--muted); }
