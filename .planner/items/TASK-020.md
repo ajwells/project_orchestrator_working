@@ -15,3 +15,4 @@ A new feature gets its own short round of questions. The answers become a propos
 
 ## History
 - 2026-11-29 21:30 created by seeding (plan)
+- 2026-11-30 20:49 you pressed Start (in parallel with TASK-016)
