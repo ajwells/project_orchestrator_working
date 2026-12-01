@@ -34,3 +34,4 @@ Start several items at once. Each runs in its own git worktree so the changes do
 - 2026-11-30 18:07 Claude started it on branch item/TASK-022-parallel (TASK-015 is merged)
 - 2026-11-30 18:10 Claude marked it done on branch item/TASK-022-parallel; waiting for you to review
 - 2026-11-30 18:13 you verified it
+- 2026-11-30 18:13 Claude merged item/TASK-022-parallel into main and deleted the branch

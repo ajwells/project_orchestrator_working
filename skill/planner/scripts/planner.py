@@ -304,6 +304,14 @@ def review(args):
     if not branch:
         sys.exit(f"{args.item} has no branch: field")
     base = args.base or "main"
+    stacked = (it.get("base") or "").split(" ")[0]
+    if not args.base and stacked and stacked != "main":
+        # FEAT-002: built on another item's branch. Compare with it while it's unmerged, so the
+        # review shows only this item's own changes.
+        has = subprocess.run(["git", "-C", repo, "rev-parse", "--verify", "--quiet", stacked], capture_output=True).returncode == 0
+        merged = has and subprocess.run(["git", "-C", repo, "merge-base", "--is-ancestor", stacked, "main"], capture_output=True).returncode == 0
+        if has and not merged:
+            base = stacked
     rng = f"{base}...{branch}"
     excl = ["--", ".", ":(exclude).planner"]
     stat = git(repo, "diff", "--stat=100", rng, *excl).rstrip()

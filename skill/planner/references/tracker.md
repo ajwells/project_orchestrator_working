@@ -118,9 +118,9 @@ after handling every event**, or the page shows Claude as not connected.
 
 ### Starting an item (`planner-start-<ID>`)
 
-1. If `note` says `queue after X` (the page has set `queued: after X` on the item), Claude is still busy with X. Leave it planned, and start it once X is verified and merged, so it builds on X. When you start it, delete the `queued:` field.
+1. If `note` says `queue after X` (the page has set `queued: after X` on the item), Claude is still busy with X. Leave it planned, and start it **as soon as X is done** (waiting for review), without waiting for the user's verify. If X is merged by then, branch from `main`; if not, stack it on X (below). When you start it, delete the `queued:` field.
 2. Run `git status`. With uncommitted changes, don't branch or stash: ask in the item's chat (`chat/<ID>.md`) what to do with them, and stop.
-3. `git switch -c item/<ID>-<short-slug>` from `main`. Set `status: doing` and `branch:` in the header, and add a history line.
+3. `git switch -c item/<ID>-<short-slug>` from `main`, or from X's branch when stacking. Set `status: doing` and `branch:` in the header (plus `base: <X's branch>` when stacking), and add a history line.
 4. Keep a `## Progress` section on the item as you go: **Now**, **Next** and **Blocked on**, a line each. A new session reads it to pick up where you stopped.
 5. Report each step with `serve_board.py progress` (below), so the strip shows `Claude · <ID> · <step>`.
 6. When it's finished: commit on the branch, set `status: done`, replace `## Progress` with:
@@ -137,6 +137,24 @@ after handling every event**, or the page shows Claude as not connected.
    `planner-reopen-<ID>`: continue on the same branch.
 
 One item at a time: never start a second item while one is in doing, unless the user asked for parallel work.
+
+### Stacked branches (the queue doesn't wait for reviews)
+
+When X is done but not merged and the next queued item starts, it builds on X's unmerged code:
+
+- Branch from X's branch and write `base: item/X-…` on the new item. Its page says "Builds on X, not
+  merged yet", and `planner.py review` compares it with X's branch, so the review shows only its own
+  changes.
+- **Merging goes oldest first.** Merge & done on a stacked item verifies the items it builds on too,
+  and sends their `planner-merge-<ID>` events first (`note: before <ID>`), then its own
+  (`note: after X`). Merge them in that order. After X is merged, the later item's diff against
+  `main` is just its own.
+- **Reopen of an earlier item:** fix it on its own branch, commit, then `git merge` that branch into
+  each item stacked on it (oldest first), so they build on the fixed code, and rerun `planner.py review`
+  for each. Finish the item you're on first unless the user stops it. On a conflict, stop and explain
+  it in the later item's chat.
+- **At most 3 unmerged done items** in a stack (`max_unmerged: 3` in `project.md` changes it). At the
+  limit, wait for a review before starting the next, and say so in the strip with `progress`.
 
 ### Parallel starts (`note: parallel with X`)
 

@@ -157,6 +157,7 @@
   .rhead { display: flex; align-items: center; gap: 8px; } .rhead .sub { flex: 1; }
   .ract { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; background: var(--soft); border-radius: 10px; padding: 10px 12px; margin: 12px 0; font-size: 13.5px; }
   .ract .sp { flex: 1; }
+  .stk { font-size: 13px; margin: 8px 0 0; padding: 6px 10px; border-radius: 8px; background: var(--card); border: 1px dashed var(--line); }
   .sask { font-size: 12.5px; color: var(--muted); white-space: nowrap; }
   pre.code { background: var(--soft); border: 1px solid var(--line); border-radius: 8px; padding: 8px 12px; font: 12px/1.45 ui-monospace, Consolas, monospace; overflow-x: auto; max-height: 360px; margin: 6px 0; }
   .dropz { border: 1.5px dashed var(--line); border-radius: 12px; padding: 12px 14px; margin: 4px 0 18px; font-size: 13.5px; color: var(--muted); transition: background .15s, border-color .15s; }
@@ -510,8 +511,19 @@
     return `<form class="rnote" data-reopen="${esc(i.h.id)}"><input data-rnote placeholder="What isn't right? Claude gets this note (optional)" maxlength="500" autofocus>
       <button class="rbtn">Reopen</button><button type="button" class="rbtn" data-cancel>Cancel</button></form>`;
   }
-  const verifyLabel = i => i.h.branch && !/merged/.test(i.h.branch) ? "✓ Merge & done" : "✓ Verify";
-  const verifyBtn = i => `<button class="rbtn ok" data-verify="${esc(i.h.id)}" title="${i.h.branch && !/merged/.test(i.h.branch) ? `Confirm it's done; Claude merges ${esc(i.h.branch)} into main` : "Confirm it's done"}">${verifyLabel(i)}</button>`;
+  /* stacked branches (FEAT-002): an item whose "base:" is another item's unmerged branch builds on it.
+     below(i) = the unmerged items under it, oldest first; merging i merges those first. */
+  const brOf = i => (i.h.branch || "").split(" ")[0];
+  function below(i, seen = new Set()) {
+    const b = (i.h.base || "").trim(); if (!b || b === "main") return [];
+    const parent = I.find(x => brOf(x) === b && !/merged/.test(x.h.branch || "") && !["verified", "dismissed", "merged"].includes(x.h.status));
+    if (!parent || seen.has(parent.h.id)) return [];
+    seen.add(parent.h.id);
+    return [...below(parent, seen), parent];
+  }
+  const verifyLabel = i => { const st = below(i).map(x => x.h.id);
+    return i.h.branch && !/merged/.test(i.h.branch) ? `✓ Merge & done${st.length ? ` (also merges ${st.join(", ")})` : ""}` : "✓ Verify"; };
+  const verifyBtn = i => `<button class="rbtn ok" data-verify="${esc(i.h.id)}" title="${i.h.branch && !/merged/.test(i.h.branch) ? `Confirm it's done; Claude merges ${below(i).map(x => esc(brOf(x)) + ", then ").join("")}${esc(brOf(i))} into main` : "Confirm it's done"}">${verifyLabel(i)}</button>`;
   function reviewRow(i) {
     return `<div><div class="rvr">${itemRow(i)}${verifyBtn(i)}
       <button class="rbtn" data-reopenask="${esc(i.h.id)}" title="Send it back to doing">Reopen</button></div>
@@ -775,7 +787,7 @@
   }
   function changesBox(i) {
     const r = R[i.h.id];
-    if (!r) return `<p class="none">${i.h.branch ? `Claude hasn't saved the changes for <code>${esc(i.h.branch)}</code> yet. To see them yourself: <code>git diff main...${esc(i.h.branch.split(" ")[0])}</code>` : "This item has no branch, so there's no diff to show."}</p>`;
+    if (!r) return `<p class="none">${i.h.branch ? `Claude hasn't saved the changes for <code>${esc(i.h.branch)}</code> yet. To see them yourself: <code>git diff ${esc(below(i).length ? i.h.base : "main")}...${esc(i.h.branch.split(" ")[0])}</code>` : "This item has no branch, so there's no diff to show."}</p>`;
     const ss = sections(r.body), get = h => (ss.find(s => s.h === h) || {}).text || "";
     const fence = /^(`{3,})diff\n([\s\S]*?)^\1\s*$/m.exec(r.body), diff = fence ? fence[2] : "";
     const commits = get("Commits").split("\n").filter(l => l.trim() && l !== "(none)");
@@ -821,6 +833,7 @@
     const acc = list(i.h.accepted), all = ev.pts.length && ev.pts.every(pt => acc.includes(pt.key));
     return `<div class="rvcard"><div class="rvt">Ready for your review</div>
         <div class="md">${top ? mdLite(top.text) : `<p class="none">Claude left no summary. Check the evidence and the changes below.</p>`}</div>
+        ${below(i).length ? `<p class="stk">Builds on ${below(i).map(x => `<button class="lnk" data-item="${esc(x.h.id)}">${esc(x.h.id)}</button>`).join(", ")}, not merged yet. The changes below are only ${esc(i.h.id)}'s; <b>Merge &amp; done</b> merges ${below(i).length > 1 ? "those" : "it"} first.</p>` : ""}
         ${evidenceBox(i, ev)}
         <div class="ract"><span>${all ? "You accepted the evidence. " : ""}${merges ? `<b>Merge &amp; done</b> merges <code>${esc(i.h.branch)}</code> into main and closes the item.` : "Looks right?"}</span><span class="sp"></span>
           ${verifyBtn(i)}<button class="rbtn" data-reopenask="${esc(i.h.id)}" title="Send it back with a note">Reopen</button></div>
@@ -1013,11 +1026,15 @@
     else if (d.verify) {
       const i = I.find(x => x.h.id === d.verify); if (!i) return;
       UI.reopening = null;
-      run(async () => { await change(i.h.id, { status: "verified" }, "you verified it"); if (i.h.branch) await askClaude("merge", i.h.id); },
-          `${i.h.id} verified${i.h.branch ? `; Claude merges ${i.h.branch}` : ""}`);
+      const st = below(i);   /* stacked: the unmerged items it builds on go first, oldest first */
+      if (st.some(x => x.h.status !== "done") && !confirm(`${i.h.id} builds on ${st.map(x => x.h.id).join(", ")}, which ${st.length > 1 ? "aren't" : "isn't"} finished yet. Merge them all anyway?`)) return;
+      run(async () => {
+        for (const x of st) { await change(x.h.id, { status: "verified" }, `you verified it (with ${i.h.id}, which builds on it)`); await askClaude("merge", x.h.id, `before ${i.h.id}`); }
+        await change(i.h.id, { status: "verified" }, "you verified it"); if (i.h.branch) await askClaude("merge", i.h.id, st.length ? "after " + st.map(x => x.h.id).join(", ") : "");
+      }, `${i.h.id} verified${i.h.branch ? `; Claude merges ${[...st.map(x => x.h.id), i.h.id].join(", then ")}` : ""}`);
     }
     else if ("verifyall" in d) {
-      const its = I.filter(i => i.h.status === "done");
+      const its = I.filter(i => i.h.status === "done").sort((a, b) => below(a).length - below(b).length);   /* bottom of a stack first */
       if (!its.length || !confirm(`Mark all ${its.length} items verified?`)) return;
       run(async () => { for (const i of its) { await change(i.h.id, { status: "verified" }, "you verified it"); if (i.h.branch) await askClaude("merge", i.h.id); } }, `${its.length} items verified`);
     }
