@@ -122,8 +122,8 @@ after handling every event**, or the page shows Claude as not connected.
 1. If `note` says `queue after X` (the page has set `queued: after X` on the item), Claude is still busy with X. Leave it planned, and start it **as soon as X is done** (waiting for review), without waiting for the user's verify. If X is merged by then, branch from `main`; if not, stack it on X (below). When you start it, delete the `queued:` field.
 2. Run `git status`. With uncommitted changes, don't branch or stash: ask in the item's chat (`chat/<ID>.md`) what to do with them, and stop.
 3. `git switch -c item/<ID>-<short-slug>` from `main`, or from X's branch when stacking. Set `status: doing` and `branch:` in the header (plus `base: <X's branch>` when stacking), and add a history line.
-4. Keep a `## Progress` section on the item as you go: **Now**, **Next** and **Blocked on**, a line each. A new session reads it to pick up where you stopped.
-5. Report each step with `serve_board.py progress` (below), so the strip shows `Claude · <ID> · <step>`.
+4. Keep a `## Progress` section on the item as you go: `- **Now:** …`, `- **Next:** …` and `- **Blocked on:** …` (write "nothing" when it isn't blocked), a line each. A new session reads it to pick up where you stopped, and the task's live panel shows Next and Blocked on from it.
+5. Report each step with `serve_board.py progress --item <ID> --step "…"` (below), so the strip shows `Claude · <ID> · <step>`. Every step is also kept in `status/steps/<ID>.json`: the task page's live panel shows them as a timeline with times, the roadmap shows the current one under the task, and a finished task keeps them as "How it went". So report each real step (a few words, the way you'd tell the user), and end with `--done`. After 15 minutes without a step the panel turns grey ("no update").
 6. When it's finished: commit on the branch, set `status: done`, replace `## Progress` with:
    - `## Summary`: 2–4 bullets in plain words: what changed for the user and why. The item page shows it first.
    - `## Evidence`: one `- ` bullet per claim the user can check on its own (a test run and its result, a
