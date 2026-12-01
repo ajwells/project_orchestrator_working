@@ -140,6 +140,11 @@
   .kv { display: grid; grid-template-columns: 110px 1fr; gap: 4px 12px; font-size: 13.5px; margin: 14px 0; padding: 12px 0; border-block: 1px solid var(--line); }
   .kv span:nth-child(odd) { color: var(--muted); }
   .md h4 { margin: 16px 0 4px; font-size: 14px; } .md p, .md ul { margin: 4px 0; font-size: 14px; }
+  /* TASK-020: plan changes (a feature's discovery round -> a diff of the milestones -> the change log) */
+  .pc { border: 1px solid var(--line); border-radius: 12px; padding: 10px 14px 2px; margin: 10px 0; background: var(--card); }
+  .pch { display: flex; gap: 8px; align-items: baseline; flex-wrap: wrap; font-size: 14px; } .pch .sp { flex: 1; } .pch small { color: var(--muted); }
+  .pc .chg { margin-top: 8px; } .pc .ract { margin: 10px 0; }
+  .pclog { margin: 4px 0 0; padding-left: 18px; font-size: 13.5px; } .pclog li { margin: 2px 0; }
   /* TASK-019: what a new Claude session reads first */
   .rolist { list-style: none; margin: 10px 0 8px; padding: 0; display: grid; gap: 6px; grid-template-columns: minmax(0, 1fr); }
   .rorow { display: flex; gap: 10px; align-items: center; padding: 7px 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--card); font-size: 14px; cursor: grab; min-width: 0; }
@@ -410,6 +415,7 @@
 
   /* ---------- state ---------- */
   let FS = null, M = [], I = [], D = [], X = {}, C = {}, R = {}, Q = [], DR = {}, DROPS = [], DCACHE = {}, ST = {}, P = null, bad = [], claude = null, sig = "", busy = false, offline = false;
+  let PC = [], CL = "";   /* TASK-020: plan-changes/PC-*.md and plan-changes/CHANGELOG.md */
   const UI = JSON.parse(localStorage.getItem("planner-ui") || "{}");
   UI.view = UI.view || "roadmap"; UI.tab = UI.tab || "tracker"; UI.open = UI.open || {}; UI.more = UI.more || {}; UI.pending = UI.pending || {}; UI.starting = UI.starting || {}; UI.asking = UI.asking || {}; UI.stopping = UI.stopping || {};
   const saveUI = () => localStorage.setItem("planner-ui", JSON.stringify(UI));
@@ -418,7 +424,8 @@
   async function load(force) {
     const [mf, itf, df, xf, cf, rf] = await Promise.all([FS.list("milestones"), FS.list("items"), FS.list("decisions"), FS.list("explain").catch(() => []), FS.list("chat").catch(() => []), FS.list("review").catch(() => [])]);
     const dpf = await FS.list("drops").catch(() => []);
-    const s = JSON.stringify([mf, itf, df, xf, cf, rf].map(a => a.filter(f => f.name.endsWith(".md")).map(f => f.name + ":" + f.mtime).sort()).concat([dpf.map(f => f.name + ":" + f.mtime).sort()]));
+    const pcf = (await FS.list("plan-changes").catch(() => [])).filter(f => f.name.endsWith(".md"));
+    const s = JSON.stringify([mf, itf, df, xf, cf, rf].map(a => a.filter(f => f.name.endsWith(".md")).map(f => f.name + ":" + f.mtime).sort()).concat([dpf.map(f => f.name + ":" + f.mtime).sort(), pcf.map(f => f.name + ":" + f.mtime).sort()]));
     const st = await FS.read("status/claude.json");
     let c = null; try { c = st ? JSON.parse(st) : null; } catch { c = null; }
     const qf = (await FS.list("queue").catch(() => [])).filter(f => f.name.endsWith(".json")).sort((a, b) => a.name.localeCompare(b.name));
@@ -460,6 +467,8 @@
     for (const f of cf.filter(f => f.name.endsWith(".md"))) { const t = await FS.read("chat/" + f.name), d = t != null && parseDoc(t); if (d && d.h.id) C[d.h.id] = d; }
     for (const f of xf.filter(f => f.name.endsWith(".md"))) { const t = await FS.read("explain/" + f.name), d = t != null && parseDoc(t); if (d && d.h.id) X[d.h.id] = d; }
     const pj = await FS.read("project.md"); P = pj && parseDoc(pj);
+    PC = (await readAll("plan-changes", pcf.filter(f => f.name !== "CHANGELOG.md"))).sort((a, b) => a.h.id.localeCompare(b.h.id, undefined, { numeric: true }));
+    CL = pcf.some(f => f.name === "CHANGELOG.md") ? (await FS.read("plan-changes/CHANGELOG.md")) || "" : "";
     return true;
   }
   async function refresh(force) {
@@ -721,6 +730,7 @@
       <div class="xask">${waiting
         ? `<span class="xwait">${claudeOn() ? `Claude is ${WORK[a.kind].doing}; it appears in the item by itself` : `Asked to ${WORK[a.kind].label.toLowerCase()}. Claude does it when a session connects to this project`}</span>`
         : kinds.map(k => `<button class="rbtn" data-work="${k}" data-id="${esc(id)}" title="${WORK[k].tip}">${WORK[k].label}</button>`).join("")
+          + (i.h.type === "feature" && ["inbox", "planned"].includes(i.h.status) ? `<button class="rbtn" data-discover="${esc(id)}" title="Claude asks you a short round of questions about this feature, then proposes a change to the plan for you to approve">Run a discovery round</button>` : "")
           + `<span class="foot" style="margin:0">${kinds.length > 1 ? "Not ready for a fix? Claude can look first. Nothing in the code changes." : "Claude checks it again and adds what it finds."}</span>`}</div></div>`;
   }
   /* Start button: planned -> Claude takes it (branch, doing, progress note). Pending until the file says doing. */
@@ -1127,12 +1137,37 @@
         <p class="foot">When a session starts here, it gets the commands, then these, top first. Drag to change the order; it's saved as <code>read_order:</code> in <code>.planner/project.md</code>.</p>
         <ol class="rolist">${o.map((k, n) => `<li class="rorow" draggable="true" data-rodrag="${k}"><span class="grip">⋮⋮</span><span class="rn">${n + 1}</span><b>${esc(RO_TXT[k][0])}</b><span class="rd">${esc(RO_TXT[k][1])}</span></li>`).join("")}</ol></div>`;
   }
+  /* TASK-020: a feature's discovery round ends in a plan change (plan-changes/PC-NNN.md): a diff of the milestone files
+     for you to approve. Approved ones are applied by Claude and logged in plan-changes/CHANGELOG.md. */
+  function planChangesCard() {
+    const open = PC.filter(p => String(p.h.status || "proposed").toLowerCase() === "proposed");
+    const log = CL.split(/\r?\n/).filter(l => /^\s*[-*]\s+/.test(l)).map(l => l.replace(/^\s*[-*]\s+/, "")).reverse();
+    /* a plain unified diff gets git's "diff --git" line per file, so diffHtml() can split it */
+    const asGit = d => /^diff --git /m.test(d) ? d : d.replace(/^--- (?:a\/)?(\S+).*\n(?=\+\+\+ )/gm, (m, p) => `diff --git a/${p} b/${p}\n` + m);
+    const one = p => {
+      const body = p.body.replace(/\r\n/g, "\n"), ss = sections(body), why = ss.find(s => /^why$/i.test(s.h));
+      const fence = /^(`{3,})diff\n([\s\S]*?)^\1\s*$/m.exec(body), it = I.find(x => x.h.id === p.h.item);
+      return `<div class="pc"><div class="pch"><span class="iid task">${esc(p.h.id)}</span><b>${esc(p.h.title || (it ? it.h.title : ""))}</b>
+          ${p.h.item ? `<span>from <button class="lnk" data-item="${esc(p.h.item)}">${esc(p.h.item)}</button></span>` : ""}<span class="sp"></span><small>proposed ${esc(p.h.made || "")}</small></div>
+        ${why ? `<div class="md">${mdLite(why.text)}</div>` : ""}
+        <div class="chg">${fence && fence[2].trim() ? diffHtml(asGit(fence[2])) : `<p class="none" style="margin:8px 12px">No diff in <code>.planner/${esc(p.file)}</code>.</p>`}</div>
+        <div class="ract"><span>Nothing in the plan changes until you approve. Claude then applies it to the milestones and logs it.</span><span class="sp"></span>
+          <button class="rbtn ok" data-pcok="${esc(p.h.id)}">✓ Approve</button><button class="rbtn" data-pcno="${esc(p.h.id)}" title="Turn it down with a note for Claude">Not this…</button></div>
+        ${UI.pcnoting === p.h.id ? `<form class="rnote" data-pcreject="${esc(p.h.id)}"><input data-rnote placeholder="What's wrong with it? Claude gets this note" maxlength="500" autofocus>
+          <button class="rbtn">Turn down</button><button type="button" class="rbtn" data-pcnocancel>Cancel</button></form>` : ""}</div>`;
+    };
+    return `<div class="card2"><h3>Plan changes</h3>
+        ${open.length ? open.map(one).join("") : `<p class="none">No plan changes waiting. A feature's <b>Run a discovery round</b> ends in one, shown here as a diff of the milestones for you to approve.</p>`}
+        <h4 class="ch4">Change log</h4>
+        ${log.length ? `<ul class="pclog">${log.map(l => `<li>${esc(l)}</li>`).join("")}</ul>` : `<p class="none">Nothing changed in the plan yet. Approved changes are listed here, newest first (<code>.planner/plan-changes/CHANGELOG.md</code>).</p>`}</div>`;
+  }
   function planTab() {
     const link = P && P.h.plan;
     return `<div class="card2"><h3>The plan</h3>
         ${link ? `<p>The full plan page: <a href="${esc(link)}" target="_blank" rel="noopener">${esc(link)} ↗</a>${FS.kind !== "server" && !/^https?:/.test(link) ? ` <small>(needs the server)</small>` : ""}</p>`
           : `<p class="none">No plan page linked yet. Add <code>plan: &lt;address&gt;</code> to <code>.planner/project.md</code>.</p>`}
-        <p class="foot">The plan living inside this page, with its change log, arrives with the plan-change work in T5. Below: the plan in brief.</p></div>`
+        <p class="foot">Below: changes Claude proposes to the plan, the change log, and the plan in brief.</p></div>`
+      + planChangesCard()
       + readOrderCard()
       + M.map(m => `<div class="ms"><div class="mh"><span class="mid">${esc(m.h.id)}</span><span class="mname">${esc(m.h.name)}</span></div>
           ${bullets(m.body, "What gets built").length ? `<div class="dw"><b>Builds:</b> ${bullets(m.body, "What gets built").map(esc).join(" · ")}</div>` : ""}
@@ -1603,6 +1638,28 @@
   app.addEventListener("click", e => {
     const b = e.target.closest("[data-roreset]"); if (!b) return;
     run(() => saveReadOrder(null), "Back to the default order");
+  });
+  /* TASK-020: Run a discovery round (feature items); plan changes: ✓ Approve / Not this… */
+  app.addEventListener("click", e => {
+    const b = e.target.closest("button"); if (!b) return;
+    const d = b.dataset, pc = id => PC.find(x => x.h.id === id);
+    if (d.discover) run(() => askClaude("discover", d.discover), claudeOn() ? `Asked Claude for a discovery round on ${d.discover}` : `${d.discover}: the discovery round is queued until a Claude session connects`);
+    else if (d.pcok) { const x = pc(d.pcok); if (x) run(async () => { await saveItem(x, { status: "approved" }, "you approved it"); await askClaude("planchange", x.h.id, "approve"); },
+      `${x.h.id} approved${claudeOn() ? "; Claude applies it to the milestones" : "; Claude applies it when a session connects"}`); }
+    else if (d.pcno) { UI.pcnoting = UI.pcnoting === d.pcno ? null : d.pcno; saveUI(); render();
+      const f = document.querySelector("[data-pcreject] [data-rnote]"); if (f) f.focus(); }
+    else if ("pcnocancel" in d) { UI.pcnoting = null; saveUI(); render(); }
+  });
+  app.addEventListener("submit", e => {
+    const id = e.target.dataset.pcreject; if (!id) return;
+    e.preventDefault();
+    const x = PC.find(y => y.h.id === id); if (!x) return;
+    const note = (e.target.querySelector("[data-rnote]").value || "").trim();
+    UI.pcnoting = null; saveUI();
+    run(async () => {
+      await saveItem(x, { status: "rejected" }, `you turned it down${note ? ": " + note.replace(/\s+/g, " ") : ""}`);
+      await askClaude("planchange", id, note);
+    }, `${id} turned down; the plan stays as it is`);
   });
   /* board: drag between columns = status; inside planned = order */
   let dragId = null;

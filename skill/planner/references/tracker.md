@@ -21,6 +21,7 @@ Contents
   explain/          TASK-011.md: Claude's saved explanations of an item, one section per "Explain more"
   drops/            <DROP>.json: a log or capture the user dropped on the page; <DROP>.md: what Claude drafted from it
   review/           TASK-011.md: the item branch's changes against main (written by `planner.py review`)
+  plan-changes/     PC-001.md: a change to the milestones proposed after a feature's discovery round; CHANGELOG.md
   queue/            requests made while no Claude session was listening; the next `wait` runs them first
   status/           claude.json: Claude's heartbeat and current step   (git-ignored)
   events/           requests from a folder-mode page                    (git-ignored)
@@ -125,11 +126,71 @@ after handling every event**, or the page shows Claude as not connected.
 | `planner-investigate-<ID>` | the user wants the cause found before any fix. Read the code, logs and history, reproduce it if you can, and change no code. Add `## Findings · YYYY-MM-DD HH:MM` to the item (above `## History`): what happens, the likely cause with file:line references, how sure you are, and which button would fit next (Propose a fix, Gather evidence, or plan it), without describing a fix. No fix, no code sketch and no "the fix is…" line: that belongs to Propose a fix. Keep earlier Findings sections. |
 | `planner-propose-<ID>` | the user wants a fix proposed, not made. Change no code. Add `## Proposed fix · YYYY-MM-DD HH:MM` to the item: the change in a few bullets (files, approach), why this one, the risks and how you'd test it, and a short diff sketch if it helps. The page shows **Approve & start** and **Not this…** under it. Approval sets `approved: Proposed fix · <time>` and sends `planner-start-<ID>` with `note: approved fix: …`: build that proposal, not a different one. **Not this…** arrives as a chat message: answer it, and write a new `## Proposed fix` section if asked. |
 | `planner-evidence-<ID>` | the user wants proof that something works or doesn't. Run the tests, scripts or replays that bear on it and change no code. Add `## Evidence gathered · YYYY-MM-DD HH:MM`: what you ran (exact commands), what came out, and what it shows. On a done item, this is extra proof for the review. |
+| `planner-discover-<ID>` | the user pressed **Run a discovery round** on a feature item. Build a short round about it; see "A feature's discovery round" below. |
+| `planner-planchange-<PC>` | the user answered plan change `<PC>` on the Plan tab. `note: approve` (file now `status: approved`): apply its diff to the milestone files and log it. Any other note (file now `status: rejected`): change nothing; the note is why. See "A feature's discovery round" below. |
 | `planner-drop-<DROP>` | the user dropped a log or capture on Needs you; `note` is the file name. Read `drops/<DROP>.json`: `name`, `size`, `kind` (`text` with `parts: [{from, text}]`, where `from` is the first line number of each part, and `cut` when the middle of a big file was left out; or `binary` with `base64`). Draft one **inbox** item per distinct problem (group repeats of the same error into one, skip noise), each with `source: drop`, `drop: <DROP>`, `lines: 120-134, 300` (the real line numbers it points at), `suggest_*` triage, and a `## From the log` section: what happens, how often, and why you think it's a problem. For binary captures, point at offsets or frames in the text instead of `lines:`. Check existing items first and use `suggest_dup` rather than drafting a duplicate. Then write `drops/<DROP>.md` (`id: <DROP>`, `name:`, `items: BUG-004, BUG-005`) with a few lines on what you found and what you skipped: the page shows it next to the file. |
 | `planner-cancel-<ID>` | the user pressed **■ Stop** on the item in doing. Stop at a safe point: commit whatever is on the branch as `wip: <ID> stopped (<what was in progress>)` (even if tests fail), switch back to `main` (for a worktree item, leave the worktree), set `status: planned`, keep `branch:` (and `base:`/`worktree:`), update `## Progress` so a later start can resume, add a history line, and `progress --item <ID> --done`. Never merge, reset or delete anything. Then start the next queued item as usual. A later `start` on it: switch to its existing branch and carry on from the Progress note. |
 | `planner-decision-<ID>` | the user turned down a proposed decision (`decisions/<ID>.md` is now `status: rejected`); `note` says why. Read the decision and the note. Answer in the decision's `## History`, or write a new proposed decision that `supersedes: <ID>`, and adapt your work to it (undo or change what the call led to). If the note is empty, ask on a round page what's wrong. |
 | `planner-merge-<ID>` | the user verified an item that has a `branch:`. `git switch main`, `git merge --no-ff <branch>`, delete the branch (after `planner.py worktree --remove` if the item has a `worktree:`), add a history line. On a conflict, stop and explain it in the item's chat. |
 | `planner-reopen-<ID>` | the user sent a done item back (status is now `doing`); `note` says what isn't right. Read the item, fix it, and mark it done again with new `## Evidence`. If the note is empty, ask on a round page what's wrong. |
+
+### A feature's discovery round
+
+A new feature gets its own short round of questions before it changes the plan. The answers become a
+proposed **plan change**: a diff of the milestone files that the user approves or turns down on the
+Plan tab, and approved changes are kept in a change log.
+
+1. **On `planner-discover-<ID>`:** build a short round about that feature, as in SKILL.md ("A round,
+   start to finish"): playback first (what you take the feature to be, from the item, its chat and
+   explanation), then 2–4 questions about what it should do, where it fits the milestones, and what
+   "done" means for it. Use the board name `<ID>-discover` (the round's `id`, so the page is
+   `<ID>-discover.html`), and link it from the item: `round: <ID>-discover.html` in the header, plus a
+   history line. Tell the user in a line or two where the round is.
+2. **When that round is sent** (`feedback-<ID>-discover`): handle it as any sent round (status
+   messages while you work), then write a plan change, `.planner/plan-changes/PC-NNN.md` (the next free
+   number):
+
+   ````
+   ---
+   id: PC-001
+   item: FEAT-012
+   title: Add replay export to M2           # optional, one line
+   status: proposed                         # proposed · approved · rejected
+   made: 2026-11-30 14:05
+   ---
+
+   ## Why
+   - what the round's answers say, citing them ("Q2: export only the failing frames", "playback ✓ 3")
+
+   ## Change
+   ```diff
+   diff --git a/milestones/M2.md b/milestones/M2.md
+   --- a/milestones/M2.md
+   +++ b/milestones/M2.md
+   @@ -6,3 +6,4 @@
+    ## What gets built
+    - replay viewer
+   +- export the failing frames as a .bin capture
+   ```
+
+   ## History
+   - 2026-11-30 14:05 Claude proposed it from round FEAT-012-discover
+   ````
+
+   `## Change` is a unified diff against the current `.planner/milestones/*.md`, paths relative to
+   `.planner`, one `diff --git` header per file (as `git diff --no-index` writes it); a new milestone is
+   a `new file` diff. Change only milestone files, and nothing yet: the diff is a proposal. Finish the
+   round's status with `--state done` and say in the terminal that the change waits on the Plan tab.
+   If the answers don't change the plan, write no plan change: say so on the item (history line) and in the terminal.
+3. **When the user approves** (`planner-planchange-<PC>`, `note: approve`): apply the diff to the
+   milestone files (check it still applies; if a milestone changed since, redo the diff as a new plan
+   change instead of forcing it), add a history line to the plan change, and append one line to
+   `.planner/plan-changes/CHANGELOG.md` (create it with a `# Plan change log` heading):
+   `- YYYY-MM-DD · PC-001 · FEAT-012 · one-line summary`. The Plan tab shows the log newest first.
+   If the item isn't linked to the milestone it now belongs to, suggest it in `suggest_links` (the user links it).
+4. **When the user turns it down** (`note` is their reason, `status: rejected`): change nothing in
+   the milestones and don't log it. Read the note; answer with a history line on the plan change, or a
+   new plan change if the note says what to do instead, or another short round if it's unclear.
 
 ### Starting an item (`planner-start-<ID>`)
 
