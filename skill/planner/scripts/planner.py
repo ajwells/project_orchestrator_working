@@ -379,6 +379,8 @@ def session_start(args):
         if isinstance(cst, dict) and ("waiting" in cst or "wrapup" in cst):
             cst.pop("waiting", None)
             wrapped = cst.pop("wrapup", None)
+            if isinstance(wrapped, dict) and wrapped.get("at"):
+                cst["wrapped_at"] = wrapped["at"]  # BUG-017: the page forgets a Wrap up press made before this
             with open(cp + ".tmp", "w", encoding="utf-8") as f:
                 json.dump(cst, f, indent=2, ensure_ascii=False)
             os.replace(cp + ".tmp", cp)
