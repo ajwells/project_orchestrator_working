@@ -369,8 +369,13 @@
       c = c || {};
     }
     if (c) c.__s = ssig;
+    const old = claude || {}, wasOn = claudeOn();
     const cChanged = JSON.stringify(c) !== JSON.stringify(claude); claude = c;
-    if (s === sig && !force) return cChanged;
+    const nw = c || {};
+    /* heartbeat or step text only: "status" redraws just the strip, so scrolled boxes stay put.
+       A new step in a task's log (__s) is a full redraw: the live panel and roadmap line show it. */
+    const cKind = !cChanged ? false : old.state === nw.state && old.item === nw.item && old.__q === nw.__q && old.__s === nw.__s && wasOn === claudeOn() ? "status" : true;
+    if (s === sig && !force) return cKind;
     sig = s; bad = [];
     const readAll = async (dir, files) => (await Promise.all(files.filter(f => f.name.endsWith(".md")).map(async f => {
       const p = dir + "/" + f.name, t = await FS.read(p), d = t != null && parseDoc(t);
@@ -393,7 +398,9 @@
     if (busy || !FS) return; busy = true;
     try {
       const changed = await load(force);
-      if (offline) { offline = false; render(); } else if (changed) render();
+      if (offline) { offline = false; render(); }
+      else if (changed === "status") { const el = app.querySelector(".strip"); if (el) el.outerHTML = strip(); else render(); }
+      else if (changed) render();
     } catch (e) {
       /* server gone (restart, reboot): say so and keep polling; it recovers by itself */
       if (!offline) { offline = true; render(); }
@@ -996,6 +1003,10 @@
     const qtype = document.getElementById("qatype") ? document.getElementById("qatype").value : "bug";
     const chOld = app.querySelector("[data-chatin]"), chDraft = chOld ? chOld.value : "", chFocus = chOld && document.activeElement === chOld;
     const msOld = app.querySelector(".msgs"), msAtEnd = !msOld || msOld.scrollTop + msOld.clientHeight >= msOld.scrollHeight - 8;
+    /* keep every scrolled box where it was: keyed by page + first class + index among same-class boxes */
+    const scPage = UI.item || UI.tab + "/" + UI.view, scOld = [];
+    for (const el of app.querySelectorAll("*")) if (el.scrollTop > 0 && el.scrollHeight > el.clientHeight && el.classList[0])
+      scOld.push([el.classList[0], [...app.getElementsByClassName(el.classList[0])].indexOf(el), el.scrollTop]);
     const rnOld = app.querySelector("[data-rnote]"), rnDraft = rnOld ? rnOld.value : "", rnFocus = rnOld && document.activeElement === rnOld;
     const tr = UI.tab === "tracker";
     let body;
@@ -1024,6 +1035,7 @@
     if (rn && rnDraft) { rn.value = rnDraft; if (rnFocus) rn.focus(); }
     const ch = app.querySelector("[data-chatin]");
     if (ch) { if (chDraft) { ch.value = chDraft; grow(ch); } if (chFocus) { ch.focus(); ch.setSelectionRange(ch.value.length, ch.value.length); } }
+    if (scPage === (UI.item || UI.tab + "/" + UI.view)) for (const [k, n, top] of scOld) { const el = app.getElementsByClassName(k)[n]; if (el) el.scrollTop = top; }
     const msNew = app.querySelector(".msgs"); if (msNew && msAtEnd) msNew.scrollTop = msNew.scrollHeight;
     const t = document.getElementById("qat");
     if (t) { t.value = draft; document.getElementById("qatype").value = qtype; if (focus) { t.focus(); t.setSelectionRange(t.value.length, t.value.length); } }
