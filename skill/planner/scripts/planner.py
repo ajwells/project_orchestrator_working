@@ -10,6 +10,7 @@
   py planner.py decide --repo PATH --title "..." [--area A --why W --alternative X --supersedes D-004]
   py planner.py log-round --repo PATH --feedback .planner/feedback/<board>-<time>.md   answers -> decisions
   py planner.py usage --repo PATH     the status line: saves rate_limits to .planner/status/usage.json
+  py planner.py plan-change --repo PATH --apply PC-001   approved plan change -> milestones, tasks, backlog
 
 Creates (never overwrites existing files):
 
@@ -196,6 +197,157 @@ def seed(args):
                     make("bug" if m.group(1) == "FIXME" else "task", text, "inbox", "", "code",
                          f"code:{rel}:{text}", f"\n## Where\n- {rel}:{n}\n")
     print(f"\nseeded {sum(1 for m in made if m[1] == 'planned')} planned, {sum(1 for m in made if m[1] == 'inbox')} inbox items")
+
+
+# ---------- plan-change: an approved plan change becomes work (BUG-015) ----------
+def set_field(text, key, value):
+    """Set (or add) one header field in an item file's text."""
+    m = re.match(r"^(---\r?\n)(.*?)(\r?\n---)", text, re.S)
+    head = m.group(2)
+    if re.search(rf"^{re.escape(key)}:.*$", head, re.M):
+        head = re.sub(rf"^{re.escape(key)}:.*$", lambda _: f"{key}: {value}", head, count=1, flags=re.M)
+    else:
+        head += f"\n{key}: {value}"
+    return m.group(1) + head + m.group(3) + text[m.end():]
+
+
+def add_history(text, line):
+    return text.rstrip("\n") + f"\n- {line}\n"
+
+
+def plan_change(args):
+    """Apply an approved plan change: the milestone diff (from the repo root, into .planner), then one planned
+    task per "What gets built" line it added, its "## Later" ideas as backlog features (status: later), and the
+    feature itself planned under the milestone. Safe to rerun: nothing is made twice."""
+    repo = os.path.abspath(args.repo)
+    root = os.path.join(repo, ".planner")
+    pid = args.apply
+    pc_path = os.path.join(root, "plan-changes", f"{pid}.md")
+    if not os.path.isfile(pc_path):
+        sys.exit(f"no {pc_path}")
+    pc_h, pc_body = read_doc(pc_path)
+    if pc_h.get("status") != "approved" and not args.force:
+        sys.exit(f"{pid} is '{pc_h.get('status')}', not approved (use --force to apply anyway)")
+    m = re.search(r"```diff\r?\n(.*?)\r?\n```", pc_body, re.S)
+    diff = (m.group(1) + "\n") if m else ""
+    stamp = datetime.now().strftime("%Y-%m-%d %H:%M")
+    feature = pc_h.get("item", "")
+
+    # 1. the milestone diff, unless it's already in
+    if diff.strip():
+        tmp = os.path.join(root, "plan-changes", f".{pid}.diff")
+        with open(tmp, "w", encoding="utf-8", newline="\n") as f:
+            f.write(diff)
+        try:
+            run = lambda *a: subprocess.run(["git", "apply", "--directory=.planner", *a, tmp], cwd=repo, capture_output=True, text=True)
+            if run("--check").returncode == 0:
+                r = run()
+                if r.returncode:
+                    sys.exit(f"git apply failed: {r.stderr.strip()}")
+                print(f"  applied  {pid}'s diff to .planner/milestones")
+            elif run("--check", "--reverse").returncode == 0:
+                print(f"  kept     {pid}'s diff is already in the milestones")
+            else:
+                sys.exit(f"{pid}'s diff no longer applies: a milestone changed since. Redo it as a new plan change.")
+        finally:
+            os.remove(tmp)
+
+    # 2. the lines it added under "What gets built", per milestone
+    added = []   # (milestone id, line)
+    for fm in re.finditer(r"^diff --git a/(\S+) b/(\S+)\n(.*?)(?=^diff --git |\Z)", diff, re.M | re.S):
+        mpath = os.path.join(root, fm.group(2))
+        if not fm.group(2).startswith("milestones/") or not os.path.isfile(mpath):
+            continue
+        mh, mbody = read_doc(mpath)
+        builds = bullets(mbody, "What gets built")
+        plus = [re.sub(r"^\+\s*[-*]\s+", "", l) for l in fm.group(3).splitlines() if re.match(r"^\+\s*[-*]\s+", l)]
+        added += [(mh["id"], b) for b in builds if b in plus]
+
+    # 3. make the items (same keys as seed, so seed never makes them twice)
+    items_dir = os.path.join(root, "items")
+    existing, used, planned = {}, {}, 0
+    for fn in os.listdir(items_dir):
+        if fn.endswith(".md"):
+            h, _ = read_doc(os.path.join(items_dir, fn))
+            if h:
+                if h.get("seed"):
+                    existing[h["seed"]] = h.get("id", "")
+                pre, _, n = h.get("id", "").partition("-")
+                if n.isdigit():
+                    used[pre] = max(used.get(pre, 0), int(n))
+                if h.get("status") == "planned":
+                    planned += 1
+    made, tasks, later = [], [], []
+
+    def make(kind, title, status, links, key, body, extra):
+        nonlocal planned
+        if key in existing:
+            return existing[key]
+        pre = PREFIX[kind]
+        used[pre] = used.get(pre, 0) + 1
+        iid = f"{pre}-{used[pre]:03d}"
+        h = {"id": iid, "type": kind, "title": " ".join(title.split())[:200], "status": status, "links": links}
+        if status == "planned":
+            planned += 1
+            h["rank"] = planned
+        h.update(extra)
+        h.update({"source": pid, "created": stamp[:10], "seed": key})
+        write_new(os.path.join(items_dir, f"{iid}.md"), header(h, body + f"\n## History\n- {stamp} created from plan change {pid} (you approved it)\n"))
+        existing[key] = iid
+        made.append(iid)
+        return iid
+
+    why = bullets(pc_body, "Why")
+    for ms, line in added:
+        body = f"\n## What it is\n{line}.\n" + (f"\nFrom {pid}'s rounds" + (f" (feature {feature})" if feature else "") + ":\n" + "".join(f"- {w}\n" for w in why[:4]) if why else "")
+        short = re.sub(r"\s*\([A-Z]+-\d+\)\s*$", "", line.split(": ", 1)[0]) if ": " in line else line   # the title: the part before ": "; the full line is in What it is
+        tasks.append(make("task", short, "planned", ms, f"plan:{ms}:{line}", body, {"part_of": feature} if feature else {}))
+    for i, idea in enumerate(bullets(pc_body, "Later"), 1):
+        body = f"\n## What it is\n{idea}\n\nRaised in {pid}'s rounds" + (f" for {feature}" if feature else "") + " as something to look into later. Kept in the backlog: not planned, never started until you plan it.\n"
+        later.append(make("feature", re.sub(r"[.:]\s.*$", "", idea) or idea, "later", "", f"pc:{pid}:later:{i}", body, {"related": feature} if feature else {}))
+
+    # 4. the feature leaves triage: planned under the milestone(s), with its tasks
+    if feature:
+        fp = os.path.join(items_dir, f"{feature}.md")
+        if os.path.isfile(fp):
+            with open(fp, encoding="utf-8") as f:
+                ft = f.read()
+            fh, _ = read_doc(fp)
+            mss = sorted({ms for ms, _ in added}) or sorted({re.match(r"milestones/([^.]+)", p).group(1) for p in re.findall(r"^\+\+\+ b/(milestones/\S+)", diff, re.M)})
+            links = ", ".join(dict.fromkeys([l.strip() for l in (fh.get("links") or "").split(",") if l.strip()] + mss))
+            before = ft
+            if links:
+                ft = set_field(ft, "links", links)
+            if tasks:
+                ft = set_field(ft, "tasks", ", ".join(dict.fromkeys([x.strip() for x in (fh.get("tasks") or "").split(",") if x.strip()] + tasks)))
+            if fh.get("status") == "inbox":
+                ft = set_field(ft, "status", "planned")
+                if "rank" not in fh:
+                    planned += 1
+                    ft = set_field(ft, "rank", str(planned))
+            if ft != before:
+                ft = add_history(ft, f"{stamp} planned through {pid} (you approved it): " + ", ".join(filter(None, [f"links {links}" if links else "", f"tasks {', '.join(tasks)}" if tasks else "", f"later {', '.join(later)}" if later else ""])))
+                with open(fp, "w", encoding="utf-8", newline="\n") as f:
+                    f.write(ft)
+                print(f"  updated  {fp}")
+
+    # 5. the plan change's history and the change log name what it made (once)
+    if made:
+        with open(pc_path, encoding="utf-8") as f:
+            pt = f.read()
+        pt = add_history(pt, f"{stamp} applied: " + ", ".join(filter(None, [f"tasks {', '.join(tasks)}" if tasks else "", f"backlog {', '.join(later)}" if later else ""])))
+        with open(pc_path, "w", encoding="utf-8", newline="\n") as f:
+            f.write(pt)
+    cl = os.path.join(root, "plan-changes", "CHANGELOG.md")
+    log = open(cl, encoding="utf-8").read() if os.path.isfile(cl) else "# Plan change log\n"
+    if not re.search(rf"· {re.escape(pid)} ·", log):
+        title = pc_h.get("title") or "plan change"
+        log = log.rstrip("\n") + f"\n- {stamp[:10]} · {pid} · {feature or '-'} · {title}\n"
+    if (tasks or later) and not re.search(rf"· {re.escape(pid)} ·.*→", log):
+        log = re.sub(rf"^(- .*· {re.escape(pid)} ·.*)$", lambda mm: mm.group(1) + " → " + ", ".join(tasks + later), log, count=1, flags=re.M)
+    with open(cl, "w", encoding="utf-8", newline="\n") as f:
+        f.write(log)
+    print(f"\n{pid}: {len(tasks)} task(s) {', '.join(tasks) or '-'}; backlog {', '.join(later) or '-'}; feature {feature or '-'}")
 
 
 # ---------- session start: what a new Claude session should know ----------
@@ -1076,6 +1228,10 @@ def main():
     dc.add_argument("--alternative", action="append", help="an option not chosen (repeatable)")
     dc.add_argument("--supersedes", help="D-xxx this replaces: it becomes superseded and links here")
     dc.add_argument("--kind", help="lesson, for Claude's lessons (otherwise it's a choice)")
+    pcx = sub.add_parser("plan-change", help="apply an approved plan change: the diff, its tasks, its backlog ideas, the feature planned")
+    pcx.add_argument("--repo", default=".")
+    pcx.add_argument("--apply", required=True, metavar="PC-NNN")
+    pcx.add_argument("--force", action="store_true", help="apply even if its status is not approved")
     lr = sub.add_parser("log-round", help="a sent round's answers -> accepted decisions (safe to rerun)")
     lr.add_argument("--repo", required=True)
     lr.add_argument("--feedback", required=True, nargs="+", help="the round's feedback .md file(s)")
@@ -1086,7 +1242,7 @@ def main():
     if not os.path.isfile(PAGE):
         sys.exit(f"missing {PAGE}")
     return {"init": init, "seed": seed, "session-start": session_start, "hook": hook, "review": review, "failure": failure, "worktree": worktree,
-            "attention": attention, "decide": decide, "log-round": log_round_cmd, "usage": usage}[args.cmd](args)
+            "attention": attention, "decide": decide, "log-round": log_round_cmd, "usage": usage, "plan-change": plan_change}[args.cmd](args)
 
 
 if __name__ == "__main__":
