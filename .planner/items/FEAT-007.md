@@ -2,12 +2,15 @@
 id: FEAT-007
 type: feature
 title: include the same claude status in the up next section
-status: inbox
+status: planned
 source: you
 created: 2026-11-30
 suggest_links: T2
 suggest_priority: medium
 suggest_why: Up next (FEAT-003) shows the running tasks as "now" with only their title and Stop, while the step line from FEAT-004 sits further down, under the task's row in its milestone. Up next is where you look to see what I'm doing, so the status belongs there too. It's the same area as BUG-006 (starting tasks in Up next, being built now in parallel).
+approved: Proposed fix · 2026-11-30 18:53
+queued: after FEAT-006
+rank: 24
 ---
 
 ## Proposed fix · 2026-11-30 18:53
@@ -32,3 +35,4 @@ suggest_why: Up next (FEAT-003) shows the running tasks as "now" with only their
 - 2026-11-30 18:50 created by you (quick-add)
 - 2026-11-30 18:51 Claude suggested triage: links T2, priority medium (same area as BUG-006)
 - 2026-11-30 18:53 Claude proposed a fix (the step line in Up next too); waiting for your approval
+- 2026-11-30 18:54 you approved Claude's fix (Proposed fix · 2026-11-30 18:53) and it's queued after FEAT-006
