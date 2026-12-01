@@ -9,8 +9,7 @@ suggest_links: T5
 suggest_priority: medium
 suggest_why: Every chat today belongs to an item, so a question about the project as a whole ("what's next?", "why is T4 split this way?") has nowhere to go except a made-up item or the terminal. It fits T5 (Features + the rest), and it reuses the item chat as it is.
 approved: Proposed fix · 2026-12-01 07:30
-branch: item/FEAT-009-add-a-location-to-talk-to-clau
-worktree: D:\claude\planning_skill-worktrees\FEAT-009
+branch: item/FEAT-009-add-a-location-to-talk-to-clau (merged)
 ---
 
 ## Proposed fix · 2026-12-01 07:30
@@ -58,3 +57,4 @@ worktree: D:\claude\planning_skill-worktrees\FEAT-009
 - 2026-12-01 07:36 Claude started it on branch item/FEAT-009-add-a-location-to-talk-to-clau, in parallel with BUG-007 (own worktree, a helper builds it)
 - 2026-12-01 07:42 Claude marked it done on branch item/FEAT-009-add-a-location-to-talk-to-clau (worked in parallel, in its own worktree); waiting for you to review
 - 2026-12-01 07:42 you verified it
+- 2026-12-01 07:44 Claude merged item/FEAT-009-add-a-location-to-talk-to-clau into main (on merging, the tab title now says "Ask Claude", and pasted pictures from FEAT-008 work in this chat)
