@@ -143,6 +143,11 @@ after handling every event**, or the page shows Claude as not connected.
    `.planner/shots/<ID>/` (git-ignored) and appears in the live panel under the step you were on, so the user sees
    the check as it happens. In `## Evidence`, put the picture right in the point it proves, on its own indented
    line: `  ![caption](shots/<ID>/<file>.png)` (the path `shot` printed). The review then shows it inline.
+   **Pictures from the user** are part of the report. The user can paste or drop a PNG or JPEG (up to 5 MB) into
+   quick add or a chat; the page saves it as `.planner/shots/<ID>/you-<time>.png` (through `POST /__fs/upload` in
+   server mode) and links it as `![your screenshot](shots/<ID>/…)` under the item's `## From you` section or in the
+   chat message. Open and look at every one of these pictures (read the file) when you triage, investigate or
+   answer: it often shows the bug better than the words do.
 6. When it's finished: commit on the branch, set `status: done`, replace `## Progress` with:
    - `## Summary`: 2–4 bullets in plain words: what changed for the user and why. The item page shows it first.
    - `## Evidence`: one `- ` bullet per claim the user can check on its own (a test run and its result, a
