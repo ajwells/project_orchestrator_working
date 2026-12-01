@@ -44,6 +44,11 @@
   /* Claude status strip */
   .strip { display: flex; align-items: center; gap: 8px; margin: 10px 0 0; padding: 7px 12px; border-radius: 9px; background: var(--soft);
     border: 1px solid var(--line); font-size: 13.5px; color: var(--muted); }
+  /* BUG-011: usage % from the status line, and the usage limit */
+  .strip .use { font-size: 12px; color: var(--muted); white-space: nowrap; cursor: help; margin-left: 10px; }
+  .strip .use.hi { color: var(--warn); font-weight: 600; }
+  .strip.lim { background: var(--warn-soft); border-color: var(--warn); color: var(--ink); } .strip.lim b { color: var(--warn); } .strip.lim .dot { background: var(--warn); }
+  .qlim { font-size: 12px; color: var(--warn); font-weight: 600; white-space: nowrap; margin-left: 8px; }
   .strip.live { background: var(--accent-soft); border-color: color-mix(in srgb, var(--accent) 35%, transparent); color: var(--ink); }
   .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--muted); flex: none; }
   .strip.live .dot { background: var(--accent); box-shadow: 0 0 0 4px color-mix(in srgb, var(--accent) 25%, transparent); animation: pulse 1.6s infinite; }
@@ -101,6 +106,28 @@
   .it { width: 100%; text-align: left; cursor: pointer; color: var(--ink); }
   button.it:hover { border-color: var(--accent); }
   .items.flat { margin-left: 0; }
+  /* TASK-023: board with a later column, requirement tree, activity feed, since you were last here */
+  .board.b6 { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+  .board.b6 .col[data-col="later"] { border-style: dashed; }
+  @media (max-width: 900px) { .board.b6 { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+  @media (max-width: 560px) { .board.b6 { grid-template-columns: minmax(0, 1fr); } }
+  .rqg .rqs { margin: 10px 0 0 42px; display: grid; gap: 4px; grid-template-columns: minmax(0, 1fr); }
+  .rq { border-left: 2px solid var(--line); padding: 3px 0 5px 12px; min-width: 0; }
+  .rq.bare .rqt { color: var(--muted); }
+  .rqh { display: flex; gap: 10px; align-items: baseline; font-size: 13.5px; min-width: 0; }
+  .rqid { font: 600 12px var(--mono); color: var(--accent); flex: none; min-width: 38px; }
+  .rqt { flex: 1; min-width: 0; }
+  .rqn { font-size: 12px; color: var(--muted); flex: none; white-space: nowrap; }
+  .items.rqi { margin: 5px 0 2px 0; }
+  .ev .who { font-size: 11px; font-weight: 600; border-radius: 999px; padding: 0 7px; margin-right: 8px; background: var(--soft); color: var(--muted); }
+  .ev .who.claude { background: var(--accent-soft); color: var(--accent); }
+  .amore { margin-top: 12px; } .amore small { font-weight: 400; color: var(--muted); }
+  .since { border: 1px solid color-mix(in srgb, var(--accent) 40%, var(--line)); background: var(--accent-soft); border-radius: var(--radius); padding: 12px 16px; margin-bottom: 12px; font-size: 13.5px; }
+  .sinh { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; } .sinh .sp { flex: 1; } .sinh small { color: var(--muted); }
+  .sing { margin-top: 8px; } .sint { font-weight: 600; font-size: 13px; } .sint small { font-weight: 400; color: var(--muted); margin-left: 4px; }
+  .sine { display: flex; gap: 10px; align-items: baseline; padding: 2px 0 2px 12px; min-width: 0; }
+  .sine .t { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .sine .when { margin: 0; }
   /* T4 decisions (TASK-018) */
   .dfil { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 6px; }
   .dfil button { font: 600 12.5px var(--ui); border: 1px solid var(--line); background: var(--card); color: var(--muted); border-radius: 999px; padding: 4px 12px; cursor: pointer; }
@@ -140,6 +167,11 @@
   .kv { display: grid; grid-template-columns: 110px 1fr; gap: 4px 12px; font-size: 13.5px; margin: 14px 0; padding: 12px 0; border-block: 1px solid var(--line); }
   .kv span:nth-child(odd) { color: var(--muted); }
   .md h4 { margin: 16px 0 4px; font-size: 14px; } .md p, .md ul { margin: 4px 0; font-size: 14px; }
+  /* TASK-020: plan changes (a feature's discovery round -> a diff of the milestones -> the change log) */
+  .pc { border: 1px solid var(--line); border-radius: 12px; padding: 10px 14px 2px; margin: 10px 0; background: var(--card); }
+  .pch { display: flex; gap: 8px; align-items: baseline; flex-wrap: wrap; font-size: 14px; } .pch .sp { flex: 1; } .pch small { color: var(--muted); }
+  .pc .chg { margin-top: 8px; } .pc .ract { margin: 10px 0; }
+  .pclog { margin: 4px 0 0; padding-left: 18px; font-size: 13.5px; } .pclog li { margin: 2px 0; }
   /* TASK-019: what a new Claude session reads first */
   .rolist { list-style: none; margin: 10px 0 8px; padding: 0; display: grid; gap: 6px; grid-template-columns: minmax(0, 1fr); }
   .rorow { display: flex; gap: 10px; align-items: center; padding: 7px 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--card); font-size: 14px; cursor: grab; min-width: 0; }
@@ -193,10 +225,28 @@
   .ract .sp { flex: 1; }
   .strip.waitp { background: var(--bad-soft); border-color: var(--bad); color: var(--ink); } .strip.waitp b { color: var(--bad); }
   .strip.waitp .dot { background: var(--bad); animation: wpulse 1s infinite; }
+  /* BUG-009: several tasks: one line (the latest step clipped with …) and a ▾ all N dropdown */
+  .strip.multi { position: relative; white-space: nowrap; } .strip.multi > * { flex: none; } .strip.multi > .sp { flex: 1; }
+  .strip.multi .slast { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+  .sall { font: 600 12.5px var(--ui); color: var(--accent); background: var(--card); border: 1px solid color-mix(in srgb, var(--accent) 35%, transparent); border-radius: 999px; padding: 1px 9px; cursor: pointer; }
+  .sall:hover, .sall.on { background: var(--accent); color: #fff; }
+  .sdrop { position: absolute; top: calc(100% + 4px); left: 0; right: 0; z-index: 6; background: var(--card); border: 1px solid var(--line); border-radius: 9px; box-shadow: 0 8px 24px rgba(0,0,0,.14); padding: 4px; display: flex; flex-direction: column; }
+  .sdrow { display: flex; gap: 10px; align-items: center; width: 100%; border: 0; background: none; border-radius: 6px; padding: 6px 8px; font: 13px var(--ui); color: var(--ink); cursor: pointer; text-align: left; white-space: nowrap; }
+  .sdrow:hover { background: var(--soft); } .sdrow b { flex: none; } .sdrow small { flex: none; color: var(--muted); }
+  .sdrow .sds { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+  .sdrow.stale { color: var(--muted); }
   .waitp .wdot { background: var(--bad); animation: wpulse 1s infinite; } .wline.waitp { color: var(--bad); font-weight: 600; } .wline.waitp small { font-weight: 400; color: var(--muted); }
   .wnow.waitp { color: var(--bad); font-weight: 600; display: flex; gap: 8px; align-items: center; } .wnow.waitp small { font-weight: 400; color: var(--muted); }
   .qrow.waitrow { border-color: var(--bad); background: var(--bad-soft); }
   .shots { display: flex; gap: 8px; flex-wrap: wrap; margin: 5px 0 3px; } .shotw { display: inline-flex; flex-direction: column; max-width: 190px; }
+  /* FEAT-008: pictures pasted or dropped into quick add or a chat, waiting to be sent */
+  .atts { display: flex; gap: 8px; flex-wrap: wrap; align-items: flex-start; margin: -10px 0 14px; } .chat .atts { margin: 0 14px 8px; }
+  .att { position: relative; border: 1px solid var(--line); border-radius: 6px; overflow: hidden; background: var(--card); line-height: 0; }
+  .att img { max-width: 140px; max-height: 90px; display: block; }
+  .att button { position: absolute; top: 3px; right: 3px; width: 22px; height: 22px; border-radius: 999px; border: 0; background: rgba(0,0,0,.6); color: #fff; font-size: 12px; line-height: 22px; cursor: pointer; padding: 0; }
+  .atts .foot { margin: 0; align-self: center; } .atts .attmsg { color: var(--bad); }
+  .qa.over input, .chatf.over textarea { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
+  .msg.you a.shot { margin-top: 4px; }
   a.shot { display: inline-block; border: 1px solid var(--line); border-radius: 6px; overflow: hidden; background: var(--card); line-height: 0; cursor: zoom-in; }
   a.shot img { max-width: 180px; max-height: 120px; display: block; } .md a.shot img { max-width: min(100%, 640px); max-height: 420px; }
   a.shot.missing { padding: 8px; line-height: 1.2; font-size: 12px; color: var(--muted); } a.shot.missing::after { content: "screenshot not found"; }
@@ -290,6 +340,10 @@
   .mdt th { font-size: 12px; color: var(--muted); font-weight: 600; }
   /* chat about an item: .planner/chat/<ID>.md */
   .chat { border: 1px solid var(--line); border-radius: 10px; margin: 14px 0 4px; background: var(--soft); }
+  .chat.proj .msgs { max-height: 62vh; }
+  .chat .askmore { margin: 8px 14px 0; }
+  .msg .mkitem { display: block; margin: 5px 0 1px auto; font: 600 11px var(--ui); color: #fff; background: rgba(255,255,255,.16); border: 1px solid rgba(255,255,255,.45); border-radius: 6px; padding: 2px 8px; cursor: pointer; }
+  .msg .mkitem:hover { background: rgba(255,255,255,.28); }
   .chat .ch { font-size: 11.5px; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); padding: 9px 14px 0; }
   .msgs { display: grid; gap: 8px; padding: 8px 14px 4px; max-height: 420px; overflow-y: auto; }
   .msg { max-width: 86%; border-radius: 12px; padding: 7px 12px; font-size: 13.5px; }
@@ -361,6 +415,10 @@
     async write(p, text) {
       const r = await fetch("/__fs/write", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ path: p, text }) });
       if (!r.ok) throw new Error("the server refused to write " + p);
+    },
+    async writeBytes(p, blob) {   /* FEAT-008: a picture into shots/<ID>/ (the server takes images only, up to 5 MB) */
+      const r = await fetch("/__fs/upload?path=" + encodeURIComponent(p), { method: "POST", headers: { "Content-Type": blob.type || "application/octet-stream" }, body: blob });
+      if (!r.ok) { let m = ""; try { m = (await r.json()).error; } catch {} throw new Error("the server refused the picture" + (m ? ": " + m : "")); }
     }
   };
   function DirFS(root, label) {
@@ -378,7 +436,8 @@
       },
       async read(p) { try { const [d, n] = split(p); return await (await (await (await dir(d, false)).getFileHandle(n)).getFile()).text(); } catch { return null; } },
       async url(p) { try { const [d, n] = split(p); return URL.createObjectURL(await (await (await dir(d, false)).getFileHandle(n)).getFile()); } catch { return null; } },
-      async write(p, text) { const [d, n] = split(p); const fh = await (await dir(d, true)).getFileHandle(n, { create: true }); const w = await fh.createWritable(); await w.write(text); await w.close(); }
+      async write(p, text) { const [d, n] = split(p); const fh = await (await dir(d, true)).getFileHandle(n, { create: true }); const w = await fh.createWritable(); await w.write(text); await w.close(); },
+      async writeBytes(p, blob) { await this.write(p, blob); }   /* createWritable takes a Blob too */
     };
   }
   /* remember the picked folder between visits */
@@ -387,7 +446,8 @@
   const idbSet = async (k, v) => { const db = await idb(); return new Promise(res => { const t = db.transaction("h", "readwrite"); t.objectStore("h").put(v, k); t.oncomplete = res; t.onerror = res; }); };
 
   /* ---------- state ---------- */
-  let FS = null, M = [], I = [], D = [], X = {}, C = {}, R = {}, Q = [], DR = {}, DROPS = [], DCACHE = {}, ST = {}, P = null, bad = [], claude = null, sig = "", busy = false, offline = false;
+  let FS = null, M = [], I = [], D = [], X = {}, C = {}, R = {}, Q = [], DR = {}, DROPS = [], DCACHE = {}, ST = {}, RQ = [], P = null, bad = [], claude = null, sig = "", busy = false, offline = false;
+  let PC = [], CL = "";   /* TASK-020: plan-changes/PC-*.md and plan-changes/CHANGELOG.md */
   const UI = JSON.parse(localStorage.getItem("planner-ui") || "{}");
   UI.view = UI.view || "roadmap"; UI.tab = UI.tab || "tracker"; UI.open = UI.open || {}; UI.more = UI.more || {}; UI.pending = UI.pending || {}; UI.starting = UI.starting || {}; UI.asking = UI.asking || {}; UI.stopping = UI.stopping || {};
   const saveUI = () => localStorage.setItem("planner-ui", JSON.stringify(UI));
@@ -395,8 +455,9 @@
 
   async function load(force) {
     const [mf, itf, df, xf, cf, rf] = await Promise.all([FS.list("milestones"), FS.list("items"), FS.list("decisions"), FS.list("explain").catch(() => []), FS.list("chat").catch(() => []), FS.list("review").catch(() => [])]);
-    const dpf = await FS.list("drops").catch(() => []);
-    const s = JSON.stringify([mf, itf, df, xf, cf, rf].map(a => a.filter(f => f.name.endsWith(".md")).map(f => f.name + ":" + f.mtime).sort()).concat([dpf.map(f => f.name + ":" + f.mtime).sort()]));
+    const dpf = await FS.list("drops").catch(() => []), rqf = await FS.list("requirements").catch(() => []);
+    const pcf = (await FS.list("plan-changes").catch(() => [])).filter(f => f.name.endsWith(".md"));
+    const s = JSON.stringify([mf, itf, df, xf, cf, rf, rqf].map(a => a.filter(f => f.name.endsWith(".md")).map(f => f.name + ":" + f.mtime).sort()).concat([dpf.map(f => f.name + ":" + f.mtime).sort(), pcf.map(f => f.name + ":" + f.mtime).sort()]));
     const st = await FS.read("status/claude.json");
     let c = null; try { c = st ? JSON.parse(st) : null; } catch { c = null; }
     const qf = (await FS.list("queue").catch(() => [])).filter(f => f.name.endsWith(".json")).sort((a, b) => a.name.localeCompare(b.name));
@@ -415,12 +476,20 @@
       c = c || {};
     }
     if (c) c.__s = ssig;
+    /* BUG-011: the usage % saved by the status line (planner.py usage). A new number only redraws the strip;
+       the limit being reached or not (__lim) redraws the page: Up next and the title show it */
+    const ut = await FS.read("status/usage.json").catch(() => null);
+    if (ut !== load.ut) { load.ut = ut; try { U = ut ? JSON.parse(ut) : null; } catch { U = null; } }
+    QT = qf.length ? Math.min(...qf.map(f => +f.mtime || Date.now())) : 0;
+    const un = usageNow(), lim = limitHit() ? "limit" : "";
+    if (un || lim || stalled()) c = c || {};
+    if (c) { c.__u = (un ? un.k + ":" + un.pct + ":" + ut : "") + "|" + (stalled() ? QT : ""); c.__lim = lim; }
     const old = claude || {}, wasOn = claudeOn();
     const cChanged = JSON.stringify(c) !== JSON.stringify(claude); claude = c;
     const nw = c || {};
     /* heartbeat or step text only: "status" redraws just the strip, so scrolled boxes stay put.
        A new step in a task's log (__s) is a full redraw: the live panel and roadmap line show it. */
-    const cKind = !cChanged ? false : old.state === nw.state && old.item === nw.item && old.__q === nw.__q && old.__s === nw.__s && JSON.stringify(old.waiting) === JSON.stringify(nw.waiting) && wasOn === claudeOn() ? "status" : true;
+    const cKind = !cChanged ? false : old.state === nw.state && old.item === nw.item && old.__q === nw.__q && old.__s === nw.__s && old.__lim === nw.__lim && JSON.stringify(old.waiting) === JSON.stringify(nw.waiting) && wasOn === claudeOn() ? "status" : true;
     if (s === sig && !force) return cKind;
     sig = s; bad = [];
     const readAll = async (dir, files) => (await Promise.all(files.filter(f => f.name.endsWith(".md")).map(async f => {
@@ -431,6 +500,7 @@
     M = (await readAll("milestones", mf)).sort((a, b) => (+a.h.order || 0) - (+b.h.order || 0) || a.h.id.localeCompare(b.h.id));
     I = (await readAll("items", itf)).sort((a, b) => a.h.id.localeCompare(b.h.id, undefined, { numeric: true }));
     D = (await readAll("decisions", df)).sort((a, b) => a.h.id.localeCompare(b.h.id, undefined, { numeric: true }));
+    RQ = (await readAll("requirements", rqf)).sort((a, b) => a.h.id.localeCompare(b.h.id, undefined, { numeric: true }));
     X = {}; C = {}; R = {}; DR = {};
     DROPS = dpf.filter(f => f.name.endsWith(".json")).map(f => ({ id: f.name.slice(0, -5), mtime: f.mtime })).sort((a, b) => b.id.localeCompare(a.id));
     for (const f of dpf.filter(f => f.name.endsWith(".md"))) { const t = await FS.read("drops/" + f.name), d = t != null && parseDoc(t); if (d && d.h.id) DR[d.h.id] = d; }
@@ -438,6 +508,8 @@
     for (const f of cf.filter(f => f.name.endsWith(".md"))) { const t = await FS.read("chat/" + f.name), d = t != null && parseDoc(t); if (d && d.h.id) C[d.h.id] = d; }
     for (const f of xf.filter(f => f.name.endsWith(".md"))) { const t = await FS.read("explain/" + f.name), d = t != null && parseDoc(t); if (d && d.h.id) X[d.h.id] = d; }
     const pj = await FS.read("project.md"); P = pj && parseDoc(pj);
+    PC = (await readAll("plan-changes", pcf.filter(f => f.name !== "CHANGELOG.md"))).sort((a, b) => a.h.id.localeCompare(b.h.id, undefined, { numeric: true }));
+    CL = pcf.some(f => f.name === "CHANGELOG.md") ? (await FS.read("plan-changes/CHANGELOG.md")) || "" : "";
     return true;
   }
   async function refresh(force) {
@@ -516,7 +588,35 @@
     });
     return `<div class="dx">${head}<div class="dbody">${blocks.join('<div class="dln gap">⋯</div>')}</div></div>`;
   }
-  async function quickAdd(type, title) {
+  /* FEAT-008: pictures pasted or dropped into quick add ("qa") or a chat (its item ID), until they're sent */
+  const PIC_MAX = 5 * 1024 * 1024, ATT = {}, ATTMSG = {};
+  const mb = n => (n / 1048576).toFixed(1) + " MB";
+  const picSay = (key, m) => {   /* quick add has the flash line; a chat box (item page too) shows it under the box */
+    if (key === "qa") return flash(m, true);
+    ATTMSG[key] = m; render(); setTimeout(() => { if (ATTMSG[key] === m) { delete ATTMSG[key]; render(); } }, 8000);
+  };
+  function attach(key, files) {
+    for (const f of files) {
+      if (!/^image\/(png|jpeg)$/.test(f.type)) { picSay(key, `${f.name || "That picture"} is ${f.type || "not an image"}: only PNG and JPEG pictures can be attached.`); continue; }
+      if (f.size > PIC_MAX) { picSay(key, `${f.name || "That picture"} is ${mb(f.size)}: pictures up to 5 MB can be attached. Crop it or save it smaller.`); continue; }
+      (ATT[key] = ATT[key] || []).push({ file: f, url: URL.createObjectURL(f) });
+    }
+    render();
+  }
+  const attsHtml = (key, hint) => (ATTMSG[key] ? `<div class="atts"><span class="foot attmsg">${esc(ATTMSG[key])}</span></div>` : "") + ((ATT[key] || []).length ? `<div class="atts">${ATT[key].map((a, k) => `<span class="att"><img src="${a.url}" alt="picture to attach"><button type="button" data-attx="${esc(key)}" data-k="${k}" title="Remove this picture">✕</button></span>`).join("")}${hint ? `<span class="foot">${hint}</span>` : ""}</div>` : "");
+  const dropAtts = key => { for (const a of ATT[key] || []) URL.revokeObjectURL(a.url); delete ATT[key]; };
+  async function savePics(id, pics) {   /* -> markdown lines, one per picture, in shots/<ID>/you-<time>.png */
+    const now = new Date(), p2 = n => String(n).padStart(2, "0");
+    const t = `${now.getFullYear()}${p2(now.getMonth() + 1)}${p2(now.getDate())}-${p2(now.getHours())}${p2(now.getMinutes())}${p2(now.getSeconds())}`;
+    const out = [];
+    for (let k = 0; k < pics.length; k++) {
+      const f = pics[k].file, p = `shots/${id}/you-${t}${pics.length > 1 ? "-" + (k + 1) : ""}.${f.type === "image/jpeg" ? "jpg" : "png"}`;
+      await FS.writeBytes(p, f);
+      out.push(`![your screenshot](${p})`);
+    }
+    return out;
+  }
+  async function quickAdd(type, title, pics) {
     const pre = PREFIX[type];
     const used = I.map(i => i.h.id).filter(id => id.startsWith(pre + "-")).map(id => parseInt(id.split("-")[1], 10) || 0);
     let n = Math.max(0, ...used) + 1, id;
@@ -525,7 +625,8 @@
     const day = `${now.getFullYear()}-${p2(now.getMonth() + 1)}-${p2(now.getDate())}`;  /* local date, like the time below */
     const h = { id, type, title, status: "inbox", source: "you", created: day };
     const when = `${day} ${now.toTimeString().slice(0, 5)}`;
-    await FS.write(`items/${id}.md`, writeDoc(h, `\n## History\n- ${when} created by you (quick-add)\n`));
+    const shots = pics && pics.length ? await savePics(id, pics) : [];
+    await FS.write(`items/${id}.md`, writeDoc(h, (shots.length ? `\n## From you\n${shots.join("\n")}\n` : "") + `\n## History\n- ${when} created by you (quick-add${shots.length ? `, ${shots.length} picture${shots.length > 1 ? "s" : ""}` : ""})\n`));
     return id;
   }
 
@@ -623,14 +724,20 @@
     return c.body.split(/^(?=##\s)/m).map(s => s.match(/^##\s+(you|claude)\b\s*[·-]?\s*(.*)\r?\n([\s\S]*)$/i)).filter(Boolean)
       .map(m => ({ who: m[1].toLowerCase(), when: m[2].trim(), body: m[3].trim() }));
   }
+  /* an item's chat, or (id "project", FEAT-009) the Ask Claude tab's project-wide chat */
+  const idLinks = html => html.replace(/(<svg[\s\S]*?<\/svg>|<pre[\s\S]*?<\/pre>|<[^>]*>)|\b([A-Z]+-\d+)\b/g, (m, tag, id) => tag ? m
+    : I.some(x => x.h.id === id) ? `<button class="lnk" data-item="${id}">${id}</button>`
+    : D.some(x => x.h.id === id) ? `<button class="lnk" data-dec="${id}">${id}</button>` : m);
   function chatBox(i) {
-    const ms = messages(i.h.id), last = ms[ms.length - 1];
+    const id = i.h.id, proj = id === "project", all = messages(id), last = all[all.length - 1];
     const waiting = last && last.who === "you";
-    return `<div class="chat"><div class="ch">Talk it through with Claude</div>
-      ${ms.length ? `<div class="msgs">${ms.map(m => `<div class="msg ${m.who === "you" ? "you" : "cl"}"><div class="who">${m.who === "you" ? "You" : "Claude"} · ${esc(m.when)}</div>${m.who === "you" ? `<div>${esc(m.body).replace(/\n/g, "<br>")}</div>` : `<div class="md">${mdLite(m.body)}</div>`}</div>`).join("")}</div>` : ""}
+    const hid = proj && !UI.askAll && all.length > 30 ? all.length - 30 : 0, ms = all.slice(hid);
+    return `<div class="chat${proj ? " proj" : ""}"><div class="ch">${proj ? "Your conversation with Claude" : "Talk it through with Claude"}</div>
+      ${hid ? `<button class="more askmore" data-askall>Show ${hid} earlier</button>` : ""}
+      ${ms.length ? `<div class="msgs">${ms.map((m, k) => `<div class="msg ${m.who === "you" ? "you" : "cl"}"><div class="who">${m.who === "you" ? "You" : "Claude"} · ${esc(m.when)}</div>${m.who === "you" ? `<div>${esc(m.body).replace(/!\[([^\]]*)\]\((shots\/[^)\s]+\.(?:png|jpe?g))\)/gi, (x, cap, p) => shotHtml(p)).replace(/\n/g, "<br>")}</div>${proj ? `<button class="mkitem" data-mkitem="${hid + k}" title="Put this message in the Tracker's quick-add box">Make it an item</button>` : ""}` : `<div class="md">${proj ? idLinks(mdLite(m.body)) : mdLite(m.body)}</div>`}</div>`).join("")}</div>` : ""}
       ${waiting ? `<span class="xwait">${claudeOn() ? "Claude is replying…" : "Sent. Claude replies when a session connects to this project"}</span>` : ""}
-      <form class="chatf" data-chat="${esc(i.h.id)}"><textarea data-chatin rows="1" maxlength="4000" placeholder="${ms.length ? "Reply…" : "Ask about this, add detail, or push back on Claude's suggestion…"}"></textarea><button class="btn primary">Send</button></form>
-      <div class="foot" style="margin:-4px 14px 8px">Enter sends · Shift+Enter for a new line · saved with the item</div></div>`;
+      <form class="chatf" data-chat="${esc(id)}"><textarea data-chatin rows="1" maxlength="4000" placeholder="${ms.length ? "Reply…" : proj ? "Ask about the plan, what's next, why something is the way it is…" : "Ask about this, add detail, or push back on Claude's suggestion…"}"></textarea><button class="btn primary">Send</button></form>
+      ${attsHtml(id, "sent with your message")}<div class="foot" style="margin:-4px 14px 8px">Enter sends · Shift+Enter for a new line · paste or drop a picture to attach it · ${proj ? "saved in .planner/chat/project.md" : "saved with the item"}</div></div>`;
   }
   function explainBox(i) {
     const lv = levels(i.h.id), pend = UI.pending[i.h.id];
@@ -670,6 +777,7 @@
       <div class="xask">${waiting
         ? `<span class="xwait">${claudeOn() ? `Claude is ${WORK[a.kind].doing}; it appears in the item by itself` : `Asked to ${WORK[a.kind].label.toLowerCase()}. Claude does it when a session connects to this project`}</span>`
         : kinds.map(k => `<button class="rbtn" data-work="${k}" data-id="${esc(id)}" title="${WORK[k].tip}">${WORK[k].label}</button>`).join("")
+          + (i.h.type === "feature" && ["inbox", "planned"].includes(i.h.status) ? `<button class="rbtn" data-discover="${esc(id)}" title="Claude asks you a short round of questions about this feature, then proposes a change to the plan for you to approve">Run a discovery round</button>` : "")
           + `<span class="foot" style="margin:0">${kinds.length > 1 ? "Not ready for a fix? Claude can look first. Nothing in the code changes." : "Claude checks it again and adds what it finds."}</span>`}</div></div>`;
   }
   /* Start button: planned -> Claude takes it (branch, doing, progress note). Pending until the file says doing. */
@@ -726,6 +834,28 @@
     const stale = Date.now() - last.at > 15 * 60e3;
     return `<button class="wline ${stale ? "stale" : ""}" data-item="${esc(i.h.id)}" title="Open the task's live panel"><span class="wdot"></span>${esc(last.step)} · step ${run.length} · ${mins(Date.now() - run[0].at)}${stale ? " · no update for " + mins(Date.now() - last.at) : ""}</button>`;
   }
+  /* BUG-011: Claude's usage, saved by the status line (planner.py usage) to status/usage.json */
+  let U = null, QT = 0;   /* usage.json; when the oldest request in queue/ was written */
+  const USE_WIN = [["five_hour", "5-hour"], ["seven_day", "weekly"]];
+  const atTime = ms => (new Date(ms).toDateString() === new Date().toDateString() ? "" : new Date(ms).toLocaleDateString([], { weekday: "short" }) + " ") + hhmm(ms);
+  function usageNow() {   /* the higher of the two, leaving out a window whose reset time has passed */
+    let top = null;
+    for (const [k, name] of USE_WIN) {
+      const w = U && U[k]; if (!w || typeof w.pct !== "number") continue;
+      const reset = +w.resets_at ? w.resets_at * 1000 : 0; if (reset && reset <= Date.now()) continue;
+      if (!top || w.pct > top.pct) top = { k, name, pct: w.pct, reset };
+    }
+    return top;
+  }
+  const lastStepAt = () => Math.max(0, ...Object.values(ST).flat().map(s => +s.at || 0));
+  /* requests waiting in the queue for over 3 minutes and no step reported for 3 minutes */
+  const quiet = () => !!(Q.length && QT && Date.now() - QT > 3 * 60e3 && Date.now() - lastStepAt() > 3 * 60e3);
+  function limitHit() {   /* the limit is reached: 100%, or 95% and quiet (the last number saved is just under 100) */
+    const u = usageNow(); if (!u) return null;
+    if (u.pct >= 100 && lastStepAt() <= (+U.at || 0)) return u;
+    return u.pct >= 95 && quiet() ? u : null;
+  }
+  const stalled = () => quiet() && !limitHit();
   function howItWent(i) {   /* on a finished task: the steps it took, folded */
     const run = runOf(i); if (run.length < 2) return "";
     const all = ST[i.h.id] || [], end = (all.filter(s => s.done).pop() || {}).at || run[run.length - 1].at;
@@ -780,7 +910,7 @@
     const late = i => { const t = UI.starting[i.h.id]; return t && Date.now() - t >= 30 * 60e3; };
     const row = (i, k) => `<div class="qrow ${k === -1 && waitsHere(i) ? "waitrow" : ""}" ${k >= 0 ? `draggable="true" data-qdrag="${esc(i.h.id)}"` : ""}>
         <span class="qk">${k === -2 ? (late(i) ? "not picked up yet" : "starting") : k < 0 ? "now" : k + 1}</span>${k >= 0 ? `<span class="grip" title="Drag to change the order">⋮⋮</span>` : ""}
-        <button class="lnk qt" data-item="${esc(i.h.id)}"><b>${esc(i.h.id)}</b> ${esc(i.h.title)}</button><span class="sp"></span>${startBtn(i, "more")}</div>`;
+        <button class="lnk qt" data-item="${esc(i.h.id)}"><b>${esc(i.h.id)}</b> ${esc(i.h.title)}</button>${k !== -1 && limitHit() ? `<span class="qlim" title="Claude reached the usage limit; it picks this up when the limit resets">waits for the limit</span>` : ""}<span class="sp"></span>${startBtn(i, "more")}</div>`;
     return `<div class="ms upn"><div class="mh"><span class="mid">▶</span><span class="mname">Up next</span><span class="sp"></span><span class="cnt">${queued.length ? "drag to change the order" : "nothing queued"}</span></div>
       <div class="qlist">${doing.map(i => row(i, -1) + workLine(i)).join("")}${starting.map(i => row(i, -2)).join("")}${queued.map(row).join("")}</div></div>`;
   }
@@ -795,8 +925,8 @@
     });
     const cur = ms.find(x => x.open.length) || ms.find(x => !x.total);
     const loose = I.filter(i => !["inbox", "later", "dismissed", "merged"].includes(i.h.status) && !placed.has(i.h.id) && !CLOSED.includes(i.h.status));
-    if (!M.length) return `<div class="later">No milestones yet. Add files to <code>.planner/milestones/</code>, or let Claude seed them from the plan.</div>`;
-    return upNext() + ms.map(x => {
+    if (!M.length) return sinceBox() + `<div class="later">No milestones yet. Add files to <code>.planner/milestones/</code>, or let Claude seed them from the plan.</div>`;
+    return sinceBox() + upNext() + ms.map(x => {
       const pct = x.total ? Math.round(100 * x.closed.length / x.total) : 0;
       const dw = bullets(x.m.body, "Done when");
       const fo = UI.open[x.m.h.id];
@@ -899,29 +1029,117 @@
         <button class="btn" data-tri="dismiss" data-id="${esc(i.h.id)}">Dismiss</button></div>`}
     </div>`;
   }
+  /* ---------- Board, Requirements, Activity, since you were last here (TASK-023) ---------- */
+  const BOARD = ["inbox", "planned", "doing", "done", "verified", "later"];
   function board() {
     const col = s => { let its = I.filter(i => (i.h.status || "inbox") === s);
       if (s === "planned") its = its.sort((a, b) => (+a.h.rank || 1e9) - (+b.h.rank || 1e9));
       return `<div class="col" data-col="${s}"><div class="colh">${s === "done" ? "review" : s} <small>${its.length}</small></div>${its.map(i => itemRow(i, true)).join("") || `<p class="none">—</p>`}</div>`; };
-    return `<div class="board">${LIFE.map(col).join("")}</div>
-      <p class="foot">Drag a card to another column to change its status. In <b>planned</b>, drag up and down to set the order: Claude takes the top one.</p>`;
+    return `<div class="board b6">${BOARD.map(col).join("")}</div>
+      <p class="foot">Drag a card to another column to change its status. In <b>planned</b>, drag up and down to set the order: Claude takes the top one. <b>later</b> holds possible future tasks.</p>`;
   }
+  /* requirements: .planner/requirements/R1.md (id, title, then "- R1.1 text" bullets), and items' links: R1.1 */
+  const RID = /^R\d+(?:\.\d+)*$/;
+  const byNum = (a, b) => a.localeCompare(b, undefined, { numeric: true });
   function reqs() {
     const by = {};
-    I.forEach(i => list(i.h.links).filter(l => /^R\d/.test(l)).forEach(r => (by[r] = by[r] || []).push(i)));
-    const keys = Object.keys(by).sort((a, b) => a.localeCompare(b, undefined, { numeric: true }));
-    return coming("T5", "The full requirement tree from the plan, with each requirement's items and status.")
-      + (keys.length ? keys.map(r => `<h3 class="sub">${esc(r)} <small>${by[r].length}</small></h3><div class="items flat">${by[r].map(itemRow).join("")}</div>`).join("")
-        : `<p class="none">No item links to a requirement yet (a link like <code>R2.2</code> in an item's <code>links:</code>).</p>`);
+    I.filter(i => !["dismissed", "merged"].includes(i.h.status)).forEach(i => list(i.h.links).filter(l => RID.test(l)).forEach(r => (by[r] = by[r] || []).push(i)));
+    const groups = new Map();
+    for (const g of RQ) {
+      const rs = new Map();
+      for (const l of g.body.split(/\r?\n/)) { const m = l.match(/^\s*[-*]\s+(R\d+(?:\.\d+)+)\b[\s:·—–-]*(.*)$/); if (m) rs.set(m[1], m[2].trim()); }
+      groups.set(g.h.id, { id: g.h.id, title: g.h.title || g.h.name || "", rs });
+    }
+    for (const r of Object.keys(by)) {
+      const top = r.split(".")[0];
+      if (!groups.has(top)) groups.set(top, { id: top, title: "", rs: new Map() });
+      if (r !== top && !groups.get(top).rs.has(r)) groups.get(top).rs.set(r, null);
+    }
+    const intro = `<p class="foot" style="margin-top:0">Each requirement with the items that link to it (<code>links: R2.2</code>). Done counts closed items: done (in review) or verified.</p>`;
+    if (!groups.size) return `<div class="card2"><h3>No requirements yet</h3>
+      <p class="none">They come from the plan's requirement tree: one file per group in <code>.planner/requirements/</code>, such as <code>R2.md</code> with <code>id: R2</code>, <code>title: Raw bytes to fields</code> and a bullet per requirement (<code>- R2.2 Checksums: CRC-16, …</code>). Items point at them with <code>links: R2.2</code>.</p>
+      <p class="none">Ask Claude to write them from the approved plan. Until then, linking an item to an ID like <code>R2.2</code> is enough to start the tree.</p></div>`;
+    const count = its => { const c = its.filter(i => CLOSED.includes(i.h.status)).length; return { c, n: its.length }; };
+    const bar = ({ c, n }) => `<span class="bar"><i style="width:${n ? Math.round(100 * c / n) : 0}%"></i></span><span class="cnt">${n ? `${c} / ${n} done` : "no items"}</span>`;
+    let nReq = 0, nBare = 0;
+    const out = [...groups.values()].sort((a, b) => byNum(a.id, b.id)).map(g => {
+      const ids = [...g.rs.keys()].sort(byNum), own = by[g.id] || [];
+      const all = [...new Set([...own, ...ids.flatMap(r => by[r] || [])])];
+      nReq += ids.length; nBare += ids.filter(r => !(by[r] || []).length).length;
+      return `<div class="ms rqg"><div class="mh"><span class="mid">${esc(g.id)}</span><span class="mname">${g.title ? esc(g.title) : `<span class="none">no title (not in <code>requirements/</code>)</span>`}</span>${bar(count(all))}</div>
+        ${own.length ? `<div class="items">${own.map(i => itemRow(i)).join("")}</div>` : ""}
+        <div class="rqs">${ids.map(r => { const its = by[r] || [], t = g.rs.get(r);
+          return `<div class="rq ${its.length ? "" : "bare"}"><div class="rqh"><span class="rqid">${esc(r)}</span><span class="rqt">${t ? esc(t) : `<span class="none">not in <code>requirements/</code></span>`}</span>${its.length ? `<span class="rqn">${count(its).c} / ${its.length} done</span>` : `<span class="rqn none">no items</span>`}</div>
+            ${its.length ? `<div class="items rqi">${its.map(i => itemRow(i)).join("")}</div>` : ""}</div>`; }).join("")}</div></div>`;
+    }).join("");
+    return intro + `<p class="foot">${groups.size} group${groups.size > 1 ? "s" : ""} · ${nReq} requirement${nReq === 1 ? "" : "s"}${nBare ? ` · ${nBare} with no items yet` : ""}</p>` + out;
+  }
+  /* one feed of every item's and decision's ## History lines, newest first */
+  const whoOf = t => /^(you\b|created by you)/i.test(t) ? "you" : /^(claude\b|created by claude)/i.test(t) ? "claude" : "";
+  function histOf(doc) {
+    return bullets(doc.body, "History").map(line => { const m = line.match(/^(\d{4}-\d\d-\d\d(?: \d\d:\d\d)?)\s+(.*)$/); return { t: m ? m[1] : "", text: m ? m[2] : line }; });
   }
   function activity() {
-    const ev = [];
-    I.forEach(i => bullets(i.body, "History").forEach(line => { const m = line.match(/^(\d{4}-\d\d-\d\d(?: \d\d:\d\d)?)\s+(.*)$/); ev.push({ t: m ? m[1] : "", text: m ? m[2] : line, i }); }));
-    ev.sort((a, b) => b.t.localeCompare(a.t));
-    return coming("T5", "Claude's work and your decisions in one feed, plus “since you were last here”.")
-      + (ev.length ? `<div class="feed">${ev.slice(0, 100).map(e => `<div class="ev"><span class="when">${esc(e.t)}</span><button class="lnk" data-item="${esc(e.i.h.id)}">${esc(e.i.h.id)}</button> ${esc(e.text)}</div>`).join("")}</div>`
-        : `<p class="none">No history yet.</p>`);
+    const ev = []; let k = 0;
+    I.forEach(i => histOf(i).forEach(e => ev.push({ ...e, doc: i, dec: false, who: whoOf(e.text), k: k++ })));
+    D.forEach(d => histOf(d).forEach(e => ev.push({ ...e, doc: d, dec: true, who: whoOf(e.text), k: k++ })));
+    ev.sort((a, b) => b.t.localeCompare(a.t) || b.k - a.k);
+    const f = ["you", "claude"].includes(UI.afilter) ? UI.afilter : "all";
+    const shown = f === "all" ? ev : ev.filter(e => e.who === f), lim = Math.max(50, +UI.alimit || 50);
+    const n = w => ev.filter(e => !w || e.who === w).length;
+    const fil = `<div class="dfil">${[["all", "All", ""], ["you", "You", "you"], ["claude", "Claude", "claude"]].map(([key, t, w]) => `<button class="${f === key ? "on" : ""}" data-afilter="${key}">${t}<small>${n(w)}</small></button>`).join("")}</div>`;
+    if (!ev.length) return fil + `<p class="none">No history yet. Every item and decision keeps a <code>## History</code>; its lines show up here.</p>`;
+    const row = e => `<div class="ev"><span class="when">${esc(e.t || "—")}</span>${e.who ? `<span class="who ${e.who}">${e.who === "you" ? "you" : "Claude"}</span>` : ""}<button class="lnk" ${e.dec ? "data-dec" : "data-item"}="${esc(e.doc.h.id)}" title="${esc(e.doc.h.title || "")}">${esc(e.doc.h.id)}</button> ${esc(e.text)}</div>`;
+    return fil + (shown.length ? `<div class="feed">${shown.slice(0, lim).map(row).join("")}</div>
+      ${shown.length > lim ? `<button class="rbtn amore" data-amore>Show more <small>(${Math.min(50, shown.length - lim)} of ${shown.length - lim} left)</small></button>` : `<p class="foot">That's all ${shown.length}.</p>`}`
+      : `<p class="none">Nothing from ${f === "you" ? "you" : "Claude"} yet.</p>`);
   }
+  /* since you were last here: the previous visit's time is kept in localStorage, per project */
+  let VISIT = null;
+  const visitKey = () => "planner-visit:" + ((P && P.h.name) || (FS && FS.name) || "");
+  const stampOf = ms => { const d = new Date(ms), p2 = n => String(n).padStart(2, "0"); return `${d.getFullYear()}-${p2(d.getMonth() + 1)}-${p2(d.getDate())} ${p2(d.getHours())}:${p2(d.getMinutes())}`; };
+  function markVisit() {
+    if (!VISIT || !FS || document.visibilityState === "hidden") return;
+    try { localStorage.setItem(VISIT.key, JSON.stringify({ last: Date.now(), dismissed: VISIT.dismissed })); } catch { }
+  }
+  function visitInfo() {
+    const key = visitKey();
+    if (!VISIT || VISIT.key !== key) {
+      let v = {}; try { v = JSON.parse(localStorage.getItem(key) || "{}") || {}; } catch { v = {}; }
+      VISIT = { key, prev: +v.last || 0, dismissed: v.dismissed || "" };   /* prev stays fixed for this visit */
+      markVisit();
+    }
+    return VISIT;
+  }
+  setInterval(markVisit, 60e3);
+  addEventListener("pagehide", markVisit);
+  document.addEventListener("visibilitychange", markVisit);
+  function sinceGroups() {
+    const v = visitInfo(); if (!v.prev) return [];   /* first visit: nothing to compare with */
+    const from = stampOf(v.prev), fresh = t => !!t && t.length > 10 && t >= from && t > v.dismissed;
+    const latest = (doc, re) => histOf(doc).filter(e => re.test(e.text)).map(e => e.t).sort().pop() || "";
+    return [
+      ["Claude finished", "to review", I.filter(i => i.h.status === "done").map(i => ({ doc: i, t: latest(i, /^claude\b.*\bdone\b/i) }))],
+      ["New in the inbox", "", I.filter(i => i.h.status === "inbox").map(i => ({ doc: i, t: (histOf(i)[0] || {}).t || "" }))],
+      ["Decisions waiting for your OK", "", proposedDecs().map(d => ({ doc: d, dec: true, t: histOf(d).map(e => e.t).sort().pop() || d.h.date || "" }))],
+      ["Merged", "into main", I.map(i => ({ doc: i, t: latest(i, /^claude\b.*\bmerged\b/i) }))]
+    ].map(([title, note, es]) => ({ title, note, es: es.filter(e => fresh(e.t)).sort((a, b) => b.t.localeCompare(a.t)) })).filter(g => g.es.length);
+  }
+  function sinceBox() {
+    const gs = sinceGroups(); if (!gs.length) return "";
+    const ago = Date.now() - VISIT.prev, when = ago < 36e5 ? mins(ago) : ago < 864e5 ? Math.round(ago / 36e5) + " h" : Math.round(ago / 864e5) + " days";
+    return `<div class="since"><div class="sinh"><b>Since you were last here</b><small>${esc(when)} ago · ${esc(stampOf(VISIT.prev))}</small><span class="sp"></span><button class="rbtn sm" data-sincex title="Hide this until something new happens">Dismiss</button></div>
+      ${gs.map(g => `<div class="sing"><div class="sint">${esc(g.title)} <small>${g.es.length}${g.note ? " · " + esc(g.note) : ""}</small></div>
+        ${g.es.map(e => `<div class="sine"><button class="lnk" ${e.dec ? "data-dec" : "data-item"}="${esc(e.doc.h.id)}">${esc(e.doc.h.id)}</button><span class="t">${esc(e.doc.h.title || "")}</span><span class="when">${esc(e.t.slice(11))}</span></div>`).join("")}</div>`).join("")}</div>`;
+  }
+  app.addEventListener("click", e => {
+    const b = e.target.closest("[data-afilter], [data-amore], [data-sincex]"); if (!b) return;
+    const d = b.dataset;
+    if (d.afilter) { UI.afilter = d.afilter; UI.alimit = 50; }
+    else if ("amore" in d) UI.alimit = Math.max(50, +UI.alimit || 50) + 50;
+    else if ("sincex" in d) { VISIT.dismissed = sinceGroups().flatMap(g => g.es.map(x => x.t)).sort().pop() || VISIT.dismissed; markVisit(); }
+    saveUI(); render();
+  });
   function mdLite(body) {
     const out = []; let ul = false, raw2 = null, tb = null;
     const cells = l => l.trim().replace(/^\||\|$/g, "").split("|").map(c => c.trim());
@@ -1076,12 +1294,37 @@
         <p class="foot">When a session starts here, it gets the commands, then these, top first. Drag to change the order; it's saved as <code>read_order:</code> in <code>.planner/project.md</code>.</p>
         <ol class="rolist">${o.map((k, n) => `<li class="rorow" draggable="true" data-rodrag="${k}"><span class="grip">⋮⋮</span><span class="rn">${n + 1}</span><b>${esc(RO_TXT[k][0])}</b><span class="rd">${esc(RO_TXT[k][1])}</span></li>`).join("")}</ol></div>`;
   }
+  /* TASK-020: a feature's discovery round ends in a plan change (plan-changes/PC-NNN.md): a diff of the milestone files
+     for you to approve. Approved ones are applied by Claude and logged in plan-changes/CHANGELOG.md. */
+  function planChangesCard() {
+    const open = PC.filter(p => String(p.h.status || "proposed").toLowerCase() === "proposed");
+    const log = CL.split(/\r?\n/).filter(l => /^\s*[-*]\s+/.test(l)).map(l => l.replace(/^\s*[-*]\s+/, "")).reverse();
+    /* a plain unified diff gets git's "diff --git" line per file, so diffHtml() can split it */
+    const asGit = d => /^diff --git /m.test(d) ? d : d.replace(/^--- (?:a\/)?(\S+).*\n(?=\+\+\+ )/gm, (m, p) => `diff --git a/${p} b/${p}\n` + m);
+    const one = p => {
+      const body = p.body.replace(/\r\n/g, "\n"), ss = sections(body), why = ss.find(s => /^why$/i.test(s.h));
+      const fence = /^(`{3,})diff\n([\s\S]*?)^\1\s*$/m.exec(body), it = I.find(x => x.h.id === p.h.item);
+      return `<div class="pc"><div class="pch"><span class="iid task">${esc(p.h.id)}</span><b>${esc(p.h.title || (it ? it.h.title : ""))}</b>
+          ${p.h.item ? `<span>from <button class="lnk" data-item="${esc(p.h.item)}">${esc(p.h.item)}</button></span>` : ""}<span class="sp"></span><small>proposed ${esc(p.h.made || "")}</small></div>
+        ${why ? `<div class="md">${mdLite(why.text)}</div>` : ""}
+        <div class="chg">${fence && fence[2].trim() ? diffHtml(asGit(fence[2])) : `<p class="none" style="margin:8px 12px">No diff in <code>.planner/${esc(p.file)}</code>.</p>`}</div>
+        <div class="ract"><span>Nothing in the plan changes until you approve. Claude then applies it to the milestones and logs it.</span><span class="sp"></span>
+          <button class="rbtn ok" data-pcok="${esc(p.h.id)}">✓ Approve</button><button class="rbtn" data-pcno="${esc(p.h.id)}" title="Turn it down with a note for Claude">Not this…</button></div>
+        ${UI.pcnoting === p.h.id ? `<form class="rnote" data-pcreject="${esc(p.h.id)}"><input data-rnote placeholder="What's wrong with it? Claude gets this note" maxlength="500" autofocus>
+          <button class="rbtn">Turn down</button><button type="button" class="rbtn" data-pcnocancel>Cancel</button></form>` : ""}</div>`;
+    };
+    return `<div class="card2"><h3>Plan changes</h3>
+        ${open.length ? open.map(one).join("") : `<p class="none">No plan changes waiting. A feature's <b>Run a discovery round</b> ends in one, shown here as a diff of the milestones for you to approve.</p>`}
+        <h4 class="ch4">Change log</h4>
+        ${log.length ? `<ul class="pclog">${log.map(l => `<li>${esc(l)}</li>`).join("")}</ul>` : `<p class="none">Nothing changed in the plan yet. Approved changes are listed here, newest first (<code>.planner/plan-changes/CHANGELOG.md</code>).</p>`}</div>`;
+  }
   function planTab() {
     const link = P && P.h.plan;
     return `<div class="card2"><h3>The plan</h3>
         ${link ? `<p>The full plan page: <a href="${esc(link)}" target="_blank" rel="noopener">${esc(link)} ↗</a>${FS.kind !== "server" && !/^https?:/.test(link) ? ` <small>(needs the server)</small>` : ""}</p>`
           : `<p class="none">No plan page linked yet. Add <code>plan: &lt;address&gt;</code> to <code>.planner/project.md</code>.</p>`}
-        <p class="foot">The plan living inside this page, with its change log, arrives with the plan-change work in T5. Below: the plan in brief.</p></div>`
+        <p class="foot">Below: changes Claude proposes to the plan, the change log, and the plan in brief.</p></div>`
+      + planChangesCard()
       + readOrderCard()
       + M.map(m => `<div class="ms"><div class="mh"><span class="mid">${esc(m.h.id)}</span><span class="mname">${esc(m.h.name)}</span></div>
           ${bullets(m.body, "What gets built").length ? `<div class="dw"><b>Builds:</b> ${bullets(m.body, "What gets built").map(esc).join(" · ")}</div>` : ""}
@@ -1146,17 +1389,52 @@
         ${hist ? `<details class="dhist" open><summary>History</summary><div class="md">${mdLite(hist.text)}</div></details>` : ""}
         <p class="foot">File: <code>.planner/${esc(d.file)}</code></p></div>`;
   }
+  function stripRuns(its) {   /* BUG-009: every running task (doing, or a fresh entry in claude.items), its latest step, stale after 15 min */
+    const ids = [...new Set([...I.filter(i => i.h.status === "doing").map(i => i.h.id), ...its.map(([k]) => k)])];
+    return ids.map(id => {
+      const i = I.find(x => x.h.id === id), run = i ? runOf(i) : [], last = run[run.length - 1], v = (claude && claude.items || {})[id] || {};
+      const la = last ? +last.at || 0 : 0, va = +v.at || 0, at = Math.max(la, va);
+      return { id, step: (va > la ? v.step : last && last.step) || "working", at, stale: !at || Date.now() - at > 15 * 60e3 };
+    });
+  }
+  app.addEventListener("click", e => {   /* BUG-009: ▾ all N opens or closes the list; a row opens its task (the item handler) and closes the list */
+    const b = e.target.closest("[data-stripall], [data-striprow]"); if (!b) return;
+    UI.stripOpen = "stripall" in b.dataset ? !UI.stripOpen : false; saveUI();
+    const el = app.querySelector(".strip"); if (el) el.outerHTML = strip();
+  });
+  document.addEventListener("keydown", e => {
+    if (e.key !== "Escape" || !UI.stripOpen) return;
+    UI.stripOpen = false; saveUI();
+    const el = app.querySelector(".strip"); if (el) el.outerHTML = strip();
+  });
+  /* Ask Claude tab (FEAT-009): one running conversation about the whole project, in chat/project.md */
+  function askTab() {
+    return `<h2 class="sub">Ask Claude</h2>
+      <p class="foot" style="margin:0 0 4px">Questions about the project as a whole: what's next, why the plan is shaped this way, what a decision means. Claude answers from the roadmap, the work in progress and queued, the decisions and recent activity. It doesn't create items or change code from here: <b>Make it an item</b> under one of your messages puts it in the quick-add box.</p>
+      ${chatBox({ h: { id: "project" } })}`;
+  }
   function strip() {
     const c = claude || {}, age = Date.now() - (+c.heartbeat || 0);
     const what = e => `${e.event} ${e.item}`;
     const lined = I.filter(i => i.h.queued && i.h.status === "planned");
     const tip = [...Q.map(e => what(e) + " (waiting for a Claude session)"), ...lined.map(i => `start ${i.h.id} (${i.h.queued})`)];
-    const qs = `<span class="sp"></span>${tip.length ? `<span class="qn" title="Queued for Claude:&#10;${esc(tip.join("\n"))}">${tip.length} queued</span>` : "queue empty"}`;
+    /* BUG-011: usage at the right: grey, amber with the reset time from 80% */
+    const u = usageNow(), uTip = u ? USE_WIN.filter(([k]) => U[k] && typeof U[k].pct === "number").map(([k, n]) => `${n} usage ${Math.round(U[k].pct)}%${+U[k].resets_at ? " · resets " + atTime(U[k].resets_at * 1000) : ""}`).join("\n") + `\nas of ${atTime(+U.at || 0)}` : "";
+    const use = u ? `<span class="use ${u.pct >= 80 ? "hi" : ""}" title="${esc(uTip)}">usage ${Math.round(u.pct)}%${u.pct >= 80 && u.reset ? " · resets " + atTime(u.reset) : ""}</span>` : "";
+    const qs = `<span class="sp"></span>${tip.length ? `<span class="qn" title="Queued for Claude:&#10;${esc(tip.join("\n"))}">${tip.length} queued</span>` : "queue empty"}${use}`;
     const its = Object.entries(c.items || {}).filter(([, v]) => Date.now() - (+v.at || 0) < 15 * 60e3);
-    const w = waitingOn();
+    const w = waitingOn(), hit = limitHit();
     if (w) return `<div class="strip waitp"><span class="dot"></span><b>Claude is waiting for your permission in the terminal</b>&nbsp;${w.message ? "“" + esc(w.message) + "”" : ""}${w.item ? " · on " + esc(w.item) : ""} · for ${mins(Date.now() - w.at)}${qs}</div>`;
-    if (c.state === "working" && age < 15 * 60e3 && its.length > 1)
-      return `<div class="strip live"><span class="dot"></span><b>Claude</b>&nbsp;on ${its.length} tasks · ${its.map(([k, v]) => `${esc(k)}: ${esc(v.step || "working")}`).join(" · ")}${qs}</div>`;
+    if (hit) return `<div class="strip lim"><span class="dot"></span><b>Claude reached the ${hit.k === "seven_day" ? "weekly " : ""}usage limit${hit.reset ? " · back at " + atTime(hit.reset) : ""}.</b>&nbsp;${Q.length ? "Your requests wait in the queue." : "Anything you ask waits in the queue."}${qs}</div>`;
+    if (stalled()) return `<div class="strip lim"><span class="dot"></span><b>Claude hasn't picked up your requests since ${atTime(QT)}</b>${qs}</div>`;
+    const runs = stripRuns(its);
+    if (c.state === "working" && age < 15 * 60e3 && runs.length > 1) {   /* BUG-009: one line, the latest step, and a dropdown of every running task */
+      const now = Date.now(), top = runs.reduce((a, r) => (r.at || 0) > (a.at || 0) ? r : a), open = !!UI.stripOpen;
+      return `<div class="strip live multi"><span class="dot"></span><span class="sn"><b>Claude</b>&nbsp;on ${runs.length} tasks ·</span><span class="slast" title="${esc(top.id + ": " + top.step)}">${esc(top.id)}: ${esc(top.step)}</span>`
+        + `<button class="sall ${open ? "on" : ""}" data-stripall aria-expanded="${open}" title="Every task Claude is running">▾ all ${runs.length}</button>${qs}`
+        + (open ? `<div class="sdrop" role="list">${runs.map(r => `<button class="sdrow ${r.stale ? "stale" : ""}" role="listitem" data-item="${esc(r.id)}" data-striprow title="Open ${esc(r.id)}"><span class="wdot"></span><b>${esc(r.id)}</b><span class="sds">${esc(r.step)}</span><small>${r.at ? mins(now - r.at) + " ago" : "no step yet"}</small></button>`).join("")}</div>` : "")
+        + `</div>`;
+    }
     if (c.state === "working" && age < 15 * 60e3)
       return `<div class="strip live"><span class="dot"></span><b>Claude</b>&nbsp;${c.item ? esc(c.item) + " · " : ""}${esc(c.step || "working")}${qs}</div>`;
     if (c.state === "listening" && age < 30e3)
@@ -1166,7 +1444,7 @@
   const VIEWS = [["roadmap", "Roadmap"], ["needs", "Needs you"], ["board", "Board"], ["reqs", "Requirements"], ["activity", "Activity"]];
   function render() {
     const name = (P && P.h.name) || "Planner";
-    document.title = (waitingOn() ? "⚠ " : "") + name + " · " + ({ plan: "Plan", tracker: "Tracker", decisions: "Decisions" }[UI.tab] || "Tracker");
+    document.title = (waitingOn() ? "⚠ " : limitHit() ? "⏸ " : "") + name + " · " + ({ plan: "Plan", tracker: "Tracker", decisions: "Decisions", ask: "Ask Claude" }[UI.tab] || "Tracker");
     const inbox = I.filter(i => i.h.status === "inbox").length, review = I.filter(i => i.h.status === "done").length + proposedDecs().length;
     const focus = document.activeElement && document.activeElement.id === "qat";
     const draft = document.getElementById("qat") ? document.getElementById("qat").value : "";
@@ -1184,11 +1462,12 @@
     else if (UI.decision && UI.tab === "decisions") body = decisionPage(UI.decision);
     else if (UI.tab === "plan") body = planTab();
     else if (UI.tab === "decisions") body = decisionsTab();
+    else if (UI.tab === "ask") body = askTab();
     else body = ({ roadmap, needs, board, reqs, activity }[UI.view] || roadmap)();
     const html = `
       <div class="top"><div class="topin">
         <div class="row1"><span class="proj">${esc(name)}</span>
-          <div class="tabs">${[["plan", "Plan"], ["tracker", "Tracker"], ["decisions", "Decisions"]].map(([k, t]) => `<button class="tab ${UI.tab === k ? "on" : ""}" data-tab="${k}">${t}</button>`).join("")}</div>
+          <div class="tabs">${[["plan", "Plan"], ["tracker", "Tracker"], ["decisions", "Decisions"], ["ask", "Ask Claude"]].map(([k, t]) => `<button class="tab ${UI.tab === k ? "on" : ""}" data-tab="${k}">${t}</button>`).join("")}</div>
           <span class="sp"></span>${inbox + review ? `<button class="badge" data-view="needs" title="Waiting on you">needs you ${inbox + review}</button>` : ""}
           ${offline ? `<span class="pill off" title="Retrying every 2 seconds">${FS.kind === "server" ? "server offline · retrying" : "folder unavailable · retrying"}</span>`
             : `<button class="pill pbtn" data-changefolder title="${FS.kind === "server" ? "Files go through the local server. Click to open a project folder instead" : "Files are read straight from the folder you picked. Click to open another project's folder"}">${FS.kind === "server" ? "files: server" : "📁 " + esc(FS.name)} <span class="pch">change</span></button>`}</div>
@@ -1197,7 +1476,8 @@
       </div></div>
       <main>
         ${tr && !UI.item ? `<form class="qa" id="qa"><select id="qatype" aria-label="Type"><option value="bug">Bug</option><option value="feature">Feature</option><option value="task">Task</option></select>
-          <input id="qat" placeholder="Quick add to the inbox: what's wrong, or what's needed?" autocomplete="off" maxlength="200"><button class="btn primary">Add</button></form>
+          <input id="qat" placeholder="Quick add to the inbox: what's wrong, or what's needed? (paste a picture to attach it)" autocomplete="off" maxlength="200"><button class="btn primary">Add</button></form>
+        ${attsHtml("qa", "filed with the item when you click Add")}
         <div class="flash ${flashErr ? "err" : ""}">${esc(flashMsg)}</div>` : `<div style="height:22px"></div>`}
         ${bad.length ? `<div class="warnbox">Couldn't read ${bad.length} file${bad.length > 1 ? "s" : ""} (no header or no <code>id:</code>): ${bad.map(b => `<code>${esc(b)}</code>`).join(", ")}</div>` : ""}
         ${body}
@@ -1477,20 +1757,48 @@
   app.addEventListener("keydown", e => {
     if ("chatin" in e.target.dataset && e.key === "Enter" && !e.shiftKey && !e.isComposing) { e.preventDefault(); e.target.form.requestSubmit(); }
   });
-  async function sendChat(id, text) {
+  async function sendChat(id, text, pics) {
     const path = `chat/${id}.md`, cur = await FS.read(path);
     const base = cur && /^---/.test(cur) ? cur.replace(/\s*$/, "") + "\n\n" : `---\nid: ${id}\n---\n\n`;
-    await FS.write(path, base + `## you · ${stampNow()}\n${text.replace(/^(?=#)/gm, " ")}\n`);
-    await askClaude("chat", id, text);
+    const shots = pics && pics.length ? await savePics(id, pics) : [];
+    const msg = [text.replace(/^(?=#)/gm, " "), ...shots].filter(Boolean).join("\n");
+    await FS.write(path, base + `## you · ${stampNow()}\n${msg}\n`);
+    await askClaude("chat", id, [text, ...shots].filter(Boolean).join("\n"));
   }
+  /* FEAT-008: paste (Ctrl+V) or drop a picture onto the quick-add box or a chat box; ✕ removes it */
+  const picKey = el => { const f = el && el.closest && el.closest("#qa, form[data-chat]"); return f ? (f.id === "qa" ? "qa" : f.dataset.chat) : null; };
+  const imagesIn = dt => [...((dt && dt.files) || [])].filter(f => /^image\//.test(f.type));
+  app.addEventListener("paste", e => {
+    const key = picKey(e.target), imgs = imagesIn(e.clipboardData); if (!key || !imgs.length) return;
+    e.preventDefault(); attach(key, imgs);
+  });
+  app.addEventListener("dragover", e => {
+    const key = picKey(e.target); if (!key || !hasFiles(e)) return;
+    e.preventDefault(); e.stopPropagation(); e.dataTransfer.dropEffect = "copy";
+    document.querySelectorAll(".qa.over, .chatf.over").forEach(x => x.classList.remove("over")); e.target.closest("#qa, form[data-chat]").classList.add("over");
+  });
+  app.addEventListener("dragleave", e => { const f = e.target.closest && e.target.closest("#qa, form[data-chat]"); if (f && !f.contains(e.relatedTarget)) f.classList.remove("over"); });
+  app.addEventListener("drop", e => {
+    const key = picKey(e.target); if (!key || !hasFiles(e)) return;
+    document.querySelectorAll(".qa.over, .chatf.over").forEach(x => x.classList.remove("over"));
+    const imgs = imagesIn(e.dataTransfer); if (!imgs.length) return;   /* not a picture: the drop zone takes it, as before */
+    e.preventDefault(); e.stopPropagation(); attach(key, imgs);
+  });
+  app.addEventListener("click", e => {
+    const b = e.target.closest("[data-attx]"); if (!b) return;
+    const arr = ATT[b.dataset.attx] || [], [a] = arr.splice(+b.dataset.k, 1);
+    if (a) URL.revokeObjectURL(a.url);
+    if (!arr.length) delete ATT[b.dataset.attx];
+    render();
+  });
   app.addEventListener("submit", e => {
     const cid = e.target.dataset.chat;
     if (cid) {
       e.preventDefault();
-      const ta = e.target.querySelector("[data-chatin]"), text = (ta.value || "").trim();
-      if (!text) return;
+      const ta = e.target.querySelector("[data-chatin]"), text = (ta.value || "").trim(), pics = ATT[cid] || [];
+      if (!text && !pics.length) return;
       ta.value = "";
-      run(() => sendChat(cid, text));
+      run(async () => { try { await sendChat(cid, text, pics); dropAtts(cid); } catch (err) { picSay(cid, "Couldn't send: " + err.message); throw err; } });
       return;
     }
     const r = e.target.dataset.reopen;
@@ -1516,6 +1824,18 @@
     UI.editing = null; saveUI();
     if (!Object.keys(c).length) return render();
     run(() => change(i.h.id, c), `${i.h.id} saved`);
+  });
+  /* Ask Claude tab (FEAT-009): older messages, and "Make it an item" → the Tracker's quick-add box */
+  app.addEventListener("click", e => {
+    const b = e.target.closest("button"); if (!b) return;
+    const d = b.dataset;
+    if ("askall" in d) { UI.askAll = true; saveUI(); render(); }
+    else if (d.mkitem !== undefined) {
+      const m = messages("project")[+d.mkitem]; if (!m) return;
+      UI.tab = "tracker"; UI.view = "roadmap"; UI.item = null; saveUI(); render(); scrollTo(0, 0);
+      const t = document.getElementById("qat"); if (!t) return;
+      t.value = m.body.replace(/\s+/g, " ").trim().slice(0, 200); t.focus(); t.setSelectionRange(t.value.length, t.value.length);
+    }
   });
 
   /* decisions to OK (TASK-017) */
@@ -1591,6 +1911,28 @@
     const b = e.target.closest("[data-roreset]"); if (!b) return;
     run(() => saveReadOrder(null), "Back to the default order");
   });
+  /* TASK-020: Run a discovery round (feature items); plan changes: ✓ Approve / Not this… */
+  app.addEventListener("click", e => {
+    const b = e.target.closest("button"); if (!b) return;
+    const d = b.dataset, pc = id => PC.find(x => x.h.id === id);
+    if (d.discover) run(() => askClaude("discover", d.discover), claudeOn() ? `Asked Claude for a discovery round on ${d.discover}` : `${d.discover}: the discovery round is queued until a Claude session connects`);
+    else if (d.pcok) { const x = pc(d.pcok); if (x) run(async () => { await saveItem(x, { status: "approved" }, "you approved it"); await askClaude("planchange", x.h.id, "approve"); },
+      `${x.h.id} approved${claudeOn() ? "; Claude applies it to the milestones" : "; Claude applies it when a session connects"}`); }
+    else if (d.pcno) { UI.pcnoting = UI.pcnoting === d.pcno ? null : d.pcno; saveUI(); render();
+      const f = document.querySelector("[data-pcreject] [data-rnote]"); if (f) f.focus(); }
+    else if ("pcnocancel" in d) { UI.pcnoting = null; saveUI(); render(); }
+  });
+  app.addEventListener("submit", e => {
+    const id = e.target.dataset.pcreject; if (!id) return;
+    e.preventDefault();
+    const x = PC.find(y => y.h.id === id); if (!x) return;
+    const note = (e.target.querySelector("[data-rnote]").value || "").trim();
+    UI.pcnoting = null; saveUI();
+    run(async () => {
+      await saveItem(x, { status: "rejected" }, `you turned it down${note ? ": " + note.replace(/\s+/g, " ") : ""}`);
+      await askClaude("planchange", id, note);
+    }, `${id} turned down; the plan stays as it is`);
+  });
   /* board: drag between columns = status; inside planned = order */
   let dragId = null;
   app.addEventListener("dragstart", e => { const c = e.target.closest("[data-drag]"); if (!c) return; dragId = c.dataset.drag; e.dataTransfer.effectAllowed = "move"; c.classList.add("dragging"); });
@@ -1625,7 +1967,8 @@
     e.preventDefault();
     const t = document.getElementById("qat"), title = t.value.trim(), type = document.getElementById("qatype").value;
     if (!title) return;
-    try { const id = await quickAdd(type, title); t.value = ""; flashMsg = `${id} added to the inbox`; flashErr = false; askClaude("triage", id); }
+    const pics = ATT.qa || [];
+    try { const id = await quickAdd(type, title, pics); t.value = ""; dropAtts("qa"); flashMsg = `${id} added to the inbox${pics.length ? ` with ${pics.length} picture${pics.length > 1 ? "s" : ""}` : ""}`; flashErr = false; askClaude("triage", id); }
     catch (err) { flashMsg = "Couldn't save: " + err.message; flashErr = true; }
     await refresh(true); render();
     setTimeout(() => { flashMsg = ""; render(); }, 4000);

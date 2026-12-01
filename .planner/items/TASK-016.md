@@ -2,14 +2,12 @@
 id: TASK-016
 type: task
 title: Decision files; round answers logged automatically
-status: done
+status: verified
 links: T4
 source: plan
 created: 2026-11-29
 seed: plan:T4:Decision files; round answers logged automatically
-rank: 16
-branch: item/TASK-016-decision-files-round-answers-l
-worktree: D:\claude\planning_skill-worktrees\TASK-016
+branch: item/TASK-016-decision-files-round-answers-l (merged)
 ---
 
 ## What it is
@@ -41,3 +39,5 @@ Each decision gets its own file in `.planner/decisions/`: what was decided, why,
 - 2026-11-30 18:57 Claude started it in parallel with BUG-008, in its own worktree on branch item/TASK-016-decision-files-round-answers-l
 - 2026-11-30 22:42 Claude resumed it after the session limit: its unfinished work is committed on the branch and brought up to date with main
 - 2026-11-30 22:47 Claude marked it done on branch item/TASK-016-decision-files-round-answers-l (worked in parallel, in its own worktree); waiting for you to review
+- 2026-12-01 07:40 you verified it
+- 2026-12-01 07:42 Claude merged item/TASK-016-decision-files-round-answers-l into main

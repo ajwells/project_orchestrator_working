@@ -56,8 +56,10 @@ py <skill>/scripts/serve_board.py wait  --out .planner/feedback --planner .plann
 
 Offer `py <skill>/scripts/planner.py hook --repo .` once the project has a Tracker: every new
 session then starts knowing what's queued and in progress, and a permission prompt in the
-terminal turns the page's status red until it's answered. Buttons pressed while no session
-is listening wait in `.planner/queue/`; when a session starts, start the waiter right away.
+terminal turns the page's status red until it's answered. It also adds a status line that saves
+the usage percentage (5-hour and weekly) for the page, which warns from 80% and shows when the
+usage limit is reached; a status line the user already has is kept and still runs. Buttons pressed
+while no session is listening wait in `.planner/queue/`; when a session starts, start the waiter right away.
 
 ## A round, start to finish
 
@@ -80,6 +82,8 @@ thinking" panel; report what you're doing so it isn't a black box:
 ```
 py <skill>/scripts/serve_board.py status --out .planner/feedback --board <board> --message "Read your answers: …"
 ```
+
+With `--planner`, the server has already logged each answer as a decision in `.planner/decisions/` (the event's `decisions` list; otherwise run `planner.py log-round`, see `references/tracker.md`).
 
 Then do what the user chose:
 - **Keep asking** → next round: playback of this round's answers, the questions that
@@ -111,7 +115,7 @@ verified, links, order.
 The page's buttons arrive as `planner-<event>-<ID>` events (details in the reference):
 - `triage`: the user quick-added an item. Fill in your `suggest_*` fields.
 - `explain`: append a saved section to `explain/<ID>.md`, going deeper each time.
-- `chat`: a message on an item. Append your reply to `chat/<ID>.md`.
+- `chat`: a message on an item. Append your reply to `chat/<ID>.md`. Item `project` is the Ask Claude tab (`chat/project.md`): answer from the whole plan, and never create items or change code from it.
 - `start`: ▶ Start on a planned item. Make a branch, move it to doing, keep a progress note, then mark it done with a summary and evidence, and save its diff (`planner.py review`). `note: parallel with X` means its own worktree (`planner.py worktree`) and a background helper; see the reference.
 - `investigate`, `propose`, `evidence`: look into an item without changing code. Add a `## Findings`, `## Proposed fix` or `## Evidence gathered` section; an approved proposal arrives as `start`.
 - `drop`: the user dropped a log or capture. Draft inbox items from `drops/<id>.json`, each pointing at its lines, then a `drops/<id>.md` note.
