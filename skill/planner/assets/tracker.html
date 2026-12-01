@@ -193,6 +193,16 @@
   .ract .sp { flex: 1; }
   .strip.waitp { background: var(--bad-soft); border-color: var(--bad); color: var(--ink); } .strip.waitp b { color: var(--bad); }
   .strip.waitp .dot { background: var(--bad); animation: wpulse 1s infinite; }
+  /* BUG-009: several tasks: one line (the latest step clipped with …) and a ▾ all N dropdown */
+  .strip.multi { position: relative; white-space: nowrap; } .strip.multi > * { flex: none; } .strip.multi > .sp { flex: 1; }
+  .strip.multi .slast { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+  .sall { font: 600 12.5px var(--ui); color: var(--accent); background: var(--card); border: 1px solid color-mix(in srgb, var(--accent) 35%, transparent); border-radius: 999px; padding: 1px 9px; cursor: pointer; }
+  .sall:hover, .sall.on { background: var(--accent); color: #fff; }
+  .sdrop { position: absolute; top: calc(100% + 4px); left: 0; right: 0; z-index: 6; background: var(--card); border: 1px solid var(--line); border-radius: 9px; box-shadow: 0 8px 24px rgba(0,0,0,.14); padding: 4px; display: flex; flex-direction: column; }
+  .sdrow { display: flex; gap: 10px; align-items: center; width: 100%; border: 0; background: none; border-radius: 6px; padding: 6px 8px; font: 13px var(--ui); color: var(--ink); cursor: pointer; text-align: left; white-space: nowrap; }
+  .sdrow:hover { background: var(--soft); } .sdrow b { flex: none; } .sdrow small { flex: none; color: var(--muted); }
+  .sdrow .sds { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+  .sdrow.stale { color: var(--muted); }
   .waitp .wdot { background: var(--bad); animation: wpulse 1s infinite; } .wline.waitp { color: var(--bad); font-weight: 600; } .wline.waitp small { font-weight: 400; color: var(--muted); }
   .wnow.waitp { color: var(--bad); font-weight: 600; display: flex; gap: 8px; align-items: center; } .wnow.waitp small { font-weight: 400; color: var(--muted); }
   .qrow.waitrow { border-color: var(--bad); background: var(--bad-soft); }
@@ -1145,6 +1155,24 @@
         ${hist ? `<details class="dhist" open><summary>History</summary><div class="md">${mdLite(hist.text)}</div></details>` : ""}
         <p class="foot">File: <code>.planner/${esc(d.file)}</code></p></div>`;
   }
+  function stripRuns(its) {   /* BUG-009: every running task (doing, or a fresh entry in claude.items), its latest step, stale after 15 min */
+    const ids = [...new Set([...I.filter(i => i.h.status === "doing").map(i => i.h.id), ...its.map(([k]) => k)])];
+    return ids.map(id => {
+      const i = I.find(x => x.h.id === id), run = i ? runOf(i) : [], last = run[run.length - 1], v = (claude && claude.items || {})[id] || {};
+      const la = last ? +last.at || 0 : 0, va = +v.at || 0, at = Math.max(la, va);
+      return { id, step: (va > la ? v.step : last && last.step) || "working", at, stale: !at || Date.now() - at > 15 * 60e3 };
+    });
+  }
+  app.addEventListener("click", e => {   /* BUG-009: ▾ all N opens or closes the list; a row opens its task (the item handler) and closes the list */
+    const b = e.target.closest("[data-stripall], [data-striprow]"); if (!b) return;
+    UI.stripOpen = "stripall" in b.dataset ? !UI.stripOpen : false; saveUI();
+    const el = app.querySelector(".strip"); if (el) el.outerHTML = strip();
+  });
+  document.addEventListener("keydown", e => {
+    if (e.key !== "Escape" || !UI.stripOpen) return;
+    UI.stripOpen = false; saveUI();
+    const el = app.querySelector(".strip"); if (el) el.outerHTML = strip();
+  });
   function strip() {
     const c = claude || {}, age = Date.now() - (+c.heartbeat || 0);
     const what = e => `${e.event} ${e.item}`;
@@ -1154,8 +1182,14 @@
     const its = Object.entries(c.items || {}).filter(([, v]) => Date.now() - (+v.at || 0) < 15 * 60e3);
     const w = waitingOn();
     if (w) return `<div class="strip waitp"><span class="dot"></span><b>Claude is waiting for your permission in the terminal</b>&nbsp;${w.message ? "“" + esc(w.message) + "”" : ""}${w.item ? " · on " + esc(w.item) : ""} · for ${mins(Date.now() - w.at)}${qs}</div>`;
-    if (c.state === "working" && age < 15 * 60e3 && its.length > 1)
-      return `<div class="strip live"><span class="dot"></span><b>Claude</b>&nbsp;on ${its.length} tasks · ${its.map(([k, v]) => `${esc(k)}: ${esc(v.step || "working")}`).join(" · ")}${qs}</div>`;
+    const runs = stripRuns(its);
+    if (c.state === "working" && age < 15 * 60e3 && runs.length > 1) {   /* BUG-009: one line, the latest step, and a dropdown of every running task */
+      const now = Date.now(), top = runs.reduce((a, r) => (r.at || 0) > (a.at || 0) ? r : a), open = !!UI.stripOpen;
+      return `<div class="strip live multi"><span class="dot"></span><span class="sn"><b>Claude</b>&nbsp;on ${runs.length} tasks ·</span><span class="slast" title="${esc(top.id + ": " + top.step)}">${esc(top.id)}: ${esc(top.step)}</span>`
+        + `<button class="sall ${open ? "on" : ""}" data-stripall aria-expanded="${open}" title="Every task Claude is running">▾ all ${runs.length}</button>${qs}`
+        + (open ? `<div class="sdrop" role="list">${runs.map(r => `<button class="sdrow ${r.stale ? "stale" : ""}" role="listitem" data-item="${esc(r.id)}" data-striprow title="Open ${esc(r.id)}"><span class="wdot"></span><b>${esc(r.id)}</b><span class="sds">${esc(r.step)}</span><small>${r.at ? mins(now - r.at) + " ago" : "no step yet"}</small></button>`).join("")}</div>` : "")
+        + `</div>`;
+    }
     if (c.state === "working" && age < 15 * 60e3)
       return `<div class="strip live"><span class="dot"></span><b>Claude</b>&nbsp;${c.item ? esc(c.item) + " · " : ""}${esc(c.step || "working")}${qs}</div>`;
     if (c.state === "listening" && age < 30e3)
