@@ -1,0 +1,24 @@
+{
+  "pb": {},
+  "pbfix": {},
+  "a": {
+    "warn": "what  is recommended?",
+    "missed": "",
+    "done": "after /clear, the new sessions picks up the queue by itself, the srtip says connected, and nothign i'd started is lost"
+  },
+  "chips": {
+    "running": [
+      "wait"
+    ],
+    "warn": [
+      "At 85%"
+    ]
+  },
+  "next": "ask",
+  "flag": {},
+  "fnote": {},
+  "rank": {},
+  "pairs": {},
+  "explain": {},
+  "xpending": {}
+}

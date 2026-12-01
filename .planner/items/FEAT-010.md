@@ -3,7 +3,7 @@ id: FEAT-010
 type: feature
 title: clear claude context
 status: inbox
-round: FEAT-010-discover-2.html
+round: FEAT-010-discover-3.html
 suggest_links: T5
 suggest_priority: medium
 suggest_why: A long session fills my context, and when it compacts I lose detail; a fresh one starts clean. What the page can do is limited: a web page can't type /clear or /compact into the terminal, and a session can't clear its own context. What already helps: the SessionStart hook means a new session reads what's in progress and queued, and the queue keeps your button presses while no session is listening. Worth deciding what you want the button to do before anything is proposed.
@@ -16,3 +16,4 @@ created: 2026-12-01
 - 2026-12-01 07:46 Claude suggested triage: links T5, priority medium
 - 2026-12-01 07:47 Claude made a discovery round for it: FEAT-010-discover.html (what the button should do, when, and how you'd know it worked)
 - 2026-12-01 07:58 you answered the discovery round (wrap up then /clear, plus a context warning; you asked for another round); Claude made round 2: FEAT-010-discover-2.html
+- 2026-12-01 08:01 you answered round 2 (finish running tasks, then wrap up; warn around 85%; what 'it worked' means); Claude made round 3: FEAT-010-discover-3.html
