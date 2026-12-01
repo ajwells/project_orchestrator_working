@@ -101,6 +101,24 @@
   .it { width: 100%; text-align: left; cursor: pointer; color: var(--ink); }
   button.it:hover { border-color: var(--accent); }
   .items.flat { margin-left: 0; }
+  /* T4 decisions (TASK-018) */
+  .dfil { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 6px; }
+  .dfil button { font: 600 12.5px var(--ui); border: 1px solid var(--line); background: var(--card); color: var(--muted); border-radius: 999px; padding: 4px 12px; cursor: pointer; }
+  .dfil button:hover { color: var(--ink); border-color: var(--accent); }
+  .dfil button.on { background: var(--accent-soft); border-color: var(--accent); color: var(--accent); }
+  .dfil small { font-weight: 500; margin-left: 4px; }
+  .drow { flex-wrap: wrap; row-gap: 2px; }
+  .drow:hover, .drow:focus-visible { border-color: var(--accent); outline: none; }
+  .drow.sup .t { text-decoration: line-through; color: var(--muted); }
+  .drow .dsrc { font-size: 12px; color: var(--muted); flex: none; }
+  .drow .dlink { font-size: 12.5px; color: var(--muted); flex: none; }
+  .st.d-accepted { background: var(--good-soft); color: var(--good); }
+  .st.d-proposed { background: var(--warn-soft); color: var(--warn); }
+  .st.d-rejected { background: color-mix(in srgb, var(--bad) 14%, transparent); color: var(--bad); }
+  .st.d-superseded { background: var(--soft); color: var(--muted); }
+  .dlinks { display: grid; gap: 6px; margin: 12px 0 4px; font-size: 13.5px; }
+  .dlinks .lnk { font-size: 13px; }
+  .ipage h2.sup { text-decoration: line-through; color: var(--muted); }
   .soon { background: var(--accent-soft); border-radius: 10px; padding: 10px 14px; font-size: 13.5px; margin: 0 0 16px; }
   .sub { font-size: 13px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); margin: 22px 0 8px; }
   .sub small { font-size: 12px; margin-left: 4px; }
@@ -122,6 +140,15 @@
   .kv { display: grid; grid-template-columns: 110px 1fr; gap: 4px 12px; font-size: 13.5px; margin: 14px 0; padding: 12px 0; border-block: 1px solid var(--line); }
   .kv span:nth-child(odd) { color: var(--muted); }
   .md h4 { margin: 16px 0 4px; font-size: 14px; } .md p, .md ul { margin: 4px 0; font-size: 14px; }
+  /* TASK-019: what a new Claude session reads first */
+  .rolist { list-style: none; margin: 10px 0 8px; padding: 0; display: grid; gap: 6px; grid-template-columns: minmax(0, 1fr); }
+  .rorow { display: flex; gap: 10px; align-items: center; padding: 7px 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--card); font-size: 14px; cursor: grab; min-width: 0; }
+  .rorow.dragging { opacity: .45; } .rorow.roover { border-color: var(--accent); box-shadow: 0 -2px 0 var(--accent); }
+  .rorow .rn { font: 600 12px var(--mono); color: var(--muted); min-width: 16px; text-align: right; }
+  .rorow b { font-weight: 600; flex: none; min-width: 120px; }
+  .rorow .rd { color: var(--muted); font-size: 13px; flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .ro .rbar { display: flex; align-items: center; gap: 10px; }
+  @media (max-width: 600px) { .rorow { flex-wrap: wrap; } .rorow .rd { flex-basis: 100%; white-space: normal; padding-left: 26px; } }
   .strip.on { color: var(--ink); } .strip.on .dot { background: var(--good); }
   button.badge { border: 0; cursor: pointer; }
   /* T1 */
@@ -153,11 +180,27 @@
   .rbtn { font: 600 13px var(--ui); border-radius: 8px; padding: 7px 12px; cursor: pointer; border: 1px solid var(--line); background: var(--card); color: var(--ink); white-space: nowrap; }
   .rbtn.ok { background: var(--good); border-color: var(--good); color: #fff; }
   .rbtn:hover { filter: brightness(.96); }
+  /* decisions to OK (TASK-017): Claude's own calls and lessons */
+  .dok .it .st.lesson { background: var(--accent-soft); color: var(--accent); }
+  .dok .meta { white-space: nowrap; }
+  .dokb { margin: 4px 0 6px 12px; padding: 8px 12px; border-left: 2px solid var(--line); font-size: 13.5px; }
+  .dokb .dkh { font: 700 11px var(--ui); color: var(--muted); letter-spacing: .04em; text-transform: uppercase; margin-top: 6px; }
+  .dokb .dkh:first-child { margin-top: 0; }
   .rnote { display: flex; gap: 6px; margin: 0 0 4px; }
   .rnote input { flex: 1; font: 14px var(--ui); color: var(--ink); background: var(--soft); border: 1px solid var(--line); border-radius: 8px; padding: 7px 9px; }
   .rhead { display: flex; align-items: center; gap: 8px; } .rhead .sub { flex: 1; }
   .ract { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; background: var(--soft); border-radius: 10px; padding: 10px 12px; margin: 12px 0; font-size: 13.5px; }
   .ract .sp { flex: 1; }
+  .strip.waitp { background: var(--bad-soft); border-color: var(--bad); color: var(--ink); } .strip.waitp b { color: var(--bad); }
+  .strip.waitp .dot { background: var(--bad); animation: wpulse 1s infinite; }
+  .waitp .wdot { background: var(--bad); animation: wpulse 1s infinite; } .wline.waitp { color: var(--bad); font-weight: 600; } .wline.waitp small { font-weight: 400; color: var(--muted); }
+  .wnow.waitp { color: var(--bad); font-weight: 600; display: flex; gap: 8px; align-items: center; } .wnow.waitp small { font-weight: 400; color: var(--muted); }
+  .qrow.waitrow { border-color: var(--bad); background: var(--bad-soft); }
+  .shots { display: flex; gap: 8px; flex-wrap: wrap; margin: 5px 0 3px; } .shotw { display: inline-flex; flex-direction: column; max-width: 190px; }
+  a.shot { display: inline-block; border: 1px solid var(--line); border-radius: 6px; overflow: hidden; background: var(--card); line-height: 0; cursor: zoom-in; }
+  a.shot img { max-width: 180px; max-height: 120px; display: block; } .md a.shot img { max-width: min(100%, 640px); max-height: 420px; }
+  a.shot.missing { padding: 8px; line-height: 1.2; font-size: 12px; color: var(--muted); } a.shot.missing::after { content: "screenshot not found"; }
+  .shotcap { font-size: 11.5px; color: var(--muted); margin-top: 2px; line-height: 1.3; } .md .shotcap { display: block; }
   .wp { border: 1px solid var(--accent); background: var(--accent-soft); border-radius: 12px; padding: 10px 14px; margin: 12px 0; font-size: 13.5px; }
   .wph { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; } .wph .sp { flex: 1; } .wph small { color: var(--muted); }
   .wdot { width: 9px; height: 9px; border-radius: 50%; background: var(--good); flex: none; animation: wpulse 1.6s infinite; display: inline-block; }
@@ -179,7 +222,7 @@
   .qrow[draggable] { cursor: grab; } .qrow.dragging { opacity: .45; } .qrow.qover { border-color: var(--accent); box-shadow: 0 -2px 0 var(--accent); }
   .qk { min-width: 30px; font-size: 12px; color: var(--muted); text-align: center; } .grip { color: var(--muted); letter-spacing: -2px; }
   .qt { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: left; font-family: inherit; }
-  .qrow .sp { flex: 1; }
+  .qrow .sp { flex: 1; } .qlist .wline { margin: -2px 0 2px 50px; }  /* FEAT-007: the step line under a running task in Up next */
   .stk { font-size: 13px; margin: 8px 0 0; padding: 6px 10px; border-radius: 8px; background: var(--card); border: 1px dashed var(--line); }
   .sask { font-size: 12.5px; color: var(--muted); white-space: nowrap; }
   pre.code { background: var(--soft); border: 1px solid var(--line); border-radius: 8px; padding: 8px 12px; font: 12px/1.45 ui-monospace, Consolas, monospace; overflow-x: auto; max-height: 360px; margin: 6px 0; }
@@ -313,6 +356,7 @@
     kind: "server",
     async list(dir) { const r = await fetch("/__fs/list?dir=" + encodeURIComponent(dir)); return r.ok ? (await r.json()).files : []; },
     async read(p) { const r = await fetch("/__fs/read?path=" + encodeURIComponent(p)); return r.ok ? (await r.json()).text : null; },
+    async url(p) { return "/__fs/raw?path=" + encodeURIComponent(p); },
     async write(p, text) {
       const r = await fetch("/__fs/write", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ path: p, text }) });
       if (!r.ok) throw new Error("the server refused to write " + p);
@@ -332,6 +376,7 @@
         } catch { return []; }
       },
       async read(p) { try { const [d, n] = split(p); return await (await (await (await dir(d, false)).getFileHandle(n)).getFile()).text(); } catch { return null; } },
+      async url(p) { try { const [d, n] = split(p); return URL.createObjectURL(await (await (await dir(d, false)).getFileHandle(n)).getFile()); } catch { return null; } },
       async write(p, text) { const [d, n] = split(p); const fh = await (await dir(d, true)).getFileHandle(n, { create: true }); const w = await fh.createWritable(); await w.write(text); await w.close(); }
     };
   }
@@ -374,7 +419,7 @@
     const nw = c || {};
     /* heartbeat or step text only: "status" redraws just the strip, so scrolled boxes stay put.
        A new step in a task's log (__s) is a full redraw: the live panel and roadmap line show it. */
-    const cKind = !cChanged ? false : old.state === nw.state && old.item === nw.item && old.__q === nw.__q && old.__s === nw.__s && wasOn === claudeOn() ? "status" : true;
+    const cKind = !cChanged ? false : old.state === nw.state && old.item === nw.item && old.__q === nw.__q && old.__s === nw.__s && JSON.stringify(old.waiting) === JSON.stringify(nw.waiting) && wasOn === claudeOn() ? "status" : true;
     if (s === sig && !force) return cKind;
     sig = s; bad = [];
     const readAll = async (dir, files) => (await Promise.all(files.filter(f => f.name.endsWith(".md")).map(async f => {
@@ -638,18 +683,43 @@
   const progressNote = i => { const s = sections(i.body).find(s => /^progress$/i.test(s.h)); if (!s) return {};
     const get = k => { const m = new RegExp("^[-*]?\\s*\\**" + k + "\\**:?\\**\\s*(.+)$", "im").exec(s.text); return m ? m[1].replace(/^\*\*\s*/, "").trim() : ""; };
     return { next: get("Next"), blocked: get("Blocked on") }; };
+  /* FEAT-006: screenshots. <img data-shot> gets its src after render (folder mode needs a blob URL) */
+  const SHOTURL = {};
+  const shotHtml = (p, cap) => `<a class="shot" data-shotlink="${esc(p)}" target="_blank" rel="noopener" title="${esc(cap || "screenshot")} (opens full size)"><img data-shot="${esc(p)}" alt="${esc(cap || "screenshot")}"></a>${cap ? `<span class="shotcap">${esc(cap)}</span>` : ""}`;
+  function hydrateShots() {
+    document.querySelectorAll("img[data-shot]").forEach(async img => {
+      const p = img.dataset.shot;
+      if (!(p in SHOTURL)) { SHOTURL[p] = null; SHOTURL[p] = FS && FS.url ? await FS.url(p) : null; }
+      const u = SHOTURL[p] || (await new Promise(r => setTimeout(() => r(SHOTURL[p]), 300)));
+      if (u) { img.src = u; const a = img.closest("[data-shotlink]"); if (a) a.href = u; } else img.closest(".shot").classList.add("missing");
+    });
+  }
+  const shotsFor = (i, run) => {   /* shots taken during each step of the run: [stepIndex] -> [{shot, caption}] */
+    const all = ST[i.h.id] || [], out = run.map(() => []);
+    for (const s of all.filter(s => s.shot)) { let k = -1; run.forEach((r, j) => { if (r.at <= s.at) k = j; }); if (k >= 0) out[k].push(s); }
+    return out;
+  };
+  const shotRow = list => list.length ? `<div class="shots">${list.map(s => `<span class="shotw">${shotHtml(s.shot, s.caption)}</span>`).join("")}</div>` : "";
   function workPanel(i) {
     if (i.h.status !== "doing") return "";
+    const waitNote = waitsHere(i) ? waitLine(i, "wnow") : "";
     const run = runOf(i), last = run[run.length - 1], now = Date.now();
     const stale = !last || now - last.at > 15 * 60e3, pn = progressNote(i);
     const blocked = pn.blocked && !/^(nothing|none|-|—)\.?$/i.test(pn.blocked);
     return `<div class="wp ${stale ? "stale" : ""}"><div class="wph"><span class="wdot"></span><b>${stale ? (last ? `No update for ${mins(now - last.at)}` : "Claude hasn't reported a step yet") : "Claude is working on this"}</b><span class="sp"></span>
         ${run.length ? `<small>started ${hhmm(run[0].at)} · ${mins(now - run[0].at)} · last update ${mins(now - last.at)} ago</small>` : ""}${stopBtn(i, "rbtn sm")}</div>
-      ${last ? `<div class="wnow"><span>Now</span>${esc(last.step)}</div>` : ""}
-      ${run.length > 1 ? `<div class="wsteps">${run.map((s, k) => `<div class="ws ${k === run.length - 1 ? "cur" : ""}"><i></i><span>${esc(s.step)}</span><small>${hhmm(s.at)} · ${k === run.length - 1 ? "now" : mins(run[k + 1].at - s.at)}</small></div>`).join("")}</div>` : ""}
+      ${waitNote}${last ? `<div class="wnow"><span>Now</span>${esc(last.step)}</div>` : ""}
+      ${run.length > 1 || shotsFor(i, run).some(l => l.length) ? `<div class="wsteps">${(sh => run.map((s, k) => `<div class="ws ${k === run.length - 1 ? "cur" : ""}"><i></i><span>${esc(s.step)}${shotRow(sh[k])}</span><small>${hhmm(s.at)} · ${k === run.length - 1 ? "now" : mins(run[k + 1].at - s.at)}</small></div>`).join(""))(shotsFor(i, run))}</div>` : ""}
       ${pn.next || pn.blocked ? `<div class="wnb">${pn.next ? `<span><b>Next</b> ${esc(pn.next)}</span>` : ""}${pn.blocked ? `<span class="${blocked ? "bad" : ""}"><b>Blocked on</b> ${esc(pn.blocked)}</span>` : ""}</div>` : ""}</div>`;
   }
+  /* BUG-008: Claude Code is showing a permission prompt in the terminal (set by the Notification hook) */
+  const waitingOn = () => { const w = claude && claude.waiting; return w && Date.now() - (+w.at || 0) < 2 * 3600e3 ? w : null; };
+  const waitsHere = i => { const w = waitingOn(); if (!w || i.h.status !== "doing") return false;
+    const doing = I.filter(x => x.h.status === "doing"); return w.item ? w.item === i.h.id : doing.length === 1; };
+  const waitLine = (i, cls) => { const w = waitingOn();
+    return `<div class="${cls} waitp"><span class="wdot"></span>waiting for your permission in the terminal · ${mins(Date.now() - w.at)}${w.message ? ` <small>“${esc(w.message)}”</small>` : ""}</div>`; };
   function workLine(i) {
+    if (waitsHere(i)) return waitLine(i, "wline");
     if (i.h.status !== "doing") return "";
     const run = runOf(i), last = run[run.length - 1]; if (!last) return "";
     const stale = Date.now() - last.at > 15 * 60e3;
@@ -658,7 +728,8 @@
   function howItWent(i) {   /* on a finished task: the steps it took, folded */
     const run = runOf(i); if (run.length < 2) return "";
     const all = ST[i.h.id] || [], end = (all.filter(s => s.done).pop() || {}).at || run[run.length - 1].at;
-    return `<details class="dhist"><summary>How it went · ${run.length} steps · ${mins(end - run[0].at)}</summary><div class="wsteps">${run.map((s, k) => `<div class="ws"><i></i><span>${esc(s.step)}</span><small>${hhmm(s.at)} · ${mins((k + 1 < run.length ? run[k + 1].at : end) - s.at)}</small></div>`).join("")}</div></details>`;
+    const sh = shotsFor(i, run), n = sh.reduce((a, l) => a + l.length, 0);
+    return `<details class="dhist"><summary>How it went · ${run.length} steps · ${mins(end - run[0].at)}${n ? ` · ${n} screenshot${n > 1 ? "s" : ""}` : ""}</summary><div class="wsteps">${run.map((s, k) => `<div class="ws"><i></i><span>${esc(s.step)}${shotRow(sh[k])}</span><small>${hhmm(s.at)} · ${mins((k + 1 < run.length ? run[k + 1].at : end) - s.at)}</small></div>`).join("")}</div></details>`;
   }
   function stopBtn(i, cls) {
     if (i.h.status !== "doing") return "";
@@ -706,11 +777,11 @@
     const { doing, starting, queued } = queueOrder();
     if (!doing.length && !starting.length && !queued.length) return "";
     const late = i => { const t = UI.starting[i.h.id]; return t && Date.now() - t >= 30 * 60e3; };
-    const row = (i, k) => `<div class="qrow" ${k >= 0 ? `draggable="true" data-qdrag="${esc(i.h.id)}"` : ""}>
+    const row = (i, k) => `<div class="qrow ${k === -1 && waitsHere(i) ? "waitrow" : ""}" ${k >= 0 ? `draggable="true" data-qdrag="${esc(i.h.id)}"` : ""}>
         <span class="qk">${k === -2 ? (late(i) ? "not picked up yet" : "starting") : k < 0 ? "now" : k + 1}</span>${k >= 0 ? `<span class="grip" title="Drag to change the order">⋮⋮</span>` : ""}
         <button class="lnk qt" data-item="${esc(i.h.id)}"><b>${esc(i.h.id)}</b> ${esc(i.h.title)}</button><span class="sp"></span>${startBtn(i, "more")}</div>`;
     return `<div class="ms upn"><div class="mh"><span class="mid">▶</span><span class="mname">Up next</span><span class="sp"></span><span class="cnt">${queued.length ? "drag to change the order" : "nothing queued"}</span></div>
-      <div class="qlist">${doing.map(i => row(i, -1)).join("")}${starting.map(i => row(i, -2)).join("")}${queued.map(row).join("")}</div></div>`;
+      <div class="qlist">${doing.map(i => row(i, -1) + workLine(i)).join("")}${starting.map(i => row(i, -2)).join("")}${queued.map(row).join("")}</div></div>`;
   }
   function roadmap() {
     const placed = new Set();
@@ -772,12 +843,32 @@
       <label>Links <small>milestones ${esc(ms)} · requirements like R2.2</small><input data-f="links" value="${esc(i.h.links || i.h.suggest_links || "")}" placeholder="M1, R2.2"></label>
       <div class="efb"><button class="btn primary">${compact ? "Save & plan" : "Save"}</button><button type="button" class="btn" data-cancel>Cancel</button></div></form>`;
   }
+  /* Claude's own calls and lessons (TASK-017): proposed decisions wait in Needs you until you OK them */
+  const proposedDecs = () => D.filter(d => d.h.status === "proposed");
+  const decPart = (body, head) => { const m = String(body).match(new RegExp("^##\\s+" + head + "\\s*$([\\s\\S]*?)(?=^##\\s|$(?![\\s\\S]))", "mi")); return m ? m[1].trim() : ""; };
+  function decRow(d) {
+    const id = d.h.id, open = UI.open["dec:" + id], lesson = d.h.kind === "lesson";
+    const dec = decPart(d.body, "Decision"), why = decPart(d.body, "Why");
+    return `<div><div class="rvr"><button class="it" data-fold="dec:${esc(id)}" title="${open ? "Fold" : "Show the decision and why"}"><span class="iid task">${esc(id)}</span><span class="t">${esc(d.h.title || "")}</span>
+        ${d.h.area ? `<span class="meta">${esc(d.h.area)}</span>` : ""}<span class="st ${lesson ? "lesson" : ""}">${lesson ? "lesson" : "Claude's call"}</span></button>
+      <button class="rbtn ok" data-dok="${esc(id)}" title="It counts from now on">✓ OK</button><button class="rbtn" data-dno="${esc(id)}" title="Turn it down with a note for Claude">Not this…</button></div>
+      ${open ? `<div class="dokb"><div class="dkh">Decision</div><div class="md">${dec ? mdLite(dec) : `<span class="none">—</span>`}</div><div class="dkh">Why</div><div class="md">${why ? mdLite(why) : `<span class="none">—</span>`}</div></div>` : ""}
+      ${UI.dnoting === id ? `<form class="rnote" data-dreject="${esc(id)}"><input data-rnote placeholder="What's wrong with it? Claude gets this note" maxlength="500" autofocus>
+        <button class="rbtn">Turn down</button><button type="button" class="rbtn" data-dnocancel>Cancel</button></form>` : ""}</div>`;
+  }
+  function decisionsOk() {
+    const ds = proposedDecs(); if (!ds.length) return "";
+    return `<div class="rhead"><h3 class="sub">Decisions to OK <small>${ds.length}</small></h3>${ds.length > 1 ? `<button class="rbtn" data-dokall>✓ OK all ${ds.length}</button>` : ""}</div>
+      <p class="foot" style="margin-top:0">Calls Claude made on its own and lessons it learned. Claude carried on with them, but they only count once you OK them. Click one to read it; <b>Not this…</b> turns it down with a note for Claude.</p>
+      <div class="rv dok">${ds.map(decRow).join("")}</div>`;
+  }
   function needs() {
     const inbox = I.filter(i => i.h.status === "inbox"), review = I.filter(i => i.h.status === "done");
     let out = "";
     if (review.length) out += `<div class="rhead"><h3 class="sub">To review <small>${review.length}</small></h3>${review.length > 1 ? `<button class="rbtn" data-verifyall>✓ Verify all ${review.length}</button>` : ""}</div>
       <p class="foot" style="margin-top:0">Claude marked these done. Open one to read Claude's summary and the changes, then <b>✓ Merge &amp; done</b> (or <b>✓ Verify</b> when there's no branch), or <b>Reopen</b> it with a note for Claude.</p>
       <div class="rv">${review.map(reviewRow).join("")}</div>`;
+    out += decisionsOk();
     out += dropZone();
     out += `<div class="trh"><h3 class="sub">Triage <small>${inbox.length}</small></h3><span class="sp"></span>${inbox.length > 1 ? `<div class="seg"><button class="${UI.table ? "" : "on"}" data-table="0">One at a time</button><button class="${UI.table ? "on" : ""}" data-table="1">Table</button></div>` : ""}</div>`;
     if (!inbox.length) return out + `<p class="none">The inbox is empty. Nice.</p>`;
@@ -835,7 +926,7 @@
     const cells = l => l.trim().replace(/^\||\|$/g, "").split("|").map(c => c.trim());
     const tableHtml = rows => { const r = rows.filter(l => !/^\s*\|[\s:|-]+\|\s*$/.test(l)).map(cells), [h, ...b] = r;
       return `<div class="tw"><table class="mdt"><tr>${h.map(c => `<th>${inl(c)}</th>`).join("")}</tr>${b.map(row => `<tr>${row.map(c => `<td>${inl(c)}</td>`).join("")}</tr>`).join("")}</table></div>`; };
-    const inl = s => esc(s).replace(/`([^`]+)`/g, "<code>$1</code>").replace(/\*\*([^*]+)\*\*/g, "<b>$1</b>").replace(/(^|[\s(])\*([^*\s][^*]*)\*/g, "$1<i>$2</i>");
+    const inl = s => esc(s).replace(/!\[([^\]]*)\]\((shots\/[^)\s]+\.(?:png|jpe?g))\)/gi, (m, cap, p) => shotHtml(p, cap)).replace(/`([^`]+)`/g, "<code>$1</code>").replace(/\*\*([^*]+)\*\*/g, "<b>$1</b>").replace(/(^|[\s(])\*([^*\s][^*]*)\*/g, "$1<i>$2</i>");
     let code = null, fence = "";  /* any other fenced block: shown as plain text, escaped */
     for (const raw of String(body).split(/\r?\n/)) {
       if (code) { if (raw.trim() === fence) { out.push(`<pre class="code">${esc(code.join("\n"))}</pre>`); code = null; } else code.push(raw); continue; }
@@ -962,23 +1053,97 @@
         ${workBox(i)}<h4 style="margin:18px 0 4px;font-size:14px">Claude's explanation</h4>${explainBox(i)}${chatBox(i)}
         <p class="foot">File: <code>.planner/${esc(i.file)}</code>${R[i.h.id] ? ` · changes: <code>.planner/review/${esc(i.h.id)}.md</code>` : ""}</p></div>`;
   }
+  /* TASK-019: the order a new Claude session reads .planner in (planner.py session-start), kept as read_order: in project.md */
+  const RO_DEF = ["progress", "waiting", "queue", "decisions", "plan"];
+  const RO_TXT = {
+    progress: ["In progress", "tasks being worked on, with their progress note; done tasks not merged yet"],
+    waiting: ["Waiting on you", "what to review, the inbox count, decisions waiting for your OK"],
+    queue: ["Up next", "the queued tasks, in order"],
+    decisions: ["Recent decisions", "the 10 newest accepted decisions, with area and date"],
+    plan: ["The plan", "the milestones with how many items are closed, and the next planned task"]
+  };
+  const readOrder = () => { const o = list(P && P.h.read_order).map(k => k.toLowerCase()).filter(k => RO_DEF.includes(k)); return [...new Set([...o, ...RO_DEF])]; };
+  async function saveReadOrder(order) {
+    const h = { ...((P && P.h) || {}) };
+    if (order) h.read_order = order.join(", "); else delete h.read_order;
+    await FS.write("project.md", writeDoc(h, P ? P.body : ""));
+  }
+  function readOrderCard() {
+    const o = readOrder(), custom = !!(P && P.h.read_order) && o.join() !== RO_DEF.join();
+    return `<div class="card2 ro"><div class="rbar"><h3 style="flex:1">What a new Claude session reads first</h3>
+        <button class="btn" data-roreset ${custom ? "" : "disabled"} title="Back to the default order: ${RO_DEF.map(k => RO_TXT[k][0]).join(", ")}">Reset</button></div>
+        <p class="foot">When a session starts here, it gets the commands, then these, top first. Drag to change the order; it's saved as <code>read_order:</code> in <code>.planner/project.md</code>.</p>
+        <ol class="rolist">${o.map((k, n) => `<li class="rorow" draggable="true" data-rodrag="${k}"><span class="grip">⋮⋮</span><span class="rn">${n + 1}</span><b>${esc(RO_TXT[k][0])}</b><span class="rd">${esc(RO_TXT[k][1])}</span></li>`).join("")}</ol></div>`;
+  }
   function planTab() {
     const link = P && P.h.plan;
     return `<div class="card2"><h3>The plan</h3>
         ${link ? `<p>The full plan page: <a href="${esc(link)}" target="_blank" rel="noopener">${esc(link)} ↗</a>${FS.kind !== "server" && !/^https?:/.test(link) ? ` <small>(needs the server)</small>` : ""}</p>`
           : `<p class="none">No plan page linked yet. Add <code>plan: &lt;address&gt;</code> to <code>.planner/project.md</code>.</p>`}
         <p class="foot">The plan living inside this page, with its change log, arrives with the plan-change work in T5. Below: the plan in brief.</p></div>`
+      + readOrderCard()
       + M.map(m => `<div class="ms"><div class="mh"><span class="mid">${esc(m.h.id)}</span><span class="mname">${esc(m.h.name)}</span></div>
           ${bullets(m.body, "What gets built").length ? `<div class="dw"><b>Builds:</b> ${bullets(m.body, "What gets built").map(esc).join(" · ")}</div>` : ""}
           ${bullets(m.body, "Done when").length ? `<div class="dw"><b>Done when:</b> ${bullets(m.body, "Done when").map(esc).join(" · ")}</div>` : ""}</div>`).join("");
   }
+  /* ---------- Decisions tab (T4): grouped by area, filters, superseded links, a page per decision ---------- */
+  const DSTAT = { accepted: "accepted", proposed: "waiting for OK", rejected: "rejected", superseded: "superseded" };
+  const DFILTERS = [["all", "All"], ["accepted", "Accepted"], ["proposed", "Waiting for OK"], ["superseded", "Superseded"], ["rejected", "Rejected"]];
+  const dStatus = d => String(d.h.status || "accepted").toLowerCase();
+  const dChip = d => `<span class="st d-${esc(dStatus(d))}">${esc(DSTAT[dStatus(d)] || dStatus(d))}</span>`;
+  function dSource(d) {
+    const s = String(d.h.source || "").trim(), r = /^round:([^#\s]+)(?:#(\d+))?/i.exec(s);
+    if (d.h.kind === "lesson") return "a lesson" + (/^claude$/i.test(s) ? " Claude learned" : "");
+    if (r) return `from round ${r[1]}${r[2] ? `, question ${r[2]}` : ""}`;
+    if (/^claude$/i.test(s)) return "Claude's call";
+    if (/^you$/i.test(s)) return "your call";
+    return s;
+  }
+  const dFind = id => D.find(x => x.h.id === id);
+  const dLink = id => `<button class="lnk" data-dec="${esc(id)}" title="${esc((dFind(id) || { h: { title: "not found" } }).h.title)}">${esc(id)}</button>`;
+  /* both directions, so a link shows even when only one of the two files says so */
+  const dReplacedBy = d => [...new Set([...list(d.h.superseded_by), ...D.filter(x => list(x.h.supersedes).includes(d.h.id)).map(x => x.h.id)])];
+  const dReplaces = d => [...new Set([...list(d.h.supersedes), ...D.filter(x => list(x.h.superseded_by).includes(d.h.id)).map(x => x.h.id)])];
   function decisionsTab() {
-    const by = {};
-    D.forEach(d => (by[d.h.area || "General"] = by[d.h.area || "General"] || []).push(d));
-    return coming("T4", "Round answers logged as decisions automatically, Claude's choices waiting for your OK, and superseded links.")
-      + (D.length ? Object.keys(by).sort().map(a => `<h3 class="sub">${esc(a)}</h3><div class="items flat">${by[a].map(d =>
-          `<div class="it"><span class="iid task">${esc(d.h.id)}</span><span class="t" ${d.h.status === "superseded" ? 'style="text-decoration:line-through"' : ""}>${esc(d.h.title || "")}</span><span class="st">${esc(d.h.status || "")}</span></div>`).join("")}</div>`).join("")
-        : `<p class="none">No decisions recorded yet (files in <code>.planner/decisions/</code>).</p>`);
+    if (!D.length) return `<p class="none">No decisions recorded yet. Round answers, your calls and Claude's (once you OK them) land in <code>.planner/decisions/</code>.</p>`;
+    const f = DFILTERS.some(([k]) => k === UI.dfilter) ? UI.dfilter : "all";
+    const keep = d => f === "all" ? dStatus(d) !== "superseded" : dStatus(d) === f;
+    const n = k => D.filter(d => k === "all" ? dStatus(d) !== "superseded" : dStatus(d) === k).length;
+    const shown = D.filter(keep), by = {};
+    shown.forEach(d => { const a = String(d.h.area || "general").trim().toLowerCase() || "general"; (by[a] = by[a] || []).push(d); });
+    const row = d => {
+      const rb = dReplacedBy(d), rp = dReplaces(d), sup = dStatus(d) === "superseded";
+      return `<div class="it drow ${sup ? "sup" : ""}" data-dec="${esc(d.h.id)}" role="button" tabindex="0">
+        <span class="iid task">${esc(d.h.id)}</span><span class="t">${esc(d.h.title || "")}</span>
+        ${rb.length ? `<span class="dlink">→ replaced by ${rb.map(dLink).join(", ")}</span>` : ""}
+        ${rp.length ? `<span class="dlink">replaces ${rp.map(dLink).join(", ")}</span>` : ""}
+        ${dChip(d)}<span class="meta">${esc(d.h.made || "")}</span><span class="dsrc">${esc(dSource(d))}</span></div>`;
+    };
+    const hidden = f === "all" ? n("superseded") : 0;
+    return `<div class="dfil">${DFILTERS.map(([k, t]) => `<button class="${k === f ? "on" : ""}" data-dfilter="${k}">${t}<small>${n(k)}</small></button>`).join("")}</div>
+      ${shown.length ? Object.keys(by).sort((a, b) => a.localeCompare(b)).map(a => `<h3 class="sub">${esc(a)}<small>${by[a].length}</small></h3><div class="items flat">${by[a].map(row).join("")}</div>`).join("")
+        : `<p class="none" style="margin-top:16px">No ${esc((DFILTERS.find(([k]) => k === f) || [, ""])[1].toLowerCase())} decisions.</p>`}
+      ${hidden ? `<p class="foot">${hidden} superseded decision${hidden > 1 ? "s" : ""} hidden. <button class="lnk" data-dfilter="superseded">Show superseded</button></p>` : ""}`;
+  }
+  function decisionPage(id) {
+    const d = dFind(id);
+    if (!d) return `<button class="back" data-dback>← Back</button><p class="none">No decision ${esc(id)}.</p>`;
+    const ss = sections(d.body), sec = re => ss.find(s => re.test(s.h));
+    const hist = sec(/^history$/i), known = [/^decision$/i, /^why$/i, /^alternatives$/i];
+    const rest = ss.filter(s => s !== hist && !known.some(re => re.test(s.h)));
+    const rb = dReplacedBy(d), rp = dReplaces(d), sup = dStatus(d) === "superseded";
+    const keys = ["area", "status", "source", "made", "kind"].filter(k => d.h[k]).concat(Object.keys(d.h).filter(k => !["id", "title", "area", "status", "source", "made", "kind", "supersedes", "superseded_by"].includes(k)));
+    const val = k => k === "source" ? `${esc(dSource(d))} <small class="none">(${esc(d.h.source)})</small>` : k === "status" ? dChip(d) : esc(d.h[k]);
+    const linkLine = (lbl, ids) => ids.length ? `<div>${lbl} ${ids.map(x => `${dLink(x)} <span class="none">${esc((dFind(x) || { h: { title: "(no such decision)" } }).h.title)}</span>`).join(" · ")}</div>` : "";
+    return `<button class="back" data-dback>← Back</button>
+      <div class="ipage"><div class="ih"><span class="iid task">${esc(d.h.id)}</span><h2 class="${sup ? "sup" : ""}">${esc(d.h.title || "")}</h2>${dChip(d)}</div>
+        ${rb.length || rp.length ? `<div class="dlinks">${linkLine("→ Replaced by", rb)}${linkLine("Replaces", rp)}</div>` : ""}
+        <div class="kv">${keys.map(k => `<span>${esc(k)}</span><span>${val(k)}</span>`).join("")}</div>
+        <div class="md">${known.map(re => { const s = sec(re); return s ? `<h4>${esc(s.h)}</h4>${mdLite(s.text) || `<p class="none">(empty)</p>`}` : ""; }).join("")}
+          ${rest.length ? mdLite(joinSecs(rest)) : ""}
+          ${!ss.some(s => s !== hist) ? `<p class="none">No details written.</p>` : ""}</div>
+        ${hist ? `<details class="dhist" open><summary>History</summary><div class="md">${mdLite(hist.text)}</div></details>` : ""}
+        <p class="foot">File: <code>.planner/${esc(d.file)}</code></p></div>`;
   }
   function strip() {
     const c = claude || {}, age = Date.now() - (+c.heartbeat || 0);
@@ -987,6 +1152,8 @@
     const tip = [...Q.map(e => what(e) + " (waiting for a Claude session)"), ...lined.map(i => `start ${i.h.id} (${i.h.queued})`)];
     const qs = `<span class="sp"></span>${tip.length ? `<span class="qn" title="Queued for Claude:&#10;${esc(tip.join("\n"))}">${tip.length} queued</span>` : "queue empty"}`;
     const its = Object.entries(c.items || {}).filter(([, v]) => Date.now() - (+v.at || 0) < 15 * 60e3);
+    const w = waitingOn();
+    if (w) return `<div class="strip waitp"><span class="dot"></span><b>Claude is waiting for your permission in the terminal</b>&nbsp;${w.message ? "“" + esc(w.message) + "”" : ""}${w.item ? " · on " + esc(w.item) : ""} · for ${mins(Date.now() - w.at)}${qs}</div>`;
     if (c.state === "working" && age < 15 * 60e3 && its.length > 1)
       return `<div class="strip live"><span class="dot"></span><b>Claude</b>&nbsp;on ${its.length} tasks · ${its.map(([k, v]) => `${esc(k)}: ${esc(v.step || "working")}`).join(" · ")}${qs}</div>`;
     if (c.state === "working" && age < 15 * 60e3)
@@ -998,8 +1165,8 @@
   const VIEWS = [["roadmap", "Roadmap"], ["needs", "Needs you"], ["board", "Board"], ["reqs", "Requirements"], ["activity", "Activity"]];
   function render() {
     const name = (P && P.h.name) || "Planner";
-    document.title = name + " · " + ({ plan: "Plan", tracker: "Tracker", decisions: "Decisions" }[UI.tab] || "Tracker");
-    const inbox = I.filter(i => i.h.status === "inbox").length, review = I.filter(i => i.h.status === "done").length;
+    document.title = (waitingOn() ? "⚠ " : "") + name + " · " + ({ plan: "Plan", tracker: "Tracker", decisions: "Decisions" }[UI.tab] || "Tracker");
+    const inbox = I.filter(i => i.h.status === "inbox").length, review = I.filter(i => i.h.status === "done").length + proposedDecs().length;
     const focus = document.activeElement && document.activeElement.id === "qat";
     const draft = document.getElementById("qat") ? document.getElementById("qat").value : "";
     const qtype = document.getElementById("qatype") ? document.getElementById("qatype").value : "bug";
@@ -1013,6 +1180,7 @@
     const tr = UI.tab === "tracker";
     let body;
     if (UI.item && tr) body = itemPage(UI.item);
+    else if (UI.decision && UI.tab === "decisions") body = decisionPage(UI.decision);
     else if (UI.tab === "plan") body = planTab();
     else if (UI.tab === "decisions") body = decisionsTab();
     else body = ({ roadmap, needs, board, reqs, activity }[UI.view] || roadmap)();
@@ -1039,6 +1207,7 @@
     if (ch) { if (chDraft) { ch.value = chDraft; grow(ch); } if (chFocus) { ch.focus(); ch.setSelectionRange(ch.value.length, ch.value.length); } }
     if (scPage === (UI.item || UI.tab + "/" + UI.view)) for (const [k, n, top] of scOld) { const el = app.getElementsByClassName(k)[n]; if (el) el.scrollTop = top; }
     const msNew = app.querySelector(".msgs"); if (msNew && msAtEnd) msNew.scrollTop = msNew.scrollHeight;
+    hydrateShots();
     const t = document.getElementById("qat");
     if (t) { t.value = draft; document.getElementById("qatype").value = qtype; if (focus) { t.focus(); t.setSelectionRange(t.value.length, t.value.length); } }
   }
@@ -1053,6 +1222,20 @@
     else if ("back" in d) UI.item = null;
     else return;
     saveUI(); render();
+  });
+  /* Decisions tab (TASK-018): filters, a page per decision, links between them */
+  app.addEventListener("click", e => {
+    const el = e.target.closest("[data-dec], [data-dfilter], [data-dback], [data-tab]"); if (!el) return;
+    const d = el.dataset;
+    if (d.tab) { if (UI.decision) { UI.decision = null; saveUI(); render(); } return; }   /* the tab itself goes back to the list */
+    if (d.dfilter) UI.dfilter = d.dfilter;
+    else if (d.dec) { UI.tab = "decisions"; UI.decision = d.dec; scrollTo(0, 0); }
+    else if ("dback" in d) UI.decision = null;
+    saveUI(); render();
+  });
+  app.addEventListener("keydown", e => {
+    const el = e.target.closest && e.target.closest(".drow[data-dec]");
+    if (el && e.target === el && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); el.click(); }
   });
   /* ---------- T1 interactions ---------- */
   const flash = (msg, err) => { flashMsg = msg; flashErr = !!err; render(); setTimeout(() => { if (flashMsg === msg) { flashMsg = ""; render(); } }, 6000); };
@@ -1242,6 +1425,30 @@
     run(() => change(i.h.id, c), `${i.h.id} saved`);
   });
 
+  /* decisions to OK (TASK-017) */
+  app.addEventListener("click", e => {
+    const b = e.target.closest("button"); if (!b) return;
+    const d = b.dataset, dec = id => D.find(x => x.h.id === id);
+    if (d.dok) { const x = dec(d.dok); if (x) run(() => saveItem(x, { status: "accepted" }, "you OK'd it"), `${x.h.id} OK'd`); }
+    else if ("dokall" in d) {
+      const ds = proposedDecs(); if (!ds.length || !confirm(`OK all ${ds.length} decisions?`)) return;
+      run(async () => { for (const x of ds) await saveItem(x, { status: "accepted" }, "you OK'd it"); }, `${ds.length} decisions OK'd`);
+    }
+    else if (d.dno) { UI.dnoting = UI.dnoting === d.dno ? null : d.dno; UI.reopening = null; saveUI(); render();
+      const f = document.querySelector("[data-dreject] [data-rnote]"); if (f) f.focus(); }
+    else if ("dnocancel" in d) { UI.dnoting = null; saveUI(); render(); }
+  });
+  app.addEventListener("submit", e => {
+    const id = e.target.dataset.dreject; if (!id) return;
+    e.preventDefault();
+    const x = D.find(y => y.h.id === id); if (!x) return;
+    const note = (e.target.querySelector("[data-rnote]").value || "").trim();
+    UI.dnoting = null; saveUI();
+    run(async () => {
+      await saveItem(x, { status: "rejected" }, `you turned it down${note ? ": " + note.replace(/\s+/g, " ") : ""}`);
+      await askClaude("decision", id, note);
+    }, `${id} turned down${claudeOn() ? "; Claude was told" : "; Claude will see it when a session connects"}`);
+  });
   /* files dragged in from the desktop: onto the drop zone (anywhere on Needs you); never let the browser open them */
   const hasFiles = e => e.dataTransfer && [...(e.dataTransfer.types || [])].includes("Files");
   document.addEventListener("dragover", e => { if (!hasFiles(e)) return; e.preventDefault();
@@ -1271,6 +1478,25 @@
         if (x.h.queued !== want) await saveItem(x, { queued: want }, x === moving ? `you moved it to #${k + 1} in the queue (${want})` : null);
       }
     }, `${moving.h.id} is #${rest.indexOf(moving) + 1} in the queue`);
+  });
+  /* TASK-019: Plan tab, "What a new Claude session reads first": drag a section; Reset = the default order */
+  let roDrag = null;
+  app.addEventListener("dragstart", e => { const r = e.target.closest && e.target.closest("[data-rodrag]"); if (!r) return; roDrag = r.dataset.rodrag; e.dataTransfer.effectAllowed = "move"; r.classList.add("dragging"); });
+  app.addEventListener("dragend", () => { roDrag = null; document.querySelectorAll(".rorow.dragging, .rorow.roover").forEach(x => x.classList.remove("dragging", "roover")); });
+  app.addEventListener("dragover", e => { if (!roDrag) return; const r = e.target.closest("[data-rodrag]"); if (!r) return; e.preventDefault();
+    document.querySelectorAll(".rorow.roover").forEach(x => x !== r && x.classList.remove("roover")); r.classList.add("roover"); });
+  app.addEventListener("drop", e => {
+    if (!roDrag) return; const r = e.target.closest("[data-rodrag]"); if (!r) return; e.preventDefault();
+    const moving = roDrag, rest = readOrder().filter(k => k !== moving); roDrag = null;
+    let at = rest.indexOf(r.dataset.rodrag); if (at < 0) at = rest.length;
+    const box = r.getBoundingClientRect(); if (r.dataset.rodrag !== moving && e.clientY > box.top + box.height / 2) at++;
+    rest.splice(at, 0, moving);
+    if (rest.join() === readOrder().join()) return render();
+    run(() => saveReadOrder(rest), `A new session now reads: ${rest.map(k => RO_TXT[k][0]).join(" → ")}`);
+  });
+  app.addEventListener("click", e => {
+    const b = e.target.closest("[data-roreset]"); if (!b) return;
+    run(() => saveReadOrder(null), "Back to the default order");
   });
   /* board: drag between columns = status; inside planned = order */
   let dragId = null;

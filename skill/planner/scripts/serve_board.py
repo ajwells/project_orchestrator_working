@@ -60,6 +60,7 @@ MAX_BODY = 5 * 1024 * 1024
 SAFE = re.compile(r"[^A-Za-z0-9_.-]")
 PAGE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "assets", "tracker.html")
 FS_EXT = (".md", ".json")  # the only files the page may list, read or write inside .planner
+IMG_EXT = (".png", ".jpg", ".jpeg")  # FEAT-006: screenshots in .planner/shots/ (listed and read, never written by the page)
 
 
 def stamp():
@@ -172,8 +173,21 @@ def serve(args):
                 if not d or not os.path.isdir(d):
                     return self._json(200, {"files": []})
                 files = [{"name": n, "mtime": int(os.path.getmtime(os.path.join(d, n)) * 1000)}
-                         for n in sorted(os.listdir(d)) if n.endswith(FS_EXT) and os.path.isfile(os.path.join(d, n))]
+                         for n in sorted(os.listdir(d)) if (n.endswith(FS_EXT) or (n.lower().endswith(IMG_EXT) and os.path.relpath(d, planner).replace("\\", "/").startswith("shots"))) and os.path.isfile(os.path.join(d, n))]
                 return self._json(200, {"files": files})
+            if u.path == "/__fs/raw":   # FEAT-006: screenshots, read-only, only from .planner/shots/
+                rel = (q.get("path") or [""])[0]
+                p = self._fs_path(rel)
+                if not p or not rel.replace("\\", "/").startswith("shots/") or not rel.lower().endswith(IMG_EXT) or not os.path.isfile(p):
+                    return self._json(404, {"ok": False})
+                with open(p, "rb") as f:
+                    body = f.read()
+                self.send_response(200)
+                self.send_header("Content-Type", "image/png" if rel.lower().endswith(".png") else "image/jpeg")
+                self.send_header("Content-Length", str(len(body)))
+                self.send_header("Cache-Control", "max-age=3600")
+                self.end_headers()
+                return self.wfile.write(body)
             if u.path == "/__fs/read":
                 p = self._fs_path((q.get("path") or [""])[0])
                 if not p or not os.path.isfile(p):
@@ -369,12 +383,40 @@ def main():
     t.add_argument("--message", required=True)
     t.add_argument("--state", default="thinking", choices=["sent", "thinking", "ready", "done"])
     t.add_argument("--next", default=None, help="page to open when ready, e.g. track-d3.html")
+    sh = sub.add_parser("shot", help="save a screenshot Claude checked into the task (shown live in its panel)")
+    sh.add_argument("--planner", required=True)
+    sh.add_argument("--item", required=True)
+    sh.add_argument("--file", required=True, help="the .png / .jpg to save")
+    sh.add_argument("--caption", default="", help="what this screenshot shows")
     g = sub.add_parser("progress", help="tell the Tracker what Claude is working on (shown in the strip)")
     g.add_argument("--planner", required=True)
     g.add_argument("--item", help="the item being worked on, e.g. BUG-014")
     g.add_argument("--step", help='e.g. "running tests (3/5)"')
     g.add_argument("--done", action="store_true", help="finished with --item (or with everything): back to listening")
     args = ap.parse_args()
+    if args.cmd == "shot":
+        import shutil
+        pl = os.path.abspath(args.planner)
+        src = os.path.abspath(args.file)
+        if not os.path.isfile(src) or not src.lower().endswith(IMG_EXT):
+            sys.exit(f"not an image: {src}")
+        iid = re.sub(r"[^A-Za-z0-9_-]", "_", args.item)
+        now = int(time.time() * 1000)
+        name = f"{datetime.now():%H%M%S}-" + re.sub(r"[^A-Za-z0-9_.-]", "_", os.path.basename(src))
+        rel = f"shots/{iid}/{name}"
+        os.makedirs(os.path.join(pl, "shots", iid), exist_ok=True)
+        shutil.copyfile(src, os.path.join(pl, "shots", iid, name))
+        sp = os.path.join(pl, "status", "steps", iid + ".json")
+        os.makedirs(os.path.dirname(sp), exist_ok=True)
+        try:
+            with open(sp, encoding="utf-8") as fh:
+                log = json.load(fh)
+        except Exception:
+            log = {"id": args.item, "steps": []}
+        log["steps"].append({"shot": rel, "caption": args.caption, "at": now})
+        write_atomic(sp, json.dumps(log, indent=1, ensure_ascii=False))
+        print(rel)
+        return 0
     if args.cmd == "progress":
         pl = os.path.abspath(args.planner)
         st = {}
@@ -383,6 +425,9 @@ def main():
                 st = json.load(fh)
         except Exception:
             pass
+        if st.get("waiting"):  # BUG-008: reporting a step means the permission prompt was answered
+            st.pop("waiting", None)
+            write_atomic(os.path.join(pl, "status", "claude.json"), json.dumps(st, indent=2, ensure_ascii=False))
         now = int(time.time() * 1000)
         its = {k: v for k, v in (st.get("items") or {}).items() if now - int(v.get("at", 0)) < 15 * 60e3}
         if args.item:  # FEAT-004: keep the steps with the task, for its live panel and afterwards

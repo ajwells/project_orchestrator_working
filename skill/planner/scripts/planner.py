@@ -241,21 +241,107 @@ def session_start(args):
             iid = e.get("item", "")
             L.append(f"- {e.get('at', '')} {e.get('event', '?')} {iid} {title.get(iid, '')}".rstrip() + (f" (note: {e['note']})" if e.get("note") else ""))
         L.append("")
-    doing = by("doing")
-    if doing:
-        L.append("## In progress (pick up from the progress note)")
-        for h, b in doing:
-            L.append(f"- {h['id']} {h.get('title', '')}" + (f" on branch `{h['branch']}`" if h.get("branch") else ""))
-            L += ["  " + x for x in bullets(b, "Progress")[:3]]
-        L.append("")
-    rev, inbox = by("done"), by("inbox")
-    planned = sorted(by("planned"), key=lambda x: int(x[0].get("rank", 1e9) or 1e9))
-    L.append("## Waiting on the user")
-    L.append(f"- To review: {len(rev)}" + (f" ({', '.join(h['id'] for h, _ in rev)})" if rev else ""))
-    L.append(f"- Inbox to triage: {len(inbox)}")
-    if planned:
-        L.append(f"- Next planned: {planned[0][0]['id']} {planned[0][0].get('title', '')}")
-    print("\n".join(L))
+
+    # TASK-019: the rest comes in sections, in the order `read_order:` in project.md gives
+    # (a comma list of section keys; keys it leaves out follow in the default order).
+    rank = lambda h: int(float(h.get("rank") or 1e9)) if re.match(r"^\d+(\.\d+)?$", str(h.get("rank") or "")) else int(1e9)
+    ids = lambda v: [x.strip() for x in re.sub(r"^after\s+", "", str(v or ""), flags=re.I).split(",") if x.strip()]
+    decs = []
+    dd = os.path.join(root, "decisions")
+    for f in sorted(os.listdir(dd)) if os.path.isdir(dd) else []:
+        if f.endswith(".md"):
+            try:
+                h, _ = read_doc(os.path.join(dd, f))
+            except Exception:
+                h = None
+            if h and h.get("id"):
+                decs.append(h)
+
+    def s_progress():
+        out = []
+        for h, b in by("doing"):
+            out.append(f"- {h['id']} {h.get('title', '')}" + (f" on branch `{h['branch']}`" if h.get("branch") else ""))
+            out += ["  " + x for x in bullets(b, "Progress")[:3]]
+        stopped = [(h, b) for h, b in by("planned") if h.get("branch") and bullets(b, "Progress")]
+        for h, b in stopped:   # stopped part-way: ▶ Start resumes from the note
+            out.append(f"- {h['id']} {h.get('title', '')} (stopped, back in planned) on branch `{h['branch']}`")
+            out += ["  " + x for x in bullets(b, "Progress")[:2]]
+        unmerged = [h for h, _ in by("done") if h.get("branch") and "merged" not in h["branch"]]
+        if unmerged:
+            out.append("- Done, not merged yet (waiting for the user's review):")
+            out += [f"  - {h['id']} {h.get('title', '')} on `{h['branch'].split(' ')[0]}`" for h in unmerged]
+        return "## In progress (pick up from the progress note)", out or ["- nothing in progress"]
+
+    def s_waiting():
+        rev, inbox = by("done"), by("inbox")
+        prop = [d for d in decs if d.get("status") == "proposed"]
+        out = [f"- To review: {len(rev)}" + (f" ({', '.join(h['id'] for h, _ in rev)})" if rev else ""),
+               f"- Inbox to triage: {len(inbox)}"]
+        if prop:
+            out.append(f"- Decisions waiting for their OK: {len(prop)} ({', '.join(d['id'] for d in prop)})")
+        return "## Waiting on the user", out
+
+    def s_queue():
+        queued = [h for h, _ in its if h.get("status") == "planned" and h.get("queued")]
+        order, seen = [], set()
+
+        def walk(iid):
+            for q in sorted((q for q in queued if q["id"] not in seen and iid in ids(q["queued"])), key=rank):
+                seen.add(q["id"]); order.append(q); walk(q["id"])
+        for h, _ in by("doing"):
+            walk(h["id"])
+        for h, _ in its:
+            if h.get("status") not in ("doing", "planned"):
+                walk(h["id"])
+        for q in sorted((q for q in queued if q["id"] not in seen), key=rank):
+            seen.add(q["id"]); order.append(q); walk(q["id"])
+        out = [f"{n}. {q['id']} {q.get('title', '')} ({q['queued']})" for n, q in enumerate(order, 1)]
+        return "## Up next (queued, in order)", out or ["- nothing queued"]
+
+    def s_decisions():
+        ok = [d for d in decs if d.get("status") == "accepted" and not d.get("superseded_by")]
+        ok.sort(key=lambda d: (d.get("made", ""), d["id"]), reverse=True)
+        out = [f"- {d['id']} {d.get('title', '')} ({d.get('area') or 'general'}, {(d.get('made') or '?').split(' ')[0]})" for d in ok[:10]]
+        more = f" (newest first; {len(ok) - 10} older in .planner/decisions/)" if len(ok) > 10 else " (newest first)"
+        return "## Recent decisions" + (more if ok else ""), out or ["- none recorded yet (.planner/decisions/)"]
+
+    def s_plan():
+        ms = []
+        md = os.path.join(root, "milestones")
+        for f in sorted(os.listdir(md)) if os.path.isdir(md) else []:
+            if f.endswith(".md"):
+                h, _ = read_doc(os.path.join(md, f))
+                if h and h.get("id"):
+                    ms.append(h)
+        ms.sort(key=lambda m: int(m.get("order", 0) or 0) if str(m.get("order", "0")).isdigit() else 0)
+        out, cur = [], None
+        for m in ms:
+            mine = [h for h, _ in its if h.get("status") not in ("inbox", "later", "dismissed", "merged")
+                    and m["id"] in [x.strip() for x in h.get("links", "").split(",")]]
+            closed = sum(1 for h in mine if h.get("status") in ("done", "verified"))
+            here_ = cur is None and closed < len(mine)
+            cur = m["id"] if here_ else cur
+            out.append(f"- {m['id']} {m.get('name', '')}: {closed}/{len(mine)} closed" + (" (current)" if here_ else ""))
+        planned = sorted((h for h, _ in by("planned")), key=rank)
+        if planned:
+            out.append(f"- Next planned: {planned[0]['id']} {planned[0].get('title', '')}")
+        if (proj or {}).get("plan"):
+            out.append(f"- Full plan page: {proj['plan']}")
+        return "## The plan (milestones, closed / total)", out or ["- no milestones yet"]
+
+    sections = {"progress": s_progress, "waiting": s_waiting, "queue": s_queue, "decisions": s_decisions, "plan": s_plan}
+    order = []
+    for k in [x.strip().lower() for x in (proj or {}).get("read_order", "").split(",")] + ["progress", "waiting", "queue", "decisions", "plan"]:
+        if k in sections and k not in order:
+            order.append(k)
+    for k in order:
+        head, body = sections[k]()
+        L += [head] + body + [""]
+    text = "\n".join(L).rstrip() + "\n"
+    # utf-8 whatever the console's code page: titles hold → and other non-cp1252 characters
+    sys.stdout.flush()
+    sys.stdout.buffer.write(text.encode("utf-8"))
+    sys.stdout.buffer.flush()
     return 0
 
 
@@ -263,27 +349,70 @@ def hook(args):
     repo = os.path.abspath(args.repo)
     # settings.local.json: the command holds this machine's paths, so it stays out of git
     path = os.path.join(repo, ".claude", "settings.local.json")
-    cmd = f'"{sys.executable}" "{os.path.abspath(__file__)}" session-start --repo "{repo}"'
+    base = f'"{sys.executable}" "{os.path.abspath(__file__)}"'
+    want = {  # event -> (the planner.py subcommand it runs, the full command)
+        "SessionStart": ("session-start", f'{base} session-start --repo "{repo}"'),
+        # BUG-008: a permission prompt shows on the page, and clears once Claude moves on
+        "Notification": ("attention", f'{base} attention --repo "{repo}"'),
+        "PostToolUse": ("attention", f'{base} attention --repo "{repo}"'),
+    }
     cfg = {}
     if os.path.isfile(path):
         with open(path, encoding="utf-8") as f:
             cfg = json.load(f)
-    groups = cfg.setdefault("hooks", {}).setdefault("SessionStart", [])
-    for g in groups:
-        for h in g.get("hooks", []):
-            if "planner.py" in h.get("command", "") and "session-start" in h.get("command", ""):
-                h["command"] = cmd
-                break
+    for event, (sub, cmd) in want.items():
+        groups = cfg.setdefault("hooks", {}).setdefault(event, [])
+        for g in groups:
+            for h in g.get("hooks", []):
+                if "planner.py" in h.get("command", "") and sub in h.get("command", ""):
+                    h["command"] = cmd
+                    break
+            else:
+                continue
+            break
         else:
-            continue
-        break
-    else:
-        groups.append({"hooks": [{"type": "command", "command": cmd}]})
+            groups.append({"hooks": [{"type": "command", "command": cmd}]})
+        print(f"  {event} hook: {cmd}")
     os.makedirs(os.path.dirname(path), exist_ok=True)
     with open(path, "w", encoding="utf-8", newline="\n") as f:
         json.dump(cfg, f, indent=2)
         f.write("\n")
-    print(f"  SessionStart hook in {path}\n  {cmd}")
+    print(f"  in {path}")
+    return 0
+
+
+def attention(args):
+    """Claude Code hook (Notification / PostToolUse), JSON on stdin. A permission prompt sets
+    `waiting` in .planner/status/claude.json so the Tracker shows it; any finished tool call clears it.
+    Idle "waiting for your input" notifications are ignored: between button presses that's normal.
+    Never fails: a hook must not get in Claude's way."""
+    try:
+        data = json.loads(sys.stdin.read() or "{}")
+    except Exception:
+        data = {}
+    try:
+        p = os.path.join(os.path.abspath(args.repo), ".planner", "status", "claude.json")
+        if not os.path.isdir(os.path.dirname(p)):
+            return 0
+        try:
+            with open(p, encoding="utf-8") as f:
+                st = json.load(f)
+        except Exception:
+            st = {}
+        event = data.get("hook_event_name", "")
+        msg = str(data.get("message", ""))
+        if event == "Notification" and ("permission" in msg.lower() or data.get("notification_type") == "permission_prompt"):
+            st["waiting"] = {"kind": "permission", "message": msg[:300], "item": st.get("item", ""), "at": int(datetime.now().timestamp() * 1000)}
+        elif event != "Notification" and st.get("waiting"):
+            st.pop("waiting", None)
+        else:
+            return 0
+        tmp = p + ".tmp"
+        with open(tmp, "w", encoding="utf-8") as f:
+            json.dump(st, f, indent=2, ensure_ascii=False)
+        os.replace(tmp, p)
+    except Exception:
+        pass
     return 0
 
 
@@ -728,7 +857,7 @@ def log_round(root, feedback, pages=None, area=None, quiet=False):
 
 def log_round_cmd(args):
     try:
-        sys.stdout.reconfigure(errors="replace")  # titles may hold characters the console can't show
+        sys.stdout.reconfigure(encoding="utf-8", errors="replace")  # like session-start: titles hold → etc.
     except Exception:
         pass
     root = os.path.join(os.path.abspath(args.repo), ".planner")
@@ -766,6 +895,8 @@ def main():
     fl.add_argument("--note", help="one line on why it's not part of --during")
     fl.add_argument("--links"); fl.add_argument("--priority"); fl.add_argument("--why")
     fl.add_argument("--tail", type=int, default=40, help="lines of output to keep")
+    at = sub.add_parser("attention", help="(run by Claude Code hooks) show / clear a permission prompt on the Tracker")
+    at.add_argument("--repo", required=True)
     wt = sub.add_parser("worktree", help="parallel work: give an item its own git worktree (or --remove it)")
     wt.add_argument("--repo", required=True)
     wt.add_argument("--item", required=True)
@@ -797,7 +928,7 @@ def main():
     if not os.path.isfile(PAGE):
         sys.exit(f"missing {PAGE}")
     return {"init": init, "seed": seed, "session-start": session_start, "hook": hook, "review": review, "failure": failure, "worktree": worktree,
-            "decide": decide, "log-round": log_round_cmd}[args.cmd](args)
+            "attention": attention, "decide": decide, "log-round": log_round_cmd}[args.cmd](args)
 
 
 if __name__ == "__main__":

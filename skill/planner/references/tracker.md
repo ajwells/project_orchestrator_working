@@ -71,17 +71,30 @@ Always append to `## History` when you change an item: `- YYYY-MM-DD HH:MM <who>
 ```
 py <skill>/scripts/planner.py init --repo . --name "Project" [--milestones ms.json]
 py <skill>/scripts/planner.py seed --repo .      # milestones' builds -> planned, TODO/FIXME -> inbox
-py <skill>/scripts/planner.py hook --repo .      # session-start hook (in .claude/settings.local.json)
+py <skill>/scripts/planner.py hook --repo .      # hooks in .claude/settings.local.json: session start, plus a permission prompt shown on the page (Notification / PostToolUse)
 ```
 
 `ms.json` is `[{"id": "M1", "name": "…", "done": ["…"], "builds": ["…"]}]`, usually taken
 from the approved plan page's milestones. Add `plan: /<plan page>.html` to `project.md`
 (and `pages:` / `feedback:` if the round pages don't live in `.planner/rounds` and `.planner/feedback`).
 
-The hook runs `planner.py session-start` when a Claude session starts in the repo. It tells the
-session the commands to start the server and waiter, what's queued, what's in progress (with
-its progress note) and what waits on the user. When it shows queued requests, start the
-waiter right away: it hands them over first, oldest first.
+The hook runs `planner.py session-start` when a Claude session starts in the repo, so a new
+session picks up where the last one stopped. It prints the commands to start the server and
+waiter, and any requests queued while no session was connected (when it shows those, start the
+waiter right away: it hands them over first, oldest first). Then come five sections, in the
+order `read_order:` in `project.md` gives (a comma list of the keys; default
+`read_order: progress, waiting, queue, decisions, plan`; keys it leaves out follow in that order):
+- `progress`: tasks in doing with their `## Progress` note (Now / Next / Blocked on), tasks
+  stopped part-way, and done tasks not merged yet with their branch;
+- `waiting`: what waits on the user: to review, the inbox count, proposed decisions waiting for an OK;
+- `queue`: Up next, in order (the `queued: after …` chains);
+- `decisions`: the 10 newest accepted decisions from `decisions/*.md`, as `D-xxx title (area, date)`,
+  leaving out superseded ones;
+- `plan`: each milestone with its closed / total count, and the next planned task.
+
+The user sets the order on the Plan tab ("What a new Claude session reads first": drag the
+sections; Reset goes back to the default). Read the sections before answering "where are we":
+the decisions say why things are the way they are.
 Seeding is safe to rerun. After seeding, triage the inbox items (section 5).
 
 ## 4. Running it
@@ -114,6 +127,7 @@ after handling every event**, or the page shows Claude as not connected.
 | `planner-evidence-<ID>` | the user wants proof that something works or doesn't. Run the tests, scripts or replays that bear on it and change no code. Add `## Evidence gathered · YYYY-MM-DD HH:MM`: what you ran (exact commands), what came out, and what it shows. On a done item, this is extra proof for the review. |
 | `planner-drop-<DROP>` | the user dropped a log or capture on Needs you; `note` is the file name. Read `drops/<DROP>.json`: `name`, `size`, `kind` (`text` with `parts: [{from, text}]`, where `from` is the first line number of each part, and `cut` when the middle of a big file was left out; or `binary` with `base64`). Draft one **inbox** item per distinct problem (group repeats of the same error into one, skip noise), each with `source: drop`, `drop: <DROP>`, `lines: 120-134, 300` (the real line numbers it points at), `suggest_*` triage, and a `## From the log` section: what happens, how often, and why you think it's a problem. For binary captures, point at offsets or frames in the text instead of `lines:`. Check existing items first and use `suggest_dup` rather than drafting a duplicate. Then write `drops/<DROP>.md` (`id: <DROP>`, `name:`, `items: BUG-004, BUG-005`) with a few lines on what you found and what you skipped: the page shows it next to the file. |
 | `planner-cancel-<ID>` | the user pressed **■ Stop** on the item in doing. Stop at a safe point: commit whatever is on the branch as `wip: <ID> stopped (<what was in progress>)` (even if tests fail), switch back to `main` (for a worktree item, leave the worktree), set `status: planned`, keep `branch:` (and `base:`/`worktree:`), update `## Progress` so a later start can resume, add a history line, and `progress --item <ID> --done`. Never merge, reset or delete anything. Then start the next queued item as usual. A later `start` on it: switch to its existing branch and carry on from the Progress note. |
+| `planner-decision-<ID>` | the user turned down a proposed decision (`decisions/<ID>.md` is now `status: rejected`); `note` says why. Read the decision and the note. Answer in the decision's `## History`, or write a new proposed decision that `supersedes: <ID>`, and adapt your work to it (undo or change what the call led to). If the note is empty, ask on a round page what's wrong. |
 | `planner-merge-<ID>` | the user verified an item that has a `branch:`. `git switch main`, `git merge --no-ff <branch>`, delete the branch (after `planner.py worktree --remove` if the item has a `worktree:`), add a history line. On a conflict, stop and explain it in the item's chat. |
 | `planner-reopen-<ID>` | the user sent a done item back (status is now `doing`); `note` says what isn't right. Read the item, fix it, and mark it done again with new `## Evidence`. If the note is empty, ask on a round page what's wrong. |
 
@@ -124,6 +138,11 @@ after handling every event**, or the page shows Claude as not connected.
 3. `git switch -c item/<ID>-<short-slug>` from `main`, or from X's branch when stacking. Set `status: doing` and `branch:` in the header (plus `base: <X's branch>` when stacking), and add a history line.
 4. Keep a `## Progress` section on the item as you go: `- **Now:** …`, `- **Next:** …` and `- **Blocked on:** …` (write "nothing" when it isn't blocked), a line each. A new session reads it to pick up where you stopped, and the task's live panel shows Next and Blocked on from it.
 5. Report each step with `serve_board.py progress --item <ID> --step "…"` (below), so the strip shows `Claude · <ID> · <step>`. Every step is also kept in `status/steps/<ID>.json`: the task page's live panel shows them as a timeline with times, the roadmap shows the current one under the task, and a finished task keeps them as "How it went". So report each real step (a few words, the way you'd tell the user), and end with `--done`. After 15 minutes without a step the panel turns grey ("no update").
+   **Screenshots you check** (headless renders of a page, a plot, a UI): save each one into the task with
+   `serve_board.py shot --planner .planner --item <ID> --file x.png --caption "what this shows"`. It's copied to
+   `.planner/shots/<ID>/` (git-ignored) and appears in the live panel under the step you were on, so the user sees
+   the check as it happens. In `## Evidence`, put the picture right in the point it proves, on its own indented
+   line: `  ![caption](shots/<ID>/<file>.png)` (the path `shot` printed). The review then shows it inline.
 6. When it's finished: commit on the branch, set `status: done`, replace `## Progress` with:
    - `## Summary`: 2–4 bullets in plain words: what changed for the user and why. The item page shows it first.
    - `## Evidence`: one `- ` bullet per claim the user can check on its own (a test run and its result, a
@@ -227,3 +246,5 @@ Each item should also have a short `## What it is` section (two or three sentenc
 - Only the user changes what an item links to; suggestions go in `suggest_*`.
 - `later` means a possible future task the user kept but didn't plan: never start one, and don't count it on a milestone. If an inbox item looks like one, say so in `suggest_why`; the user presses Later.
 - Item files are the source of truth; the page re-reads them every 2 s.
+
+When you make a call on your own or learn a lesson, write a proposed decision. Whenever you choose something the user didn't (a library, a default, a file layout, a trade-off), write a decision file with `status: proposed` and `source: claude`, leaving `kind:` out. When you learn a lesson worth keeping (a gotcha, a rule that would have saved time), write one with `kind: lesson`. Use `planner.py decide ... --status proposed` (see Decisions above), or write the file in the decision format by hand. Then carry on with your work: don't wait. The decision waits in the page's Needs you under **Decisions to OK**, and only counts once the user OKs it (`status: accepted`). If they turn it down, you get `planner-decision-<ID>`.
