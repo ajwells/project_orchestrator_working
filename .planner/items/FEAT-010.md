@@ -17,3 +17,4 @@ created: 2026-12-01
 - 2026-12-01 07:47 Claude made a discovery round for it: FEAT-010-discover.html (what the button should do, when, and how you'd know it worked)
 - 2026-12-01 07:58 you answered the discovery round (wrap up then /clear, plus a context warning; you asked for another round); Claude made round 2: FEAT-010-discover-2.html
 - 2026-12-01 08:01 you answered round 2 (finish running tasks, then wrap up; warn around 85%; what 'it worked' means); Claude made round 3: FEAT-010-discover-3.html
+- 2026-12-01 08:19 you answered round 3 (amber at 75%, red at 85%; a new milestone T6); Claude proposed plan change PC-001 (a new milestone T6, Sessions), waiting for your approval on the Plan tab
