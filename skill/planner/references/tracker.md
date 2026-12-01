@@ -138,6 +138,23 @@ after handling every event**, or the page shows Claude as not connected.
 
 One item at a time: never start a second item while one is in doing, unless the user asked for parallel work.
 
+### Test failures outside the item
+
+When a test run you make while working on an item fails on something that item didn't cause
+(it fails on `main` too, or in code the item doesn't touch), don't fix it on the item's branch and
+don't drop it. File it:
+
+```
+py <skill>/scripts/planner.py failure --repo . --during <ID> --command "<command as run>" --exit <code> --output run.log \
+   --note "fails on main too" --links <milestone> --priority <p> --why "<one sentence>"
+```
+
+That drafts an inbox bug (`source: claude-test`, `found_during: <ID>`) holding the command, the
+first error line and the last 40 lines of output. The same failure again (same command and first
+error, ignoring numbers, addresses and quoted values) only adds a "seen again" line to the open
+item. Mention it in the item's progress note, then carry on. If the failure blocks the item, say
+so under **Blocked on** instead.
+
 To show progress while working on an item, report each step (the strip shows
 `Claude · BUG-014 · running tests (3/5)`), and say when you're finished:
 

@@ -34,3 +34,4 @@ Drop a log file or capture on the page and Claude drafts inbox items from what i
 - 2026-11-30 17:56 Claude started it on branch item/TASK-014-drop-log (TASK-013 is merged)
 - 2026-11-30 18:01 Claude marked it done on branch item/TASK-014-drop-log; waiting for you to review
 - 2026-11-30 18:03 you verified it
+- 2026-11-30 18:03 Claude merged item/TASK-014-drop-log into main and deleted the branch
