@@ -363,6 +363,19 @@ def main():
             pass
         now = int(time.time() * 1000)
         its = {k: v for k, v in (st.get("items") or {}).items() if now - int(v.get("at", 0)) < 15 * 60e3}
+        if args.item:  # FEAT-004: keep the steps with the task, for its live panel and afterwards
+            sp = os.path.join(pl, "status", "steps", re.sub(r"[^A-Za-z0-9_-]", "_", args.item) + ".json")
+            os.makedirs(os.path.dirname(sp), exist_ok=True)
+            try:
+                with open(sp, encoding="utf-8") as fh:
+                    log = json.load(fh)
+            except Exception:
+                log = {"id": args.item, "steps": []}
+            if args.done:
+                log["steps"].append({"done": True, "at": now})
+            elif args.step and not (log["steps"] and log["steps"][-1].get("step") == args.step and not log["steps"][-1].get("done")):
+                log["steps"].append({"step": args.step, "at": now})
+            write_atomic(sp, json.dumps(log, indent=1, ensure_ascii=False))
         if args.done:
             its.pop(args.item or st.get("item") or "", None)
             if args.item is None:
