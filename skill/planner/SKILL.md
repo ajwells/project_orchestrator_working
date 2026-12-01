@@ -55,7 +55,8 @@ py <skill>/scripts/serve_board.py wait  --out .planner/feedback --planner .plann
 `/<id>.html`, the Tracker at `/planner`. Use `python3` or `py` as the system has it.
 
 Offer `py <skill>/scripts/planner.py hook --repo .` once the project has a Tracker: every new
-session then starts knowing what's queued and in progress. Buttons pressed while no session
+session then starts knowing what's queued and in progress, and a permission prompt in the
+terminal turns the page's status red until it's answered. Buttons pressed while no session
 is listening wait in `.planner/queue/`; when a session starts, start the waiter right away.
 
 ## A round, start to finish

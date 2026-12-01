@@ -71,7 +71,7 @@ Always append to `## History` when you change an item: `- YYYY-MM-DD HH:MM <who>
 ```
 py <skill>/scripts/planner.py init --repo . --name "Project" [--milestones ms.json]
 py <skill>/scripts/planner.py seed --repo .      # milestones' builds -> planned, TODO/FIXME -> inbox
-py <skill>/scripts/planner.py hook --repo .      # session-start hook (in .claude/settings.local.json)
+py <skill>/scripts/planner.py hook --repo .      # hooks in .claude/settings.local.json: session start, plus a permission prompt shown on the page (Notification / PostToolUse)
 ```
 
 `ms.json` is `[{"id": "M1", "name": "…", "done": ["…"], "builds": ["…"]}]`, usually taken
