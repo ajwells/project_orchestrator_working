@@ -369,12 +369,16 @@ def session_start(args):
         return 0  # not a planner project: say nothing
     # BUG-012: a new session has no permission prompt open; a cancelled one (Esc, the session
     # closed) never got its finish or refusal, so clear the list
+    # TASK-027: the previous session wrapped up for /clear: say so once, and clear it so the strip
+    # goes back to "connected" when this session's waiter starts
+    wrapped = None
     try:
         cp = os.path.join(root, "status", "claude.json")
         with open(cp, encoding="utf-8") as f:
             cst = json.load(f)
-        if isinstance(cst, dict) and "waiting" in cst:
+        if isinstance(cst, dict) and ("waiting" in cst or "wrapup" in cst):
             cst.pop("waiting", None)
+            wrapped = cst.pop("wrapup", None)
             with open(cp + ".tmp", "w", encoding="utf-8") as f:
                 json.dump(cst, f, indent=2, ensure_ascii=False)
             os.replace(cp + ".tmp", cp)
@@ -403,6 +407,12 @@ def session_start(args):
          f"    {py} \"{os.path.join(here, 'serve_board.py')}\" serve --dir {pages} --out {fb} --planner .planner",
          f"    {py} \"{os.path.join(here, 'serve_board.py')}\" wait --out {fb} --planner .planner",
          "Read the planner skill's references/tracker.md for how to handle each event.", ""]
+    if isinstance(wrapped, dict):
+        at = datetime.fromtimestamp(int(wrapped.get("at", 0)) / 1000).strftime("%Y-%m-%d %H:%M") if wrapped.get("at") else "?"
+        L.append(f"## The last session wrapped up for /clear ({wrapped.get('state', '?')} at {at})")
+        L.append("Pick up from each item's `## Progress` note and the queue below, in order (items queued `after wrap-up` "
+                 "start first). Tell the user in one line that you've picked up where the last session stopped.")
+        L.append("")
     if queue:
         L.append(f"## {len(queue)} request(s) queued while no session was connected")
         L.append("The waiter hands these to you first, oldest first. Tell the user you're picking them up.")

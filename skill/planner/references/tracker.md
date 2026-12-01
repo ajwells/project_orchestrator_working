@@ -134,6 +134,7 @@ after handling every event**, or the page shows Claude as not connected.
 | `planner-explain-<ID>` | the user pressed Explain more on an item; `note` is `level N`. Append a section to `explain/<ID>.md` (create it with a `---` header holding `id: <ID>` and `updated:`): `## Level N · YYYY-MM-DD HH:MM`, then Markdown. Level 1: what it is, why it matters (cite their rounds and decisions), how it'll work, what's still open. For an inbox item (asked from triage), level 1 instead covers what it is, what it would take (rough effort, likely cause for a bug), where it fits the plan, and whether you'd plan, merge or dismiss it, so the user can decide. No fix or code sketch there: that belongs to Propose a fix. Each higher level goes deeper (design details, files, edge cases), never repeating earlier levels. Diagrams go in a fenced `html` block holding an `<svg viewBox=…>` (one `marker-end` path per arrow, text `fill="currentColor"`). Never rewrite earlier sections: they are kept and shown every time. |
 | `planner-chat-<ID>` | the user wrote on an item's chat; `note` is their message, already saved in `chat/<ID>.md`. Read the item, its explanation and the whole thread, then **append** `## Claude · YYYY-MM-DD HH:MM` and your reply in Markdown (short, conversational, diagrams in a fenced `html` block if they help). Never rewrite earlier messages. If the talk changes your triage view, update the `suggest_*` fields too and say so in the reply. Decisions stay the user's: don't change status or links from a chat. |
 | `planner-chat-project` | the user wrote in the **Ask Claude** tab: one running conversation about the project as a whole, saved in `chat/project.md` (same format as an item chat; `project` is never an item ID). Answer from the whole plan: `project.md` and the plan page, the milestones (roadmap), what's in progress (`doing`, `status/`) and queued (`planned` by rank, `queue/`), the decisions and recent activity (the items' History). Then **append** `## Claude · YYYY-MM-DD HH:MM` and a short Markdown reply. Write item and decision IDs plainly (`TASK-016`, `D-007`): the page turns them into links. Never create or change items or decisions, and never touch code from this chat. If the user asks for a change, answer and suggest making it an item: each of their messages has a **Make it an item** button that puts the text in the quick-add box, so it goes through triage. |
+| `planner-wrapup-project` | the user pressed **Wrap up** (from the strip, or the context meter's suggestion) to get ready for `/clear`. `note: cancel` means carry on instead: `serve_board.py wrapup --state off`, and start anything that was queued `after wrap-up`. Otherwise follow "Wrapping up" below. |
 | `planner-start-<ID>` | the user pressed ▶ Start. See "Starting an item" below. |
 | `planner-investigate-<ID>` | the user wants the cause found before any fix. Read the code, logs and history, reproduce it if you can, and change no code. Add `## Findings · YYYY-MM-DD HH:MM` to the item (above `## History`): what happens, the likely cause with file:line references, how sure you are, and which button would fit next (Propose a fix, Gather evidence, or plan it), without describing a fix. No fix, no code sketch and no "the fix is…" line: that belongs to Propose a fix. Keep earlier Findings sections. |
 | `planner-propose-<ID>` | the user wants a fix proposed, not made. Change no code. Add `## Proposed fix · YYYY-MM-DD HH:MM` to the item: the change in a few bullets (files, approach), why this one, the risks and how you'd test it, and a short diff sketch if it helps. The page shows **Approve & start** and **Not this…** under it. Approval sets `approved: Proposed fix · <time>` and sends `planner-start-<ID>` with `note: approved fix: …`: build that proposal, not a different one. **Not this…** arrives as a chat message: answer it, and write a new `## Proposed fix` section if asked. |
@@ -215,6 +216,27 @@ Plan tab, and approved changes are kept in a change log.
 4. **When the user turns it down** (`note` is their reason, `status: rejected`): change nothing in
    the milestones and don't log it. Read the note; answer with a history line on the plan change, or a
    new plan change if the note says what to do instead, or another short round if it's unclear.
+
+### Wrapping up (`planner-wrapup-project`)
+
+The user wants a clean context: you get the session to a point where nothing is lost, then they type `/clear`.
+A web page can't type `/clear` and a session can't clear itself, so the page shows each stage and the user does
+the last step. Report the stages with `py <skill>/scripts/serve_board.py wrapup --planner .planner --state <stage> --message "…"`:
+
+1. **`finishing`**: no new task starts from now on. A `start` that arrives now gets `queued: after wrap-up` on the
+   item (a history line says it waits for the next session); leave the existing queue as it is. Let the tasks in
+   `doing` (yours and any helpers') reach a safe point: finish them if they're close, otherwise stop them as **■ Stop**
+   does (wip commit, back to planned, Progress note). Put what you're waiting for in `--message`
+   ("finishing TASK-028 first").
+2. **`notes`**: write a `## Progress` note (Now / Next / Blocked on) on every item still in flight. That means
+   anything in doing, and anything stopped or queued with work already on a branch. Also note the state of any
+   open round or unanswered chat in its item's history. Commit the `.planner` changes.
+3. **`ready`**: stop the waiter (so new presses wait in `.planner/queue/` for the next session), set
+   `--state ready`, and tell the user in one line that it's safe to type `/clear`. The page then says
+   "Ready for /clear".
+4. **The next session** starts with the SessionStart hook: `session-start` clears the wrap-up, says the last
+   session wrapped up, and lists what's queued. Start the server and the waiter, then pick up the queue in order,
+   starting with the items queued `after wrap-up`.
 
 ### Starting an item (`planner-start-<ID>`)
 
