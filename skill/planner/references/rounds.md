@@ -110,6 +110,15 @@ plan: {
 Tags: `ok` confirmed (cite the round), `dv` follows from scope, `as` assumption, `op` open decision (cite `Qn`).
 Every item gets a ✎ flag the user can use; flagged items arrive in the feedback.
 
+### A feature's discovery round
+
+For one new feature on the Tracker (the user pressed **Run a discovery round** on it): the same
+round page, kept short. `id: "<ID>-discover"`, `label` naming the item, playback of what the item
+says so far, 2–4 questions about the feature only, and `nextOptions` that fit: usually
+`[["plan", "Propose the plan change", "A diff of the milestones for you to approve."], ["ask", "Keep asking", "Another small round."]]`.
+The answers become a plan change, not a plan page: see `references/tracker.md`,
+"A feature's discovery round".
+
 ## 6. Timeline
 
 Every page shows where the project is. List every round so far, including this one:
