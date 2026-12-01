@@ -158,6 +158,11 @@
   .rhead { display: flex; align-items: center; gap: 8px; } .rhead .sub { flex: 1; }
   .ract { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; background: var(--soft); border-radius: 10px; padding: 10px 12px; margin: 12px 0; font-size: 13.5px; }
   .ract .sp { flex: 1; }
+  .strip.waitp { background: var(--bad-soft); border-color: var(--bad); color: var(--ink); } .strip.waitp b { color: var(--bad); }
+  .strip.waitp .dot { background: var(--bad); animation: wpulse 1s infinite; }
+  .waitp .wdot { background: var(--bad); animation: wpulse 1s infinite; } .wline.waitp { color: var(--bad); font-weight: 600; } .wline.waitp small { font-weight: 400; color: var(--muted); }
+  .wnow.waitp { color: var(--bad); font-weight: 600; display: flex; gap: 8px; align-items: center; } .wnow.waitp small { font-weight: 400; color: var(--muted); }
+  .qrow.waitrow { border-color: var(--bad); background: var(--bad-soft); }
   .shots { display: flex; gap: 8px; flex-wrap: wrap; margin: 5px 0 3px; } .shotw { display: inline-flex; flex-direction: column; max-width: 190px; }
   a.shot { display: inline-block; border: 1px solid var(--line); border-radius: 6px; overflow: hidden; background: var(--card); line-height: 0; cursor: zoom-in; }
   a.shot img { max-width: 180px; max-height: 120px; display: block; } .md a.shot img { max-width: min(100%, 640px); max-height: 420px; }
@@ -381,7 +386,7 @@
     const nw = c || {};
     /* heartbeat or step text only: "status" redraws just the strip, so scrolled boxes stay put.
        A new step in a task's log (__s) is a full redraw: the live panel and roadmap line show it. */
-    const cKind = !cChanged ? false : old.state === nw.state && old.item === nw.item && old.__q === nw.__q && old.__s === nw.__s && wasOn === claudeOn() ? "status" : true;
+    const cKind = !cChanged ? false : old.state === nw.state && old.item === nw.item && old.__q === nw.__q && old.__s === nw.__s && JSON.stringify(old.waiting) === JSON.stringify(nw.waiting) && wasOn === claudeOn() ? "status" : true;
     if (s === sig && !force) return cKind;
     sig = s; bad = [];
     const readAll = async (dir, files) => (await Promise.all(files.filter(f => f.name.endsWith(".md")).map(async f => {
@@ -664,16 +669,24 @@
   const shotRow = list => list.length ? `<div class="shots">${list.map(s => `<span class="shotw">${shotHtml(s.shot, s.caption)}</span>`).join("")}</div>` : "";
   function workPanel(i) {
     if (i.h.status !== "doing") return "";
+    const waitNote = waitsHere(i) ? waitLine(i, "wnow") : "";
     const run = runOf(i), last = run[run.length - 1], now = Date.now();
     const stale = !last || now - last.at > 15 * 60e3, pn = progressNote(i);
     const blocked = pn.blocked && !/^(nothing|none|-|—)\.?$/i.test(pn.blocked);
     return `<div class="wp ${stale ? "stale" : ""}"><div class="wph"><span class="wdot"></span><b>${stale ? (last ? `No update for ${mins(now - last.at)}` : "Claude hasn't reported a step yet") : "Claude is working on this"}</b><span class="sp"></span>
         ${run.length ? `<small>started ${hhmm(run[0].at)} · ${mins(now - run[0].at)} · last update ${mins(now - last.at)} ago</small>` : ""}${stopBtn(i, "rbtn sm")}</div>
-      ${last ? `<div class="wnow"><span>Now</span>${esc(last.step)}</div>` : ""}
+      ${waitNote}${last ? `<div class="wnow"><span>Now</span>${esc(last.step)}</div>` : ""}
       ${run.length > 1 || shotsFor(i, run).some(l => l.length) ? `<div class="wsteps">${(sh => run.map((s, k) => `<div class="ws ${k === run.length - 1 ? "cur" : ""}"><i></i><span>${esc(s.step)}${shotRow(sh[k])}</span><small>${hhmm(s.at)} · ${k === run.length - 1 ? "now" : mins(run[k + 1].at - s.at)}</small></div>`).join(""))(shotsFor(i, run))}</div>` : ""}
       ${pn.next || pn.blocked ? `<div class="wnb">${pn.next ? `<span><b>Next</b> ${esc(pn.next)}</span>` : ""}${pn.blocked ? `<span class="${blocked ? "bad" : ""}"><b>Blocked on</b> ${esc(pn.blocked)}</span>` : ""}</div>` : ""}</div>`;
   }
+  /* BUG-008: Claude Code is showing a permission prompt in the terminal (set by the Notification hook) */
+  const waitingOn = () => { const w = claude && claude.waiting; return w && Date.now() - (+w.at || 0) < 2 * 3600e3 ? w : null; };
+  const waitsHere = i => { const w = waitingOn(); if (!w || i.h.status !== "doing") return false;
+    const doing = I.filter(x => x.h.status === "doing"); return w.item ? w.item === i.h.id : doing.length === 1; };
+  const waitLine = (i, cls) => { const w = waitingOn();
+    return `<div class="${cls} waitp"><span class="wdot"></span>waiting for your permission in the terminal · ${mins(Date.now() - w.at)}${w.message ? ` <small>“${esc(w.message)}”</small>` : ""}</div>`; };
   function workLine(i) {
+    if (waitsHere(i)) return waitLine(i, "wline");
     if (i.h.status !== "doing") return "";
     const run = runOf(i), last = run[run.length - 1]; if (!last) return "";
     const stale = Date.now() - last.at > 15 * 60e3;
@@ -731,7 +744,7 @@
     const { doing, starting, queued } = queueOrder();
     if (!doing.length && !starting.length && !queued.length) return "";
     const late = i => { const t = UI.starting[i.h.id]; return t && Date.now() - t >= 30 * 60e3; };
-    const row = (i, k) => `<div class="qrow" ${k >= 0 ? `draggable="true" data-qdrag="${esc(i.h.id)}"` : ""}>
+    const row = (i, k) => `<div class="qrow ${k === -1 && waitsHere(i) ? "waitrow" : ""}" ${k >= 0 ? `draggable="true" data-qdrag="${esc(i.h.id)}"` : ""}>
         <span class="qk">${k === -2 ? (late(i) ? "not picked up yet" : "starting") : k < 0 ? "now" : k + 1}</span>${k >= 0 ? `<span class="grip" title="Drag to change the order">⋮⋮</span>` : ""}
         <button class="lnk qt" data-item="${esc(i.h.id)}"><b>${esc(i.h.id)}</b> ${esc(i.h.title)}</button><span class="sp"></span>${startBtn(i, "more")}</div>`;
     return `<div class="ms upn"><div class="mh"><span class="mid">▶</span><span class="mname">Up next</span><span class="sp"></span><span class="cnt">${queued.length ? "drag to change the order" : "nothing queued"}</span></div>
@@ -1012,6 +1025,8 @@
     const tip = [...Q.map(e => what(e) + " (waiting for a Claude session)"), ...lined.map(i => `start ${i.h.id} (${i.h.queued})`)];
     const qs = `<span class="sp"></span>${tip.length ? `<span class="qn" title="Queued for Claude:&#10;${esc(tip.join("\n"))}">${tip.length} queued</span>` : "queue empty"}`;
     const its = Object.entries(c.items || {}).filter(([, v]) => Date.now() - (+v.at || 0) < 15 * 60e3);
+    const w = waitingOn();
+    if (w) return `<div class="strip waitp"><span class="dot"></span><b>Claude is waiting for your permission in the terminal</b>&nbsp;${w.message ? "“" + esc(w.message) + "”" : ""}${w.item ? " · on " + esc(w.item) : ""} · for ${mins(Date.now() - w.at)}${qs}</div>`;
     if (c.state === "working" && age < 15 * 60e3 && its.length > 1)
       return `<div class="strip live"><span class="dot"></span><b>Claude</b>&nbsp;on ${its.length} tasks · ${its.map(([k, v]) => `${esc(k)}: ${esc(v.step || "working")}`).join(" · ")}${qs}</div>`;
     if (c.state === "working" && age < 15 * 60e3)
@@ -1023,7 +1038,7 @@
   const VIEWS = [["roadmap", "Roadmap"], ["needs", "Needs you"], ["board", "Board"], ["reqs", "Requirements"], ["activity", "Activity"]];
   function render() {
     const name = (P && P.h.name) || "Planner";
-    document.title = name + " · " + ({ plan: "Plan", tracker: "Tracker", decisions: "Decisions" }[UI.tab] || "Tracker");
+    document.title = (waitingOn() ? "⚠ " : "") + name + " · " + ({ plan: "Plan", tracker: "Tracker", decisions: "Decisions" }[UI.tab] || "Tracker");
     const inbox = I.filter(i => i.h.status === "inbox").length, review = I.filter(i => i.h.status === "done").length;
     const focus = document.activeElement && document.activeElement.id === "qat";
     const draft = document.getElementById("qat") ? document.getElementById("qat").value : "";

@@ -2,12 +2,14 @@
 id: TASK-016
 type: task
 title: Decision files; round answers logged automatically
-status: planned
+status: doing
 links: T4
 source: plan
 created: 2026-11-29
 seed: plan:T4:Decision files; round answers logged automatically
 rank: 16
+branch: item/TASK-016-decision-files-round-answers-l
+worktree: D:\claude\planning_skill-worktrees\TASK-016
 ---
 
 ## What it is
@@ -15,3 +17,5 @@ Each decision gets its own file in `.planner/decisions/`: what was decided, why,
 
 ## History
 - 2026-11-29 21:30 created by seeding (plan)
+- 2026-11-30 18:56 you pressed Start (in parallel with BUG-008)
+- 2026-11-30 18:57 Claude started it in parallel with BUG-008, in its own worktree on branch item/TASK-016-decision-files-round-answers-l

@@ -261,27 +261,70 @@ def hook(args):
     repo = os.path.abspath(args.repo)
     # settings.local.json: the command holds this machine's paths, so it stays out of git
     path = os.path.join(repo, ".claude", "settings.local.json")
-    cmd = f'"{sys.executable}" "{os.path.abspath(__file__)}" session-start --repo "{repo}"'
+    base = f'"{sys.executable}" "{os.path.abspath(__file__)}"'
+    want = {  # event -> (the planner.py subcommand it runs, the full command)
+        "SessionStart": ("session-start", f'{base} session-start --repo "{repo}"'),
+        # BUG-008: a permission prompt shows on the page, and clears once Claude moves on
+        "Notification": ("attention", f'{base} attention --repo "{repo}"'),
+        "PostToolUse": ("attention", f'{base} attention --repo "{repo}"'),
+    }
     cfg = {}
     if os.path.isfile(path):
         with open(path, encoding="utf-8") as f:
             cfg = json.load(f)
-    groups = cfg.setdefault("hooks", {}).setdefault("SessionStart", [])
-    for g in groups:
-        for h in g.get("hooks", []):
-            if "planner.py" in h.get("command", "") and "session-start" in h.get("command", ""):
-                h["command"] = cmd
-                break
+    for event, (sub, cmd) in want.items():
+        groups = cfg.setdefault("hooks", {}).setdefault(event, [])
+        for g in groups:
+            for h in g.get("hooks", []):
+                if "planner.py" in h.get("command", "") and sub in h.get("command", ""):
+                    h["command"] = cmd
+                    break
+            else:
+                continue
+            break
         else:
-            continue
-        break
-    else:
-        groups.append({"hooks": [{"type": "command", "command": cmd}]})
+            groups.append({"hooks": [{"type": "command", "command": cmd}]})
+        print(f"  {event} hook: {cmd}")
     os.makedirs(os.path.dirname(path), exist_ok=True)
     with open(path, "w", encoding="utf-8", newline="\n") as f:
         json.dump(cfg, f, indent=2)
         f.write("\n")
-    print(f"  SessionStart hook in {path}\n  {cmd}")
+    print(f"  in {path}")
+    return 0
+
+
+def attention(args):
+    """Claude Code hook (Notification / PostToolUse), JSON on stdin. A permission prompt sets
+    `waiting` in .planner/status/claude.json so the Tracker shows it; any finished tool call clears it.
+    Idle "waiting for your input" notifications are ignored: between button presses that's normal.
+    Never fails: a hook must not get in Claude's way."""
+    try:
+        data = json.loads(sys.stdin.read() or "{}")
+    except Exception:
+        data = {}
+    try:
+        p = os.path.join(os.path.abspath(args.repo), ".planner", "status", "claude.json")
+        if not os.path.isdir(os.path.dirname(p)):
+            return 0
+        try:
+            with open(p, encoding="utf-8") as f:
+                st = json.load(f)
+        except Exception:
+            st = {}
+        event = data.get("hook_event_name", "")
+        msg = str(data.get("message", ""))
+        if event == "Notification" and ("permission" in msg.lower() or data.get("notification_type") == "permission_prompt"):
+            st["waiting"] = {"kind": "permission", "message": msg[:300], "item": st.get("item", ""), "at": int(datetime.now().timestamp() * 1000)}
+        elif event != "Notification" and st.get("waiting"):
+            st.pop("waiting", None)
+        else:
+            return 0
+        tmp = p + ".tmp"
+        with open(tmp, "w", encoding="utf-8") as f:
+            json.dump(st, f, indent=2, ensure_ascii=False)
+        os.replace(tmp, p)
+    except Exception:
+        pass
     return 0
 
 
@@ -451,6 +494,8 @@ def main():
     fl.add_argument("--note", help="one line on why it's not part of --during")
     fl.add_argument("--links"); fl.add_argument("--priority"); fl.add_argument("--why")
     fl.add_argument("--tail", type=int, default=40, help="lines of output to keep")
+    at = sub.add_parser("attention", help="(run by Claude Code hooks) show / clear a permission prompt on the Tracker")
+    at.add_argument("--repo", required=True)
     wt = sub.add_parser("worktree", help="parallel work: give an item its own git worktree (or --remove it)")
     wt.add_argument("--repo", required=True)
     wt.add_argument("--item", required=True)
@@ -464,7 +509,7 @@ def main():
     args = ap.parse_args()
     if not os.path.isfile(PAGE):
         sys.exit(f"missing {PAGE}")
-    return {"init": init, "seed": seed, "session-start": session_start, "hook": hook, "review": review, "failure": failure, "worktree": worktree}[args.cmd](args)
+    return {"init": init, "seed": seed, "session-start": session_start, "hook": hook, "review": review, "failure": failure, "worktree": worktree, "attention": attention}[args.cmd](args)
 
 
 if __name__ == "__main__":

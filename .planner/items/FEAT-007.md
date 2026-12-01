@@ -2,16 +2,15 @@
 id: FEAT-007
 type: feature
 title: include the same claude status in the up next section
-status: done
+status: verified
 source: you
 created: 2026-11-30
 suggest_links: T2
 suggest_priority: medium
 suggest_why: Up next (FEAT-003) shows the running tasks as "now" with only their title and Stop, while the step line from FEAT-004 sits further down, under the task's row in its milestone. Up next is where you look to see what I'm doing, so the status belongs there too. It's the same area as BUG-006 (starting tasks in Up next, being built now in parallel).
 approved: Proposed fix · 2026-11-30 18:53
-rank: 24
 branch: item/FEAT-007-status-in-up-next
-base: item/FEAT-006-screenshots
+base: main
 ---
 
 ## Proposed fix · 2026-11-30 18:53
@@ -51,3 +50,5 @@ base: item/FEAT-006-screenshots
 - 2026-11-30 18:54 you approved Claude's fix (Proposed fix · 2026-11-30 18:53) and it's queued after FEAT-006
 - 2026-11-30 18:54 Claude started it on branch item/FEAT-007-status-in-up-next, stacked on FEAT-006 (done, not merged yet), building the approved fix
 - 2026-11-30 18:55 Claude marked it done on branch item/FEAT-007-status-in-up-next (stacked on FEAT-006); waiting for you to review
+- 2026-11-30 18:57 you verified it
+- 2026-11-30 18:59 Claude merged item/FEAT-007-status-in-up-next into main and deleted the branch

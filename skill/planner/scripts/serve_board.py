@@ -403,6 +403,9 @@ def main():
                 st = json.load(fh)
         except Exception:
             pass
+        if st.get("waiting"):  # BUG-008: reporting a step means the permission prompt was answered
+            st.pop("waiting", None)
+            write_atomic(os.path.join(pl, "status", "claude.json"), json.dumps(st, indent=2, ensure_ascii=False))
         now = int(time.time() * 1000)
         its = {k: v for k, v in (st.get("items") or {}).items() if now - int(v.get("at", 0)) < 15 * 60e3}
         if args.item:  # FEAT-004: keep the steps with the task, for its live panel and afterwards
