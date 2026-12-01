@@ -2,14 +2,13 @@
 id: FEAT-002
 type: feature
 title: queued tasks should continue after the previous task is completed without waiting for task verification
-status: done
+status: verified
 source: you
 created: 2026-11-30
 suggest_links: T2
 suggest_priority: high
 suggest_why: It changes the queue rule from TASK-010 ("start the next item once X is verified and merged"), which is what keeps you waiting between tasks right now. The next task would branch off the previous one's done branch instead of main; if you reopen the earlier one, Claude fixes it there and merges the fix into the later branch. Small: a rule change in the skill plus a note on the button.
 approved: Proposed fix · 2026-11-30 17:55
-rank: 26
 branch: item/FEAT-002-continue-queue
 ---
 
@@ -52,3 +51,4 @@ branch: item/FEAT-002-continue-queue
 - 2026-11-30 17:57 Claude queued it after TASK-022: one task at a time, in the order you pressed Start (TASK-015 and TASK-022 were pressed earlier). Drag it forward once FEAT-003 adds reordering, or tell me in its chat
 - 2026-11-30 18:13 Claude started it on branch item/FEAT-002-continue-queue, building the approved fix (TASK-022 is merged)
 - 2026-11-30 18:15 Claude marked it done on branch item/FEAT-002-continue-queue; waiting for you to review (FEAT-003 starts on top of it now)
+- 2026-11-30 18:19 you verified it
