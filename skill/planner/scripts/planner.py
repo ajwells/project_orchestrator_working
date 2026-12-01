@@ -325,6 +325,61 @@ def review(args):
     print(out)
 
 
+# the error line that names the failure: specific ones (AssertionError: …, panic: …) before summaries (FAILED, 1 failed)
+ERR_RES = [re.compile(r"\b\w*(Error|Exception)\b\s*:|\bassert(ion)?\b|\bpanic(ked)?\b|\bfatal\b", re.I),
+           re.compile(r"(error|exception|fail|failed|failure|traceback)", re.I)]
+NOISE_RE = re.compile(r"0x[0-9a-f]+|\d+(\.\d+)?|'[^']*'|\"[^\"]*\"|\s+", re.I)
+
+
+def failure(args):
+    """File a failing test run that is outside the item Claude is working on as an inbox bug.
+    The same failure again (same command, same first error line once numbers, addresses and
+    quoted values are stripped) adds a "seen again" line to the open item instead of a new one."""
+    repo = os.path.abspath(args.repo)
+    root = os.path.join(repo, ".planner")
+    out = sys.stdin.read() if args.output == "-" else open(args.output, encoding="utf-8", errors="replace").read()
+    lines = out.rstrip("\n").split("\n")
+    first = next((l.strip() for rx in ERR_RES for l in lines if rx.search(l)), lines[-1].strip() if lines else "")
+    import hashlib
+    key = hashlib.sha1((args.run_cmd.strip() + "|" + NOISE_RE.sub(" ", first).strip().lower()).encode()).hexdigest()[:10]
+    now = datetime.now()
+    when = f"{now:%Y-%m-%d %H:%M}"
+    during = f" while working on {args.during}" if args.during else ""
+    for h, body in items(root):
+        if h.get("failure_key") == key and h.get("status") not in ("verified", "dismissed", "merged"):
+            path = os.path.join(root, "items", h["id"] + ".md")
+            text = open(path, encoding="utf-8").read().rstrip("\n")
+            text += f"\n- {when} Claude saw the same failure again{during} (exit {args.exit})\n"
+            with open(path, "w", encoding="utf-8", newline="\n") as fh:
+                fh.write(text)
+            print(f"{h['id']} (seen again)")
+            return
+    used = [int(h["id"].split("-")[1]) for h, _ in items(root) if h.get("id", "").startswith("BUG-") and h["id"].split("-")[1].isdigit()]
+    n = max(used, default=0) + 1
+    while os.path.exists(os.path.join(root, "items", f"BUG-{n:03d}.md")):
+        n += 1
+    iid = f"BUG-{n:03d}"
+    clean = re.sub(r"^[A-Z]\s{2,}", "", first)  # pytest's "E   " marker
+    title = args.title or ("Test failure: " + clean)[:120]
+    tail = "\n".join(lines[-args.tail:])
+    fence = "````" if "```" in tail else "```"
+    h = {"id": iid, "type": "bug", "title": title, "status": "inbox", "source": "claude-test",
+         "created": f"{now:%Y-%m-%d}", "failure_key": key}
+    if args.during:
+        h["found_during"] = args.during
+    if args.links:
+        h["suggest_links"] = args.links
+    if args.priority:
+        h["suggest_priority"] = args.priority
+    if args.why:
+        h["suggest_why"] = args.why
+    body = (f"\n## Failure\n- Command: `{args.run_cmd}` (exit {args.exit}){during}\n- First error: `{clean[:300]}`\n"
+            + (f"- {args.note}\n" if args.note else "")
+            + f"\n{fence}text\n{tail}\n{fence}\n\n## History\n- {when} filed by Claude from a failing test run{during}\n")
+    write_new(os.path.join(root, "items", iid + ".md"), header(h, body))
+    print(iid)
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = ap.add_subparsers(dest="cmd", required=True)
@@ -340,6 +395,16 @@ def main():
     ss.add_argument("--repo", required=True)
     hk = sub.add_parser("hook", help="install the session-start hook in <repo>/.claude/settings.local.json")
     hk.add_argument("--repo", required=True)
+    fl = sub.add_parser("failure", help="file a failing test run outside the current item as an inbox bug (or note a repeat)")
+    fl.add_argument("--repo", required=True)
+    fl.add_argument("--command", dest="run_cmd", required=True, help="the command that failed, exactly as run")
+    fl.add_argument("--exit", default="1", help="its exit code")
+    fl.add_argument("--output", default="-", help="file with the run's output, or - for stdin")
+    fl.add_argument("--during", help="the item Claude was working on")
+    fl.add_argument("--title", help="default: 'Test failure: <first error line>'")
+    fl.add_argument("--note", help="one line on why it's not part of --during")
+    fl.add_argument("--links"); fl.add_argument("--priority"); fl.add_argument("--why")
+    fl.add_argument("--tail", type=int, default=40, help="lines of output to keep")
     rv = sub.add_parser("review", help="write .planner/review/<ID>.md (the item branch's diff) for the item page")
     rv.add_argument("--repo", required=True)
     rv.add_argument("--item", required=True)
@@ -348,7 +413,7 @@ def main():
     args = ap.parse_args()
     if not os.path.isfile(PAGE):
         sys.exit(f"missing {PAGE}")
-    return {"init": init, "seed": seed, "session-start": session_start, "hook": hook, "review": review}[args.cmd](args)
+    return {"init": init, "seed": seed, "session-start": session_start, "hook": hook, "review": review, "failure": failure}[args.cmd](args)
 
 
 if __name__ == "__main__":

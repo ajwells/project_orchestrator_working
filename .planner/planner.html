@@ -157,6 +157,7 @@
   .rhead { display: flex; align-items: center; gap: 8px; } .rhead .sub { flex: 1; }
   .ract { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; background: var(--soft); border-radius: 10px; padding: 10px 12px; margin: 12px 0; font-size: 13.5px; }
   .ract .sp { flex: 1; }
+  pre.code { background: var(--soft); border: 1px solid var(--line); border-radius: 8px; padding: 8px 12px; font: 12px/1.45 ui-monospace, Consolas, monospace; overflow-x: auto; max-height: 360px; margin: 6px 0; }
   .dropz { border: 1.5px dashed var(--line); border-radius: 12px; padding: 12px 14px; margin: 4px 0 18px; font-size: 13.5px; color: var(--muted); transition: background .15s, border-color .15s; }
   .dropz b { color: var(--ink); } .dropz.over { border-color: var(--accent); background: var(--accent-soft); }
   .drl { margin-top: 8px; display: flex; flex-direction: column; gap: 4px; } .dri { display: flex; gap: 8px; align-items: center; font-size: 13px; } .dri .sp { flex: 1; }
@@ -675,7 +676,7 @@
     }
     const k = Math.min(UI.ti || 0, inbox.length - 1), i = inbox[k];
     return out + `<div class="tcard">
-      <div class="tch"><span class="foot" style="margin:0">${k + 1} of ${inbox.length}${i.h.source ? ` · from ${esc(i.h.source)}` : ""}${i.h.created ? ` · ${esc(i.h.created)}` : ""}</span><span class="sp"></span>
+      <div class="tch"><span class="foot" style="margin:0">${k + 1} of ${inbox.length}${i.h.source ? ` · from ${esc(i.h.source === "claude-test" ? "a failing test run" : i.h.source)}` : ""}${i.h.found_during ? ` · found while working on ${esc(i.h.found_during)}` : ""}${i.h.created ? ` · ${esc(i.h.created)}` : ""}</span><span class="sp"></span>
         <button class="mini" data-tnav="-1" ${k === 0 ? "disabled" : ""}>←</button><button class="mini" data-tnav="1" ${k === inbox.length - 1 ? "disabled" : ""}>→</button></div>
       <div class="ih"><span class="iid ${typeOf(i)}">${esc(i.h.id)}</span><h2>${esc(i.h.title)}</h2></div>
       ${i.body.replace(/^##\s+History[\s\S]*$/mi, "").trim() ? `<div class="md">${mdLite(i.body.replace(/^##\s+History[\s\S]*$/mi, ""))}</div>` : ""}
@@ -716,9 +717,13 @@
     const tableHtml = rows => { const r = rows.filter(l => !/^\s*\|[\s:|-]+\|\s*$/.test(l)).map(cells), [h, ...b] = r;
       return `<div class="tw"><table class="mdt"><tr>${h.map(c => `<th>${inl(c)}</th>`).join("")}</tr>${b.map(row => `<tr>${row.map(c => `<td>${inl(c)}</td>`).join("")}</tr>`).join("")}</table></div>`; };
     const inl = s => esc(s).replace(/`([^`]+)`/g, "<code>$1</code>").replace(/\*\*([^*]+)\*\*/g, "<b>$1</b>").replace(/(^|[\s(])\*([^*\s][^*]*)\*/g, "$1<i>$2</i>");
+    let code = null, fence = "";  /* any other fenced block: shown as plain text, escaped */
     for (const raw of String(body).split(/\r?\n/)) {
+      if (code) { if (raw.trim() === fence) { out.push(`<pre class="code">${esc(code.join("\n"))}</pre>`); code = null; } else code.push(raw); continue; }
       if (raw2) { if (/^\s*```\s*$/.test(raw)) { out.push(raw2.join("\n")); raw2 = null; } else raw2.push(raw); continue; }
       if (/^\s*```html\s*$/i.test(raw)) { if (ul) { out.push("</ul>"); ul = false; } raw2 = []; continue; }
+      const fm = /^\s*(`{3,})[\w-]*\s*$/.exec(raw);
+      if (fm) { if (ul) { out.push("</ul>"); ul = false; } if (tb) { out.push(tableHtml(tb)); tb = null; } code = []; fence = fm[1]; continue; }
       const line = raw.trimEnd();
       const tr = /^\s*\|.*\|\s*$/.test(line);
       if (!tr && tb) { out.push(tableHtml(tb)); tb = null; }
@@ -730,6 +735,7 @@
       else if (line.trim()) out.push(`<p>${inl(line)}</p>`);
     }
     if (raw2) out.push(raw2.join("\n"));
+    if (code) out.push(`<pre class="code">${esc(code.join("\n"))}</pre>`);
     if (tb) out.push(tableHtml(tb));
     if (ul) out.push("</ul>");
     return out.join("");
