@@ -57,3 +57,4 @@ The mockup you OK'd in this task's chat (2026-11-30), built as follows:
 - 2026-11-30 18:20 Claude started it on branch item/FEAT-004-work-status, stacked on BUG-002 (done, not merged yet), building the approved fix
 - 2026-11-30 18:25 Claude marked it done on branch item/FEAT-004-work-status; waiting for you to review
 - 2026-11-30 18:25 you verified it
+- 2026-11-30 18:26 Claude merged item/FEAT-004-work-status into main and deleted the branch
