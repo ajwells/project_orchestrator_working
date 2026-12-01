@@ -1517,11 +1517,30 @@
     patch.stats = { replaced: [], held: 0 };
     if (page !== patch.page || !app.firstElementChild) { patch.page = page; held = false; app.replaceChildren(tpl.content); patch.stats.full = true; return; }
     held = false;
+    keepTypedSection(tpl.content);
     morphKids(app, tpl.content);
     /* the "refreshes when you leave the box" note: not part of render()'s text, so put it back after each patch while it applies */
     const top = app.querySelector(".topin"), note = top && top.querySelector(".heldnote");
     if (held && top && !note) top.insertAdjacentHTML("beforeend", `<div class="heldnote">Updated while you were typing: this part refreshes when you leave the box.</div>`);
     if (!held && note) note.remove();
+  }
+  /* If the box you're typing in would go away (its item moved on, say), keep the whole section around it as it is
+     (a direct child of <main>, e.g. "To review" or the chat), in place, until you leave the box. */
+  function keepTypedSection(root) {
+    const a = typingIn(), main = app.querySelector("main"), nmain = root.querySelector("main");
+    if (!a || !main || !nmain) return;
+    let blk = a; while (blk && blk.parentElement !== main) blk = blk.parentElement;
+    if (!blk) return;
+    const kind = e => e.nodeName + "." + (e.classList[0] || "") + "|" + (keyOf(e) || "");
+    const nth = [...main.children].filter(e => kind(e) === kind(blk)).indexOf(blk);
+    const twin = [...nmain.children].filter(e => kind(e) === kind(blk))[nth];
+    const da = [...a.attributes].find(x => x.name.startsWith("data-"));
+    const sel = a.id ? "#" + CSS.escape(a.id) : da ? `${a.nodeName.toLowerCase()}[${da.name}="${CSS.escape(da.value)}"]` : null;
+    if (twin && sel && twin.querySelector(sel)) return;   /* the box is still there: patch as usual */
+    const keep = document.createElement("div"); keep.__keep = blk;
+    if (twin) twin.replaceWith(keep);
+    else nmain.insertBefore(keep, nmain.children[[...main.children].indexOf(blk)] || null);
+    held = true;
   }
   const tagOf = n => n.nodeType === 1 ? (n.classList && n.classList[0] ? n.nodeName.toLowerCase() + "." + n.classList[0] : n.nodeName.toLowerCase()) : "#text";
   function swap(o, n) {   /* replace o with n, unless you're typing inside o */
@@ -1558,6 +1577,11 @@
     const skip = () => { while (cur && (used.has(cur) || (keyOf(cur) && !newKeys.has(keyOf(cur))))) cur = cur.nextSibling; };
     for (const n of news) {
       skip();
+      if (n.__keep) {   /* a section kept while you type: put it here unchanged */
+        const m = n.__keep; used.add(m);
+        if (m === cur) cur = cur.nextSibling; else op.insertBefore(m, cur);
+        patch.stats.held++; continue;
+      }
       const k = keyOf(n);
       let m = null;
       if (k) { const l = byKey.get(k); m = l && l.find(o => !used.has(o)) || null; }
