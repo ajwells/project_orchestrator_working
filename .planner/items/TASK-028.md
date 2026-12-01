@@ -3,6 +3,7 @@ id: TASK-028
 type: task
 title: Context meter in the status strip
 status: planned
+queued: after TASK-027
 links: T6
 rank: 2
 part_of: FEAT-010
@@ -22,3 +23,5 @@ From PC-001's rounds (feature FEAT-010):
 
 ## History
 - 2026-12-01 08:32 created from plan change PC-001 (you approved it)
+- 2026-12-01 08:34 you pressed Start
+- 2026-12-01 08:34 queued after TASK-027 (Claude is working on TASK-027)

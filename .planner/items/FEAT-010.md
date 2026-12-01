@@ -3,6 +3,7 @@ id: FEAT-010
 type: feature
 title: clear claude context
 status: planned
+queued: after TASK-028
 round: FEAT-010-discover-3.html
 suggest_links: T6
 suggest_priority: medium
@@ -23,3 +24,5 @@ rank: 3
 - 2026-12-01 08:19 you answered round 3 (amber at 75%, red at 85%; a new milestone T6); Claude proposed plan change PC-001 (a new milestone T6, Sessions), waiting for your approval on the Plan tab
 - 2026-12-01 08:20 you approved plan change PC-001; milestone T6 (Sessions) now holds this feature. Claude suggests linking it to T6
 - 2026-12-01 08:32 planned through PC-001 (you approved it): links T6, tasks TASK-027, TASK-028, later FEAT-011
+- 2026-12-01 08:34 you pressed Start
+- 2026-12-01 08:34 queued after TASK-028 (its two tasks come first; when they're done, Claude checks FEAT-010 is covered and marks it done)
