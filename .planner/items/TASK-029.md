@@ -2,9 +2,8 @@
 id: TASK-029
 type: task
 title: Usage and context as bars in the status strip
-status: done
+status: verified
 links: T6
-rank: 1
 part_of: FEAT-012
 source: PC-002
 created: 2026-12-01
@@ -58,3 +57,4 @@ So you can see the weekly limit coming even while the 5-hour one is low (today o
 - 2026-12-01 17:27 you pressed Start
 - 2026-12-01 17:48 Claude started it on item/TASK-029-usage-context-bars
 - 2026-12-01 18:02 Claude finished it on its branch; waiting for your review
+- 2026-12-01 17:36 you verified it
