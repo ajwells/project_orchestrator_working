@@ -2,7 +2,7 @@
 id: FEAT-004
 type: feature
 title: add the ability to see status of claude working on tasks
-status: doing
+status: done
 source: you
 created: 2026-11-30
 suggest_links: T2
@@ -11,7 +11,7 @@ suggest_why: Today you only get one line in the strip at the top ("Claude · TAS
 approved: Proposed fix · 2026-11-30 18:09
 rank: 29
 branch: item/FEAT-004-work-status
-base: item/BUG-002-row-overflow
+base: main
 ---
 
 ## Proposed fix · 2026-11-30 18:09
@@ -27,6 +27,27 @@ The mockup you OK'd in this task's chat (2026-11-30), built as follows:
 
 **How I'd test it:** a folder-mode run with a stand-in step log of five steps: check the timeline, the durations, the grey state after 15 minutes, and the roadmap line. Then a real task of mine, watched in the page while I work.
 
+## Summary
+- **A live panel on the task I'm working on**, as in the mockup you OK'd. It's at the top of the task's page and shows:
+  - **Claude is working on this**, when it started, how long it's been going and when I last reported;
+  - **Now**, my current step;
+  - **Steps so far**, a timeline with each step's start time and how long it took;
+  - **Next** and **Blocked on** from my Progress note (Blocked on turns red when it isn't "nothing");
+  - **■ Stop**.
+- **On the roadmap**, each running task shows one line under its row: the current step, the step number and the time so far. Click it to open the panel. With parallel work, each running task has its own line.
+- **After 15 minutes with no update**, the dot turns grey and the panel says "No update for N min", so a stuck task is visible.
+- **A finished task keeps a "How it went" fold** listing the steps it took and how long each one lasted.
+
+## Evidence
+- `serve_board.py progress --item … --step …` now also appends to `status/steps/<ID>.json`. On a scratch copy, four calls, one of them repeated, gave three steps: the repeat was recorded once. `--done` added a done marker, and the next step started a new run.
+- Folder-mode test with a task in progress (four steps over 14 minutes, plus an older run): the panel showed "started 18:09 · 14 min · last update 1 min ago", "Now", the four steps with times and durations (3, 6 and 4 min, then now), and Next and Blocked on from the Progress note. The old run was left out (screenshot checked).
+- On the roadmap: "Testing worktree add / remove on a scratch repo · step 4 · 14 min" under the task, and a second, stale task in grey: "no update for 40 min".
+- A done task's review has "How it went · 3 steps · 38 min" with each step's duration.
+- A bug caught in testing: the first version read the step logs before a variable it uses was set, which made the page report "folder unavailable". Fixed and retested.
+- The rules now tell me to report each real step and to write the Progress note as `**Now/Next/Blocked on:**` lines.
+
+**To check:** while I work on the next task (BUG-003's merge, or FEAT-006), open that task's page and watch the panel update. The roadmap line under it updates too.
+
 ## History
 - 2026-11-30 18:06 created by you (quick-add)
 - 2026-11-30 18:07 Claude suggested triage: links T2, priority high (next to FEAT-003)
@@ -35,3 +56,4 @@ The mockup you OK'd in this task's chat (2026-11-30), built as follows:
 - 2026-11-30 18:14 you approved Claude's fix (Proposed fix · 2026-11-30 18:09) and it's queued after FEAT-002
 - 2026-11-30 18:14 Claude queued it after BUG-002 (in the order you pressed Start: FEAT-003 and BUG-002 were earlier)
 - 2026-11-30 18:20 Claude started it on branch item/FEAT-004-work-status, stacked on BUG-002 (done, not merged yet), building the approved fix
+- 2026-11-30 18:25 Claude marked it done on branch item/FEAT-004-work-status; waiting for you to review
