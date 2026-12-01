@@ -19,6 +19,8 @@ Two commands, both run by Claude as background tasks:
            GET  /planner                   -> the Tracker page (assets/tracker.html)
            GET  /__fs/list?dir=items       -> {"files": [{name, mtime}]}  (.md / .json only)
            GET  /__fs/read?path=items/X.md -> {"ok": true, "text": "..."}
+           POST /__fs/upload?path=shots/<ID>/<name>.png  (body: the image bytes) -> FEAT-008: a picture the
+                user pasted or dropped; PNG or JPEG only, into .planner/shots/<ID>/ only, up to 5 MB
            POST /__fs/write {path, text}   -> writes inside .planner only
            POST /__planner_event {event, item, note} -> an event that wakes Claude, or, when no session
                 is listening, a request in <planner>/queue that the next session's `wait` runs first
@@ -135,6 +137,31 @@ def serve(args):
             p = os.path.realpath(os.path.join(planner, rel))
             return p if p == planner or p.startswith(planner + os.sep) else None
 
+        def _upload(self):
+            """FEAT-008: a picture from the page, written to .planner/shots/<ID>/ and nowhere else."""
+            n = int(self.headers.get("Content-Length") or 0)
+            if n > MAX_BODY:
+                if n <= 4 * MAX_BODY:   # read it, so the page gets the answer instead of a reset
+                    while n > 0:
+                        n -= len(self.rfile.read(min(n, 65536)) or b"x" * n)
+                else:
+                    self.close_connection = True
+                return self._json(413, {"ok": False, "error": "pictures up to 5 MB"})
+            body = self.rfile.read(n) if n > 0 else b""
+            rel = ((parse_qs(urlparse(self.path).query).get("path") or [""])[0]).replace("\\", "/")
+            parts = rel.split("/")
+            p = self._fs_path(rel)
+            if not p or len(parts) != 3 or parts[0] != "shots" or parts[1].startswith(".") or SAFE.search(parts[1]) or SAFE.search(parts[2]) or not parts[2].lower().endswith(IMG_EXT):
+                return self._json(400, {"ok": False, "error": "only into shots/<ID>/"})
+            if not (body.startswith(b"\x89PNG\r\n\x1a\n") or body.startswith(b"\xff\xd8\xff")):
+                return self._json(400, {"ok": False, "error": "PNG or JPEG images only"})
+            os.makedirs(os.path.dirname(p), exist_ok=True)
+            tmp = p + ".tmp"
+            with open(tmp, "wb") as f:
+                f.write(body)
+            os.replace(tmp, p)
+            return self._json(200, {"ok": True, "path": rel})
+
         def do_GET(self):
             u = urlparse(self.path)
             q = parse_qs(u.query)
@@ -193,6 +220,8 @@ def serve(args):
             return super().do_GET()
 
         def do_POST(self):
+            if urlparse(self.path).path == "/__fs/upload":
+                return self._upload()
             try:
                 data = self._body()
             except Exception:
