@@ -6,3 +6,6 @@ __pycache__/
 .tmpfb/
 *.tmp
 .claude/settings.local.json
+
+# screenshots Claude saves while checking work (FEAT-006); big, and only needed while reviewing
+.planner/shots/
