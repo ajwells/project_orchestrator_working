@@ -1383,6 +1383,7 @@
       run(async () => {
         for (const x of st) { await change(x.h.id, { status: "verified" }, `you verified it (with ${i.h.id}, which builds on it)`); await askClaude("merge", x.h.id, `before ${i.h.id}`); }
         await change(i.h.id, { status: "verified" }, "you verified it"); if (i.h.branch) await askClaude("merge", i.h.id, st.length ? "after " + st.map(x => x.h.id).join(", ") : "");
+        if (UI.item === i.h.id) { UI.item = null; saveUI(); }   /* BUG-010: pressed on the item's own page: back to where you opened it from */
       }, `${i.h.id} verified${i.h.branch ? `; Claude merges ${[...st.map(x => x.h.id), i.h.id].join(", then ")}` : ""}`);
     }
     else if ("verifyall" in d) {
