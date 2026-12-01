@@ -114,6 +114,7 @@ The page's buttons arrive as `planner-<event>-<ID>` events (details in the refer
 - `start`: ▶ Start on a planned item. Make a branch, move it to doing, keep a progress note, then mark it done with a summary and evidence, and save its diff (`planner.py review`). `note: parallel with X` means its own worktree (`planner.py worktree`) and a background helper; see the reference.
 - `investigate`, `propose`, `evidence`: look into an item without changing code. Add a `## Findings`, `## Proposed fix` or `## Evidence gathered` section; an approved proposal arrives as `start`.
 - `drop`: the user dropped a log or capture. Draft inbox items from `drops/<id>.json`, each pointing at its lines, then a `drops/<id>.md` note.
+- `cancel`: ■ Stop on the item in doing. Commit the work as wip on its branch, move it back to planned (keep the branch), then take the next in the queue.
 - `reopen`: a done item came back with a note. Fix it on the same branch and mark it done again.
 - A test run failing on something outside your item: don't fix it there, file it with `planner.py failure` (see the reference).
 - `merge`: the user verified an item that has a branch. Merge it into `main`.
