@@ -1487,6 +1487,9 @@
   const wrapBtn = qs => claudeOn() && !/data-wrapup/.test(qs) ? `<button class="wbtn" data-wrapup title="Get ready to clear Claude's context: running tasks finish, Claude writes notes, then you type /clear">Wrap up</button>` : "";
   function wrapStrip(c, qs) {
     const w = c.wrapup, cancel = `<button class="wbtn" data-wrapcancel title="Carry on in this session instead">Cancel</button>`;
+    /* BUG-017: "asked" only covers the gap until Claude answers. Forget the press once Claude reports a stage,
+       or once a new session has cleared a wrap-up made after it (wrapped_at, for a tab that was closed meanwhile) */
+    if (UI.wrapAsked && ((w && w.state) || +c.wrapped_at >= UI.wrapAsked)) { UI.wrapAsked = 0; saveUI(); }
     if (!w || !w.state) {
       if (UI.wrapAsked && Date.now() - UI.wrapAsked < 10 * 60e3 && claudeOn())
         return `<div class="strip wrap"><span class="dot"></span><b>Wrap up asked</b>&nbsp;· Claude finishes what's running, then writes notes${cancel}${qs}</div>`;
