@@ -5,8 +5,10 @@
   py planner.py seed --repo PATH      milestones -> planned tasks, TODO / FIXME -> inbox (safe to rerun)
   py planner.py session-start --repo PATH   what a new Claude session should know (used by the hook)
   py planner.py hook --repo PATH      install that as a SessionStart hook in <repo>/.claude/settings.local.json
+                                      (plus a status line that saves the usage % for the page)
   py planner.py decide --repo PATH --title "..." [--area A --why W --alternative X --supersedes D-004]
   py planner.py log-round --repo PATH --feedback .planner/feedback/<board>-<time>.md   answers -> decisions
+  py planner.py usage --repo PATH     the status line: saves rate_limits to .planner/status/usage.json
 
 Creates (never overwrites existing files):
 
@@ -34,6 +36,7 @@ Every file is Markdown with a small header:
     ...
 """
 import argparse
+import base64
 import json
 import os
 import shutil
@@ -373,11 +376,97 @@ def hook(args):
         else:
             groups.append({"hooks": [{"type": "command", "command": cmd}]})
         print(f"  {event} hook: {cmd}")
+    # BUG-011: a status line that saves the usage percentages for the page. A status line of the
+    # user's own is kept: `usage --then` runs it after saving and prints its output instead.
+    sl = cfg.get("statusLine") if isinstance(cfg.get("statusLine"), dict) else {}
+    old = str(sl.get("command", "") or "")
+    if "planner.py" in old and " usage " in old:
+        m = re.search(r"--then (\S+)", old)
+        theirs = m.group(1) if m else ""
+    else:
+        theirs = base64.urlsafe_b64encode(old.encode("utf-8")).decode("ascii") if old.strip() else ""
+    cmd = f'{base} usage --repo "{repo}"' + (f" --then {theirs}" if theirs else "")
+    cfg["statusLine"] = {**sl, "type": "command", "command": cmd}
+    print(f"  statusLine: {cmd}" + ("  (runs your own status line after it)" if theirs else ""))
     os.makedirs(os.path.dirname(path), exist_ok=True)
     with open(path, "w", encoding="utf-8", newline="\n") as f:
         json.dump(cfg, f, indent=2)
         f.write("\n")
     print(f"  in {path}")
+    return 0
+
+
+def usage(args):
+    """Claude Code status line (BUG-011), its JSON on stdin. Saves `rate_limits` (the 5-hour and weekly
+    usage, only there when Claude Code knows them) to .planner/status/usage.json for the Tracker and
+    prints a short line for the terminal. With --then, runs the user's own status line (base64) on the
+    same input and prints its output instead. Never fails: exit 0 whatever the input."""
+    raw = b""
+    line = ""
+    try:
+        raw = sys.stdin.buffer.read()
+    except Exception:
+        pass
+    try:
+        try:
+            data = json.loads(raw.decode("utf-8", "replace") or "{}")
+        except Exception:
+            data = {}
+        rl = data.get("rate_limits") if isinstance(data, dict) else None
+        out, parts = {}, []
+        for key, label in (("five_hour", "5h"), ("seven_day", "week")):
+            w = rl.get(key) if isinstance(rl, dict) else None
+            if not isinstance(w, dict):
+                continue
+            try:
+                pct = float(w.get("used_percentage"))
+            except Exception:
+                continue
+            try:
+                resets = int(float(w.get("resets_at")))
+            except Exception:
+                resets = None
+            out[key] = {"pct": round(pct, 1), "resets_at": resets}
+            parts.append(f"{label} {round(pct)}%")
+        line = " · ".join(parts)
+        pl = os.path.join(os.path.abspath(args.repo), ".planner")
+        if out and os.path.isdir(pl):
+            out["at"] = int(datetime.now().timestamp() * 1000)
+            p = os.path.join(pl, "status", "usage.json")
+            os.makedirs(os.path.dirname(p), exist_ok=True)
+            tmp = p + ".tmp"
+            with open(tmp, "w", encoding="utf-8") as f:
+                json.dump(out, f, indent=2)
+            os.replace(tmp, p)
+    except Exception:
+        pass
+    try:
+        if args.then:
+            cmd = base64.urlsafe_b64decode(args.then.encode("ascii")).decode("utf-8")
+            # run it the way Claude Code runs a status line: in Git Bash on Windows, sh elsewhere
+            bash = os.environ.get("CLAUDE_CODE_GIT_BASH_PATH", "")
+            if os.name == "nt" and not os.path.isfile(bash):
+                d = os.path.dirname(shutil.which("git") or "")   # …\Git\cmd or …\Git\mingw64\bin
+                for _ in range(3):
+                    d = os.path.dirname(d)
+                    if d and os.path.isfile(os.path.join(d, "bin", "bash.exe")):
+                        bash = os.path.join(d, "bin", "bash.exe")
+                        break
+            argv = [bash, "-c", cmd] if os.name == "nt" and os.path.isfile(bash) else cmd
+            r = subprocess.run(argv, shell=isinstance(argv, str), input=raw, capture_output=True, timeout=15)
+            if r.stdout.strip():
+                sys.stdout.flush()
+                sys.stdout.buffer.write(r.stdout)
+                sys.stdout.buffer.flush()
+                return 0
+    except Exception:
+        pass
+    try:
+        sys.stdout.flush()
+        sys.stdout.buffer.write(line.encode("utf-8"))
+        sys.stdout.buffer.flush()
+    except Exception:
+        pass
     return 0
 
 
@@ -897,6 +986,9 @@ def main():
     fl.add_argument("--tail", type=int, default=40, help="lines of output to keep")
     at = sub.add_parser("attention", help="(run by Claude Code hooks) show / clear a permission prompt on the Tracker")
     at.add_argument("--repo", required=True)
+    us = sub.add_parser("usage", help="(run as the Claude Code status line) save the usage percentages for the Tracker")
+    us.add_argument("--repo", required=True)
+    us.add_argument("--then", help="your own status line command, base64: run after saving, its output printed instead")
     wt = sub.add_parser("worktree", help="parallel work: give an item its own git worktree (or --remove it)")
     wt.add_argument("--repo", required=True)
     wt.add_argument("--item", required=True)
@@ -928,7 +1020,7 @@ def main():
     if not os.path.isfile(PAGE):
         sys.exit(f"missing {PAGE}")
     return {"init": init, "seed": seed, "session-start": session_start, "hook": hook, "review": review, "failure": failure, "worktree": worktree,
-            "attention": attention, "decide": decide, "log-round": log_round_cmd}[args.cmd](args)
+            "attention": attention, "decide": decide, "log-round": log_round_cmd, "usage": usage}[args.cmd](args)
 
 
 if __name__ == "__main__":

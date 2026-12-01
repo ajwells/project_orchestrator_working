@@ -56,8 +56,10 @@ py <skill>/scripts/serve_board.py wait  --out .planner/feedback --planner .plann
 
 Offer `py <skill>/scripts/planner.py hook --repo .` once the project has a Tracker: every new
 session then starts knowing what's queued and in progress, and a permission prompt in the
-terminal turns the page's status red until it's answered. Buttons pressed while no session
-is listening wait in `.planner/queue/`; when a session starts, start the waiter right away.
+terminal turns the page's status red until it's answered. It also adds a status line that saves
+the usage percentage (5-hour and weekly) for the page, which warns from 80% and shows when the
+usage limit is reached; a status line the user already has is kept and still runs. Buttons pressed
+while no session is listening wait in `.planner/queue/`; when a session starts, start the waiter right away.
 
 ## A round, start to finish
 

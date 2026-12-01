@@ -44,6 +44,11 @@
   /* Claude status strip */
   .strip { display: flex; align-items: center; gap: 8px; margin: 10px 0 0; padding: 7px 12px; border-radius: 9px; background: var(--soft);
     border: 1px solid var(--line); font-size: 13.5px; color: var(--muted); }
+  /* BUG-011: usage % from the status line, and the usage limit */
+  .strip .use { font-size: 12px; color: var(--muted); white-space: nowrap; cursor: help; margin-left: 10px; }
+  .strip .use.hi { color: var(--warn); font-weight: 600; }
+  .strip.lim { background: var(--warn-soft); border-color: var(--warn); color: var(--ink); } .strip.lim b { color: var(--warn); } .strip.lim .dot { background: var(--warn); }
+  .qlim { font-size: 12px; color: var(--warn); font-weight: 600; white-space: nowrap; margin-left: 8px; }
   .strip.live { background: var(--accent-soft); border-color: color-mix(in srgb, var(--accent) 35%, transparent); color: var(--ink); }
   .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--muted); flex: none; }
   .strip.live .dot { background: var(--accent); box-shadow: 0 0 0 4px color-mix(in srgb, var(--accent) 25%, transparent); animation: pulse 1.6s infinite; }
@@ -466,12 +471,20 @@
       c = c || {};
     }
     if (c) c.__s = ssig;
+    /* BUG-011: the usage % saved by the status line (planner.py usage). A new number only redraws the strip;
+       the limit being reached or not (__lim) redraws the page: Up next and the title show it */
+    const ut = await FS.read("status/usage.json").catch(() => null);
+    if (ut !== load.ut) { load.ut = ut; try { U = ut ? JSON.parse(ut) : null; } catch { U = null; } }
+    QT = qf.length ? Math.min(...qf.map(f => +f.mtime || Date.now())) : 0;
+    const un = usageNow(), lim = limitHit() ? "limit" : "";
+    if (un || lim || stalled()) c = c || {};
+    if (c) { c.__u = (un ? un.k + ":" + un.pct + ":" + ut : "") + "|" + (stalled() ? QT : ""); c.__lim = lim; }
     const old = claude || {}, wasOn = claudeOn();
     const cChanged = JSON.stringify(c) !== JSON.stringify(claude); claude = c;
     const nw = c || {};
     /* heartbeat or step text only: "status" redraws just the strip, so scrolled boxes stay put.
        A new step in a task's log (__s) is a full redraw: the live panel and roadmap line show it. */
-    const cKind = !cChanged ? false : old.state === nw.state && old.item === nw.item && old.__q === nw.__q && old.__s === nw.__s && JSON.stringify(old.waiting) === JSON.stringify(nw.waiting) && wasOn === claudeOn() ? "status" : true;
+    const cKind = !cChanged ? false : old.state === nw.state && old.item === nw.item && old.__q === nw.__q && old.__s === nw.__s && old.__lim === nw.__lim && JSON.stringify(old.waiting) === JSON.stringify(nw.waiting) && wasOn === claudeOn() ? "status" : true;
     if (s === sig && !force) return cKind;
     sig = s; bad = [];
     const readAll = async (dir, files) => (await Promise.all(files.filter(f => f.name.endsWith(".md")).map(async f => {
@@ -810,6 +823,28 @@
     const stale = Date.now() - last.at > 15 * 60e3;
     return `<button class="wline ${stale ? "stale" : ""}" data-item="${esc(i.h.id)}" title="Open the task's live panel"><span class="wdot"></span>${esc(last.step)} · step ${run.length} · ${mins(Date.now() - run[0].at)}${stale ? " · no update for " + mins(Date.now() - last.at) : ""}</button>`;
   }
+  /* BUG-011: Claude's usage, saved by the status line (planner.py usage) to status/usage.json */
+  let U = null, QT = 0;   /* usage.json; when the oldest request in queue/ was written */
+  const USE_WIN = [["five_hour", "5-hour"], ["seven_day", "weekly"]];
+  const atTime = ms => (new Date(ms).toDateString() === new Date().toDateString() ? "" : new Date(ms).toLocaleDateString([], { weekday: "short" }) + " ") + hhmm(ms);
+  function usageNow() {   /* the higher of the two, leaving out a window whose reset time has passed */
+    let top = null;
+    for (const [k, name] of USE_WIN) {
+      const w = U && U[k]; if (!w || typeof w.pct !== "number") continue;
+      const reset = +w.resets_at ? w.resets_at * 1000 : 0; if (reset && reset <= Date.now()) continue;
+      if (!top || w.pct > top.pct) top = { k, name, pct: w.pct, reset };
+    }
+    return top;
+  }
+  const lastStepAt = () => Math.max(0, ...Object.values(ST).flat().map(s => +s.at || 0));
+  /* requests waiting in the queue for over 3 minutes and no step reported for 3 minutes */
+  const quiet = () => !!(Q.length && QT && Date.now() - QT > 3 * 60e3 && Date.now() - lastStepAt() > 3 * 60e3);
+  function limitHit() {   /* the limit is reached: 100%, or 95% and quiet (the last number saved is just under 100) */
+    const u = usageNow(); if (!u) return null;
+    if (u.pct >= 100 && lastStepAt() <= (+U.at || 0)) return u;
+    return u.pct >= 95 && quiet() ? u : null;
+  }
+  const stalled = () => quiet() && !limitHit();
   function howItWent(i) {   /* on a finished task: the steps it took, folded */
     const run = runOf(i); if (run.length < 2) return "";
     const all = ST[i.h.id] || [], end = (all.filter(s => s.done).pop() || {}).at || run[run.length - 1].at;
@@ -864,7 +899,7 @@
     const late = i => { const t = UI.starting[i.h.id]; return t && Date.now() - t >= 30 * 60e3; };
     const row = (i, k) => `<div class="qrow ${k === -1 && waitsHere(i) ? "waitrow" : ""}" ${k >= 0 ? `draggable="true" data-qdrag="${esc(i.h.id)}"` : ""}>
         <span class="qk">${k === -2 ? (late(i) ? "not picked up yet" : "starting") : k < 0 ? "now" : k + 1}</span>${k >= 0 ? `<span class="grip" title="Drag to change the order">⋮⋮</span>` : ""}
-        <button class="lnk qt" data-item="${esc(i.h.id)}"><b>${esc(i.h.id)}</b> ${esc(i.h.title)}</button><span class="sp"></span>${startBtn(i, "more")}</div>`;
+        <button class="lnk qt" data-item="${esc(i.h.id)}"><b>${esc(i.h.id)}</b> ${esc(i.h.title)}</button>${k !== -1 && limitHit() ? `<span class="qlim" title="Claude reached the usage limit; it picks this up when the limit resets">waits for the limit</span>` : ""}<span class="sp"></span>${startBtn(i, "more")}</div>`;
     return `<div class="ms upn"><div class="mh"><span class="mid">▶</span><span class="mname">Up next</span><span class="sp"></span><span class="cnt">${queued.length ? "drag to change the order" : "nothing queued"}</span></div>
       <div class="qlist">${doing.map(i => row(i, -1) + workLine(i)).join("")}${starting.map(i => row(i, -2)).join("")}${queued.map(row).join("")}</div></div>`;
   }
@@ -1366,10 +1401,15 @@
     const what = e => `${e.event} ${e.item}`;
     const lined = I.filter(i => i.h.queued && i.h.status === "planned");
     const tip = [...Q.map(e => what(e) + " (waiting for a Claude session)"), ...lined.map(i => `start ${i.h.id} (${i.h.queued})`)];
-    const qs = `<span class="sp"></span>${tip.length ? `<span class="qn" title="Queued for Claude:&#10;${esc(tip.join("\n"))}">${tip.length} queued</span>` : "queue empty"}`;
+    /* BUG-011: usage at the right: grey, amber with the reset time from 80% */
+    const u = usageNow(), uTip = u ? USE_WIN.filter(([k]) => U[k] && typeof U[k].pct === "number").map(([k, n]) => `${n} usage ${Math.round(U[k].pct)}%${+U[k].resets_at ? " · resets " + atTime(U[k].resets_at * 1000) : ""}`).join("\n") + `\nas of ${atTime(+U.at || 0)}` : "";
+    const use = u ? `<span class="use ${u.pct >= 80 ? "hi" : ""}" title="${esc(uTip)}">usage ${Math.round(u.pct)}%${u.pct >= 80 && u.reset ? " · resets " + atTime(u.reset) : ""}</span>` : "";
+    const qs = `<span class="sp"></span>${tip.length ? `<span class="qn" title="Queued for Claude:&#10;${esc(tip.join("\n"))}">${tip.length} queued</span>` : "queue empty"}${use}`;
     const its = Object.entries(c.items || {}).filter(([, v]) => Date.now() - (+v.at || 0) < 15 * 60e3);
-    const w = waitingOn();
+    const w = waitingOn(), hit = limitHit();
     if (w) return `<div class="strip waitp"><span class="dot"></span><b>Claude is waiting for your permission in the terminal</b>&nbsp;${w.message ? "“" + esc(w.message) + "”" : ""}${w.item ? " · on " + esc(w.item) : ""} · for ${mins(Date.now() - w.at)}${qs}</div>`;
+    if (hit) return `<div class="strip lim"><span class="dot"></span><b>Claude reached the ${hit.k === "seven_day" ? "weekly " : ""}usage limit${hit.reset ? " · back at " + atTime(hit.reset) : ""}.</b>&nbsp;${Q.length ? "Your requests wait in the queue." : "Anything you ask waits in the queue."}${qs}</div>`;
+    if (stalled()) return `<div class="strip lim"><span class="dot"></span><b>Claude hasn't picked up your requests since ${atTime(QT)}</b>${qs}</div>`;
     const runs = stripRuns(its);
     if (c.state === "working" && age < 15 * 60e3 && runs.length > 1) {   /* BUG-009: one line, the latest step, and a dropdown of every running task */
       const now = Date.now(), top = runs.reduce((a, r) => (r.at || 0) > (a.at || 0) ? r : a), open = !!UI.stripOpen;
@@ -1387,7 +1427,7 @@
   const VIEWS = [["roadmap", "Roadmap"], ["needs", "Needs you"], ["board", "Board"], ["reqs", "Requirements"], ["activity", "Activity"]];
   function render() {
     const name = (P && P.h.name) || "Planner";
-    document.title = (waitingOn() ? "⚠ " : "") + name + " · " + ({ plan: "Plan", tracker: "Tracker", decisions: "Decisions" }[UI.tab] || "Tracker");
+    document.title = (waitingOn() ? "⚠ " : limitHit() ? "⏸ " : "") + name + " · " + ({ plan: "Plan", tracker: "Tracker", decisions: "Decisions" }[UI.tab] || "Tracker");
     const inbox = I.filter(i => i.h.status === "inbox").length, review = I.filter(i => i.h.status === "done").length + proposedDecs().length;
     const focus = document.activeElement && document.activeElement.id === "qat";
     const draft = document.getElementById("qat") ? document.getElementById("qat").value : "";
