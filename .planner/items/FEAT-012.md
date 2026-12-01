@@ -24,3 +24,5 @@ rank: 2
 - 2026-12-01 17:38 round 3 sent (context bar shows its number once amber; asked whether Wrap up is always available; 'done when' skipped; keep asking): Claude built round 4, FEAT-012-discover-4.html (where Wrap up sits, done when again)
 - 2026-12-01 17:42 round 4 sent (Wrap up always next to the ctx bar; propose the plan change): Claude wrote PC-002, waiting on the Plan tab
 - 2026-12-01 17:24 planned through PC-002 (you approved it): links T6, tasks TASK-029
+- 2026-12-01 17:27 you pressed Start
+- 2026-12-01 17:50 its work is TASK-029, which Claude has started; the feature finishes when TASK-029 is verified
