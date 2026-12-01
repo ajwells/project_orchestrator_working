@@ -340,6 +340,10 @@
   .mdt th { font-size: 12px; color: var(--muted); font-weight: 600; }
   /* chat about an item: .planner/chat/<ID>.md */
   .chat { border: 1px solid var(--line); border-radius: 10px; margin: 14px 0 4px; background: var(--soft); }
+  .chat.proj .msgs { max-height: 62vh; }
+  .chat .askmore { margin: 8px 14px 0; }
+  .msg .mkitem { display: block; margin: 5px 0 1px auto; font: 600 11px var(--ui); color: #fff; background: rgba(255,255,255,.16); border: 1px solid rgba(255,255,255,.45); border-radius: 6px; padding: 2px 8px; cursor: pointer; }
+  .msg .mkitem:hover { background: rgba(255,255,255,.28); }
   .chat .ch { font-size: 11.5px; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); padding: 9px 14px 0; }
   .msgs { display: grid; gap: 8px; padding: 8px 14px 4px; max-height: 420px; overflow-y: auto; }
   .msg { max-width: 86%; border-radius: 12px; padding: 7px 12px; font-size: 13.5px; }
@@ -719,14 +723,20 @@
     return c.body.split(/^(?=##\s)/m).map(s => s.match(/^##\s+(you|claude)\b\s*[·-]?\s*(.*)\r?\n([\s\S]*)$/i)).filter(Boolean)
       .map(m => ({ who: m[1].toLowerCase(), when: m[2].trim(), body: m[3].trim() }));
   }
+  /* an item's chat, or (id "project", FEAT-009) the Ask Claude tab's project-wide chat */
+  const idLinks = html => html.replace(/(<svg[\s\S]*?<\/svg>|<pre[\s\S]*?<\/pre>|<[^>]*>)|\b([A-Z]+-\d+)\b/g, (m, tag, id) => tag ? m
+    : I.some(x => x.h.id === id) ? `<button class="lnk" data-item="${id}">${id}</button>`
+    : D.some(x => x.h.id === id) ? `<button class="lnk" data-dec="${id}">${id}</button>` : m);
   function chatBox(i) {
-    const ms = messages(i.h.id), last = ms[ms.length - 1];
+    const id = i.h.id, proj = id === "project", all = messages(id), last = all[all.length - 1];
     const waiting = last && last.who === "you";
-    return `<div class="chat"><div class="ch">Talk it through with Claude</div>
-      ${ms.length ? `<div class="msgs">${ms.map(m => `<div class="msg ${m.who === "you" ? "you" : "cl"}"><div class="who">${m.who === "you" ? "You" : "Claude"} · ${esc(m.when)}</div>${m.who === "you" ? `<div>${esc(m.body).replace(/!\[([^\]]*)\]\((shots\/[^)\s]+\.(?:png|jpe?g))\)/gi, (x, cap, p) => shotHtml(p)).replace(/\n/g, "<br>")}</div>` : `<div class="md">${mdLite(m.body)}</div>`}</div>`).join("")}</div>` : ""}
+    const hid = proj && !UI.askAll && all.length > 30 ? all.length - 30 : 0, ms = all.slice(hid);
+    return `<div class="chat${proj ? " proj" : ""}"><div class="ch">${proj ? "Your conversation with Claude" : "Talk it through with Claude"}</div>
+      ${hid ? `<button class="more askmore" data-askall>Show ${hid} earlier</button>` : ""}
+      ${ms.length ? `<div class="msgs">${ms.map((m, k) => `<div class="msg ${m.who === "you" ? "you" : "cl"}"><div class="who">${m.who === "you" ? "You" : "Claude"} · ${esc(m.when)}</div>${m.who === "you" ? `<div>${esc(m.body).replace(/!\[([^\]]*)\]\((shots\/[^)\s]+\.(?:png|jpe?g))\)/gi, (x, cap, p) => shotHtml(p)).replace(/\n/g, "<br>")}</div>${proj ? `<button class="mkitem" data-mkitem="${hid + k}" title="Put this message in the Tracker's quick-add box">Make it an item</button>` : ""}` : `<div class="md">${proj ? idLinks(mdLite(m.body)) : mdLite(m.body)}</div>`}</div>`).join("")}</div>` : ""}
       ${waiting ? `<span class="xwait">${claudeOn() ? "Claude is replying…" : "Sent. Claude replies when a session connects to this project"}</span>` : ""}
-      <form class="chatf" data-chat="${esc(i.h.id)}"><textarea data-chatin rows="1" maxlength="4000" placeholder="${ms.length ? "Reply…" : "Ask about this, add detail, or push back on Claude's suggestion…"}"></textarea><button class="btn primary">Send</button></form>
-      ${attsHtml(i.h.id, "sent with your message")}<div class="foot" style="margin:-4px 14px 8px">Enter sends · Shift+Enter for a new line · paste or drop a picture to attach it · saved with the item</div></div>`;
+      <form class="chatf" data-chat="${esc(id)}"><textarea data-chatin rows="1" maxlength="4000" placeholder="${ms.length ? "Reply…" : proj ? "Ask about the plan, what's next, why something is the way it is…" : "Ask about this, add detail, or push back on Claude's suggestion…"}"></textarea><button class="btn primary">Send</button></form>
+      ${attsHtml(id, "sent with your message")}<div class="foot" style="margin:-4px 14px 8px">Enter sends · Shift+Enter for a new line · paste or drop a picture to attach it · ${proj ? "saved in .planner/chat/project.md" : "saved with the item"}</div></div>`;
   }
   function explainBox(i) {
     const lv = levels(i.h.id), pend = UI.pending[i.h.id];
@@ -1396,6 +1406,12 @@
     UI.stripOpen = false; saveUI();
     const el = app.querySelector(".strip"); if (el) el.outerHTML = strip();
   });
+  /* Ask Claude tab (FEAT-009): one running conversation about the whole project, in chat/project.md */
+  function askTab() {
+    return `<h2 class="sub">Ask Claude</h2>
+      <p class="foot" style="margin:0 0 4px">Questions about the project as a whole: what's next, why the plan is shaped this way, what a decision means. Claude answers from the roadmap, the work in progress and queued, the decisions and recent activity. It doesn't create items or change code from here: <b>Make it an item</b> under one of your messages puts it in the quick-add box.</p>
+      ${chatBox({ h: { id: "project" } })}`;
+  }
   function strip() {
     const c = claude || {}, age = Date.now() - (+c.heartbeat || 0);
     const what = e => `${e.event} ${e.item}`;
@@ -1427,7 +1443,7 @@
   const VIEWS = [["roadmap", "Roadmap"], ["needs", "Needs you"], ["board", "Board"], ["reqs", "Requirements"], ["activity", "Activity"]];
   function render() {
     const name = (P && P.h.name) || "Planner";
-    document.title = (waitingOn() ? "⚠ " : limitHit() ? "⏸ " : "") + name + " · " + ({ plan: "Plan", tracker: "Tracker", decisions: "Decisions" }[UI.tab] || "Tracker");
+    document.title = (waitingOn() ? "⚠ " : limitHit() ? "⏸ " : "") + name + " · " + ({ plan: "Plan", tracker: "Tracker", decisions: "Decisions", ask: "Ask Claude" }[UI.tab] || "Tracker");
     const inbox = I.filter(i => i.h.status === "inbox").length, review = I.filter(i => i.h.status === "done").length + proposedDecs().length;
     const focus = document.activeElement && document.activeElement.id === "qat";
     const draft = document.getElementById("qat") ? document.getElementById("qat").value : "";
@@ -1445,11 +1461,12 @@
     else if (UI.decision && UI.tab === "decisions") body = decisionPage(UI.decision);
     else if (UI.tab === "plan") body = planTab();
     else if (UI.tab === "decisions") body = decisionsTab();
+    else if (UI.tab === "ask") body = askTab();
     else body = ({ roadmap, needs, board, reqs, activity }[UI.view] || roadmap)();
     app.innerHTML = `
       <div class="top"><div class="topin">
         <div class="row1"><span class="proj">${esc(name)}</span>
-          <div class="tabs">${[["plan", "Plan"], ["tracker", "Tracker"], ["decisions", "Decisions"]].map(([k, t]) => `<button class="tab ${UI.tab === k ? "on" : ""}" data-tab="${k}">${t}</button>`).join("")}</div>
+          <div class="tabs">${[["plan", "Plan"], ["tracker", "Tracker"], ["decisions", "Decisions"], ["ask", "Ask Claude"]].map(([k, t]) => `<button class="tab ${UI.tab === k ? "on" : ""}" data-tab="${k}">${t}</button>`).join("")}</div>
           <span class="sp"></span>${inbox + review ? `<button class="badge" data-view="needs" title="Waiting on you">needs you ${inbox + review}</button>` : ""}
           ${offline ? `<span class="pill off" title="Retrying every 2 seconds">${FS.kind === "server" ? "server offline · retrying" : "folder unavailable · retrying"}</span>`
             : `<button class="pill pbtn" data-changefolder title="${FS.kind === "server" ? "Files go through the local server. Click to open a project folder instead" : "Files are read straight from the folder you picked. Click to open another project's folder"}">${FS.kind === "server" ? "files: server" : "📁 " + esc(FS.name)} <span class="pch">change</span></button>`}</div>
@@ -1715,6 +1732,18 @@
     UI.editing = null; saveUI();
     if (!Object.keys(c).length) return render();
     run(() => change(i.h.id, c), `${i.h.id} saved`);
+  });
+  /* Ask Claude tab (FEAT-009): older messages, and "Make it an item" → the Tracker's quick-add box */
+  app.addEventListener("click", e => {
+    const b = e.target.closest("button"); if (!b) return;
+    const d = b.dataset;
+    if ("askall" in d) { UI.askAll = true; saveUI(); render(); }
+    else if (d.mkitem !== undefined) {
+      const m = messages("project")[+d.mkitem]; if (!m) return;
+      UI.tab = "tracker"; UI.view = "roadmap"; UI.item = null; saveUI(); render(); scrollTo(0, 0);
+      const t = document.getElementById("qat"); if (!t) return;
+      t.value = m.body.replace(/\s+/g, " ").trim().slice(0, 200); t.focus(); t.setSelectionRange(t.value.length, t.value.length);
+    }
   });
 
   /* decisions to OK (TASK-017) */
