@@ -81,6 +81,8 @@ thinking" panel; report what you're doing so it isn't a black box:
 py <skill>/scripts/serve_board.py status --out .planner/feedback --board <board> --message "Read your answers: …"
 ```
 
+With `--planner`, the server has already logged each answer as a decision in `.planner/decisions/` (the event's `decisions` list; otherwise run `planner.py log-round`, see `references/tracker.md`).
+
 Then do what the user chose:
 - **Keep asking** → next round: playback of this round's answers, the questions that
   matter most now, plus anything skipped or unconfirmed.
