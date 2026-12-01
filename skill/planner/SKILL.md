@@ -119,6 +119,8 @@ The page's buttons arrive as `planner-<event>-<ID>` events (details in the refer
 - A test run failing on something outside your item: don't fix it there, file it with `planner.py failure` (see the reference).
 - `merge`: the user verified an item that has a branch. Merge it into `main`.
 
+Fixes are only written when the user asks (Propose a fix or the chat).
+
 ## Files
 
 - `scripts/serve_board.py`: page server (Send, Explain, live status, Tracker files) and the event waiter.
