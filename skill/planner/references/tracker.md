@@ -78,10 +78,23 @@ py <skill>/scripts/planner.py hook --repo .      # hooks in .claude/settings.loc
 from the approved plan page's milestones. Add `plan: /<plan page>.html` to `project.md`
 (and `pages:` / `feedback:` if the round pages don't live in `.planner/rounds` and `.planner/feedback`).
 
-The hook runs `planner.py session-start` when a Claude session starts in the repo. It tells the
-session the commands to start the server and waiter, what's queued, what's in progress (with
-its progress note) and what waits on the user. When it shows queued requests, start the
-waiter right away: it hands them over first, oldest first.
+The hook runs `planner.py session-start` when a Claude session starts in the repo, so a new
+session picks up where the last one stopped. It prints the commands to start the server and
+waiter, and any requests queued while no session was connected (when it shows those, start the
+waiter right away: it hands them over first, oldest first). Then come five sections, in the
+order `read_order:` in `project.md` gives (a comma list of the keys; default
+`read_order: progress, waiting, queue, decisions, plan`; keys it leaves out follow in that order):
+- `progress`: tasks in doing with their `## Progress` note (Now / Next / Blocked on), tasks
+  stopped part-way, and done tasks not merged yet with their branch;
+- `waiting`: what waits on the user: to review, the inbox count, proposed decisions waiting for an OK;
+- `queue`: Up next, in order (the `queued: after …` chains);
+- `decisions`: the 10 newest accepted decisions from `decisions/*.md`, as `D-xxx title (area, date)`,
+  leaving out superseded ones;
+- `plan`: each milestone with its closed / total count, and the next planned task.
+
+The user sets the order on the Plan tab ("What a new Claude session reads first": drag the
+sections; Reset goes back to the default). Read the sections before answering "where are we":
+the decisions say why things are the way they are.
 Seeding is safe to rerun. After seeding, triage the inbox items (section 5).
 
 ## 4. Running it
