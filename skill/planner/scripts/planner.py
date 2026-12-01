@@ -5,7 +5,8 @@
   py planner.py seed --repo PATH      milestones -> planned tasks, TODO / FIXME -> inbox (safe to rerun)
   py planner.py session-start --repo PATH   what a new Claude session should know (used by the hook)
   py planner.py hook --repo PATH      install that as a SessionStart hook in <repo>/.claude/settings.local.json
-                                      (plus a status line that saves the usage % for the page)
+                                      (plus a status line that saves the usage % for the page, and the
+                                      hooks that show open permission prompts on it: `attention`)
   py planner.py decide --repo PATH --title "..." [--area A --why W --alternative X --supersedes D-004]
   py planner.py log-round --repo PATH --feedback .planner/feedback/<board>-<time>.md   answers -> decisions
   py planner.py usage --repo PATH     the status line: saves rate_limits to .planner/status/usage.json
@@ -214,6 +215,19 @@ def session_start(args):
     root = os.path.join(repo, ".planner")
     if not os.path.isdir(root):
         return 0  # not a planner project: say nothing
+    # BUG-012: a new session has no permission prompt open; a cancelled one (Esc, the session
+    # closed) never got its finish or refusal, so clear the list
+    try:
+        cp = os.path.join(root, "status", "claude.json")
+        with open(cp, encoding="utf-8") as f:
+            cst = json.load(f)
+        if isinstance(cst, dict) and "waiting" in cst:
+            cst.pop("waiting", None)
+            with open(cp + ".tmp", "w", encoding="utf-8") as f:
+                json.dump(cst, f, indent=2, ensure_ascii=False)
+            os.replace(cp + ".tmp", cp)
+    except Exception:
+        pass
     proj, _ = read_doc(os.path.join(root, "project.md")) if os.path.isfile(os.path.join(root, "project.md")) else ({}, "")
     its = items(root)
     by = lambda s: [(h, b) for h, b in its if h.get("status") == s]
@@ -358,6 +372,9 @@ def hook(args):
         # BUG-008: a permission prompt shows on the page, and clears once Claude moves on
         "Notification": ("attention", f'{base} attention --repo "{repo}"'),
         "PostToolUse": ("attention", f'{base} attention --repo "{repo}"'),
+        # BUG-012: each prompt tracked by its tool call, so only its own answer clears it
+        "PermissionRequest": ("attention", f'{base} attention --repo "{repo}"'),
+        "PermissionDenied": ("attention", f'{base} attention --repo "{repo}"'),
     }
     cfg = {}
     if os.path.isfile(path):
@@ -470,16 +487,37 @@ def usage(args):
     return 0
 
 
+def prompt_what(data):
+    """A short "what it wants" for a permission prompt: the command, path, URL or pattern."""
+    ti = data.get("tool_input") if isinstance(data.get("tool_input"), dict) else {}
+    for k in ("command", "file_path", "notebook_path", "path", "url", "pattern", "query", "prompt", "description"):
+        if isinstance(ti.get(k), str) and ti[k].strip():
+            return " ".join(ti[k].split())[:200]
+    v = next((x for x in ti.values() if isinstance(x, str) and x.strip()), "")
+    return " ".join(v.split())[:200]
+
+
 def attention(args):
-    """Claude Code hook (Notification / PostToolUse), JSON on stdin. A permission prompt sets
-    `waiting` in .planner/status/claude.json so the Tracker shows it; any finished tool call clears it.
+    """Claude Code hook, JSON on stdin. Keeps the permission prompts open in the terminal in
+    `waiting` in .planner/status/claude.json so the Tracker shows them (BUG-008, BUG-012):
+
+      waiting: {kind, message, item, at,          <- the oldest prompt (what older pages read)
+                prompts: [{id, tool, what, item, at}, ...]}
+
+    PermissionRequest adds a prompt, keyed by its tool call (tool_use_id). Only that same call's
+    PostToolUse / PostToolUseFailure or PermissionDenied removes it, so other tasks' tool calls
+    don't clear it. Fallback for a Claude Code without PermissionRequest: a "permission"
+    Notification adds a prompt with no id, which any finished tool call clears (as before).
     Idle "waiting for your input" notifications are ignored: between button presses that's normal.
-    Never fails: a hook must not get in Claude's way."""
+    Prints nothing (so the normal prompt still shows) and never fails: a hook must not get in
+    Claude's way."""
     try:
-        data = json.loads(sys.stdin.read() or "{}")
+        data = json.loads(sys.stdin.buffer.read().decode("utf-8", "replace") or "{}")
     except Exception:
         data = {}
     try:
+        if not isinstance(data, dict):
+            return 0
         p = os.path.join(os.path.abspath(args.repo), ".planner", "status", "claude.json")
         if not os.path.isdir(os.path.dirname(p)):
             return 0
@@ -488,14 +526,42 @@ def attention(args):
                 st = json.load(f)
         except Exception:
             st = {}
+        now = int(datetime.now().timestamp() * 1000)
+        w = st.get("waiting") if isinstance(st.get("waiting"), dict) else {}
+        old = w.get("prompts")
+        if isinstance(old, list):
+            prompts = [x for x in old if isinstance(x, dict)]
+        elif w:  # the single flag an older hook wrote: keep it as a prompt with no id
+            prompts = [{"id": "", "tool": "", "what": str(w.get("message", "")), "item": w.get("item", ""), "at": w.get("at", now)}]
+        else:
+            prompts = []
+        before = json.dumps(prompts)
         event = data.get("hook_event_name", "")
+        tid = str(data.get("tool_use_id", "") or "")
         msg = str(data.get("message", ""))
-        if event == "Notification" and ("permission" in msg.lower() or data.get("notification_type") == "permission_prompt"):
-            st["waiting"] = {"kind": "permission", "message": msg[:300], "item": st.get("item", ""), "at": int(datetime.now().timestamp() * 1000)}
-        elif event != "Notification" and st.get("waiting"):
-            st.pop("waiting", None)
+        if event == "PermissionRequest":
+            prompts = [x for x in prompts if x.get("id")]  # a Notification fallback for this same prompt isn't needed
+            if not any(x.get("id") == tid for x in prompts) or not tid:
+                prompts.append({"id": tid, "tool": str(data.get("tool_name", "")), "what": prompt_what(data),
+                                "item": st.get("item", ""), "at": now})
+        elif event == "Notification":
+            if not ("permission" in msg.lower() or data.get("notification_type") == "permission_prompt"):
+                return 0
+            if any(x.get("id") for x in prompts):
+                return 0  # this Claude Code has PermissionRequest: those entries already say it
+            prompts = [{"id": "", "tool": "", "what": msg[:300], "item": st.get("item", ""), "at": now}]
+        elif event in ("PostToolUse", "PostToolUseFailure", "PermissionDenied"):  # only that call's prompt goes
+            prompts = [x for x in prompts if x.get("id") and x.get("id") != tid]
         else:
             return 0
+        if json.dumps(prompts) == before:
+            return 0
+        if prompts:
+            f0 = prompts[0]
+            st["waiting"] = {"kind": "permission", "message": " ".join(x for x in (f0.get("tool", ""), f0.get("what", "")) if x)[:300],
+                             "item": f0.get("item", ""), "at": f0.get("at", now), "prompts": prompts}
+        else:
+            st.pop("waiting", None)
         tmp = p + ".tmp"
         with open(tmp, "w", encoding="utf-8") as f:
             json.dump(st, f, indent=2, ensure_ascii=False)
