@@ -35,3 +35,4 @@ Done items carry evidence such as test runs, screenshots and steps to reproduce.
 - 2026-11-30 17:52 Claude started it on branch item/TASK-013-evidence (TASK-012 is merged)
 - 2026-11-30 17:54 Claude marked it done on branch item/TASK-013-evidence; waiting for you to review
 - 2026-11-30 17:56 you verified it
+- 2026-11-30 17:56 Claude merged item/TASK-013-evidence into main and deleted the branch
