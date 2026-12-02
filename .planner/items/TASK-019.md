@@ -3,12 +3,13 @@ id: TASK-019
 type: task
 title: Session start reads .planner in your order
 status: verified
-links: T4
+links: M1
 source: plan
 created: 2026-11-29
 seed: plan:T4:Session start reads .planner in your order
 branch: item/TASK-019-session-start-reads-planner-in
 worktree: D:\claude\planning_skill-worktrees\TASK-019
+area: other
 ---
 
 ## What it is
@@ -58,3 +59,4 @@ A new Claude session reads `.planner` in the order you choose (plan, open items,
 - 2026-11-30 19:02 Claude marked it done on branch item/TASK-019-session-start-reads-planner-in (worked in parallel, in its own worktree); waiting for you to review
 - 2026-11-30 19:05 you verified it
 - 2026-11-30 22:42 Claude merged the branch into main and deleted it and its worktree (resolved a conflict in tracker.html where needed)
+- 2026-12-02 08:33 Claude moved it to areas and M IDs (areas-migrate): links T4 → M1; area → other (it was in T4)

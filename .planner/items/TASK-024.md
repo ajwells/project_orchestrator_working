@@ -5,9 +5,10 @@ title: Test folder mode (no server) with a real folder picker
 status: verified
 source: Claude
 created: 2026-11-29
-links: T0
+links: M1
 priority: high
 branch: item/TASK-024-folder-mode
+area: other
 ---
 
 ## Details
@@ -46,3 +47,4 @@ Also fixed while on this: `wait` reset Claude's "working on X" status to "listen
 - 2026-11-30 08:58 Claude added Change folder (from your chat message)
 - 2026-11-30 07:56 you verified it
 - 2026-11-30 07:56 Claude merged item/TASK-024-folder-mode into main
+- 2026-12-02 08:33 Claude moved it to areas and M IDs (areas-migrate): links T0 → M1; area → other (it was in T0)

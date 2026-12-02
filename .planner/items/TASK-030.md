@@ -9,6 +9,7 @@ source: PC-006
 created: 2026-12-02
 seed: plan:M2:Areas (FEAT-016): area files for triage, branches, bugs, features and other (Triage + Needs you · Starting, branches, merging · Bugs + proof · Features: discovery, plan pages, plan changes · Everything else); each item gets area: <word>, triage suggests one, and the item page and cards show it
 branch: item/TASK-030-areas
+area: other
 ---
 
 ## What it is
@@ -45,3 +46,4 @@ From PC-006's rounds (feature FEAT-016):
 - 2026-12-02 08:23 Claude finished it: done, waiting for your review
 - 2026-12-02 08:24 you verified it
 - 2026-12-02 08:25 merged to main by Claude (you pressed Merge & done)
+- 2026-12-02 08:33 Claude moved it to areas and M IDs (areas-migrate): area → other (nothing more specific)

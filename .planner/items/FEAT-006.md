@@ -5,12 +5,13 @@ title: if claude is using a visual verification it should show it during the val
 status: verified
 source: you
 created: 2026-11-30
-suggest_links: T3
+suggest_links: M1
 suggest_priority: medium
 suggest_why: Most of my checks are visual (headless screenshots of the page), but today you only read my description of them in Evidence; the pictures stay in my scratch folder. T3 (Bugs and proof) is about evidence you can trust, and TASK-013 noted that inline screenshots were left out. Related to FEAT-004 (the live panel, in progress now), which is where it would show during the work.
 approved: Proposed fix · 2026-11-30 18:24
 branch: item/FEAT-006-screenshots
 accepted: bbw447,1oku9v,u2tx3s,fpfe4i,13lzid
+area: bugs
 ---
 
 ## Proposed fix · 2026-11-30 18:24
@@ -53,3 +54,4 @@ accepted: bbw447,1oku9v,u2tx3s,fpfe4i,13lzid
 - 2026-11-30 18:57 you accepted all the evidence
 - 2026-11-30 18:57 you verified it
 - 2026-11-30 18:59 Claude merged item/FEAT-006-screenshots into main and deleted the branch
+- 2026-12-02 08:33 Claude moved it to areas and M IDs (areas-migrate): suggest_links T3 → M1; area → bugs (triage suggested T3)

@@ -8,9 +8,10 @@ round: FEAT-014-plan.html
 source: PC-003
 created: 2026-12-01
 seed: pc:PC-003:later:1
-links: T3
+links: M1
 branch: item/FEAT-014-rework-explain-so-it-explains
 worktree: D:\claude\planning_skill-worktrees\FEAT-014
+area: bugs
 ---
 
 ## What it is
@@ -61,3 +62,4 @@ From round FEAT-014-plan:
 - 2026-12-02 08:31 Claude finished it: done, waiting for your review
 - 2026-12-02 08:31 you verified it
 - 2026-12-02 08:32 merged to main by Claude (you pressed Merge & done)
+- 2026-12-02 08:33 Claude moved it to areas and M IDs (areas-migrate): links T3 → M1; area → bugs (it was in T3)

@@ -3,11 +3,12 @@ id: TASK-012
 type: task
 title: Investigate, Propose a fix, Gather evidence
 status: verified
-links: T3
+links: M1
 source: plan
 created: 2026-11-29
 seed: plan:T3:Investigate, Propose a fix, Gather evidence
 branch: item/TASK-012-investigate
+area: bugs
 ---
 
 ## What it is
@@ -33,3 +34,4 @@ Lighter buttons for when you're not ready for a fix: **Investigate** (find the c
 - 2026-11-30 17:49 Claude marked it done on branch item/TASK-012-investigate; waiting for you to review
 - 2026-11-30 17:51 you verified it
 - 2026-11-30 17:52 Claude merged item/TASK-012-investigate into main and deleted the branch
+- 2026-12-02 08:33 Claude moved it to areas and M IDs (areas-migrate): links T3 → M1; area → bugs (it was in T3)

@@ -4,13 +4,14 @@ type: feature
 title: clear claude context
 status: verified
 round: FEAT-010-discover-3.html
-suggest_links: T6
+suggest_links: M1
 suggest_priority: medium
 suggest_why: A long session fills my context, and when it compacts I lose detail; a fresh one starts clean. What the page can do is limited: a web page can't type /clear or /compact into the terminal, and a session can't clear its own context. What already helps: the SessionStart hook means a new session reads what's in progress and queued, and the queue keeps your button presses while no session is listening. Worth deciding what you want the button to do before anything is proposed.
 source: you
 created: 2026-12-01
-links: T6
+links: M1
 tasks: TASK-027, TASK-028
+area: other
 ---
 
 ## Summary
@@ -43,3 +44,4 @@ tasks: TASK-027, TASK-028
 - 2026-12-01 08:35 you started it in parallel; its work is TASK-027 and TASK-028, so Claude isn't building it separately (that would do the same work twice). It's done when both are, after an end-to-end check
 - 2026-12-01 08:40 Claude marked it done: its work is TASK-027 and TASK-028 (checked together); waiting for you to review
 - 2026-12-01 16:52 you verified it
+- 2026-12-02 08:33 Claude moved it to areas and M IDs (areas-migrate): links T6 → M1; suggest_links T6 → M1; area → other (it was in T6)

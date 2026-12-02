@@ -3,12 +3,13 @@ id: TASK-029
 type: task
 title: Usage and context as bars in the status strip
 status: verified
-links: T6
+links: M1
 part_of: FEAT-012
 source: PC-002
 created: 2026-12-01
 branch: item/TASK-029-usage-context-bars
 seed: plan:T6:Usage and context as bars in the status strip (FEAT-012): 5h, wk and ctx as three tiny bars at the right of the strip; each turns amber on its own (usage 80%, context 75%, red 85%) and only then shows its % plus the reset time (usage) or 'wrap up soon / now' (context), otherwise the numbers are in the tooltip; Wrap up always sits next to the ctx bar; the 'limit reached' strip and 'waits for the limit' stay as they are
+area: other
 ---
 
 ## What it is
@@ -59,3 +60,4 @@ So you can see the weekly limit coming even while the 5-hour one is low (today o
 - 2026-12-01 18:02 Claude finished it on its branch; waiting for your review
 - 2026-12-01 17:36 you verified it
 - 2026-12-01 18:10 Claude merged item/TASK-029-usage-context-bars into main and deleted the branch; page copied to .planner/planner.html
+- 2026-12-02 08:33 Claude moved it to areas and M IDs (areas-migrate): links T6 → M1; area → other (it was in T6)

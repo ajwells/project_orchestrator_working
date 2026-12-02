@@ -3,12 +3,13 @@ id: TASK-017
 type: task
 title: Claude's choices and lessons → Needs you
 status: verified
-links: T4
+links: M1
 source: plan
 created: 2026-11-29
 seed: plan:T4:Claude's choices and lessons → Needs you
 branch: item/TASK-017-claude-s-choices-and-lessons-n
 worktree: D:\claude\planning_skill-worktrees\TASK-017
+area: other
 ---
 
 ## What it is
@@ -36,3 +37,4 @@ When Claude makes a call on its own (a library, a default) or learns a lesson wo
 - 2026-11-30 19:01 Claude marked it done on branch item/TASK-017-claude-s-choices-and-lessons-n (worked in parallel, in its own worktree); waiting for you to review
 - 2026-11-30 19:03 you verified it
 - 2026-11-30 22:42 Claude merged the branch into main and deleted it and its worktree (resolved a conflict in tracker.html where needed)
+- 2026-12-02 08:33 Claude moved it to areas and M IDs (areas-migrate): links T4 → M1; area → other (it was in T4)

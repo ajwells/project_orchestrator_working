@@ -5,6 +5,7 @@ title: Package the planner as a Claude Code skill
 status: verified
 source: you (chat)
 created: 2026-11-29
+area: other
 ---
 
 ## What it is
@@ -20,3 +21,4 @@ Turn the planner into a Claude Code skill (`skill/planner/`): instructions, refe
 - 2026-11-29 21:31 created by you (chat)
 - 2026-11-29 21:35 Claude marked it done; waiting for you to verify
 - 2026-11-30 07:34 you verified it
+- 2026-12-02 08:33 Claude moved it to areas and M IDs (areas-migrate): area → other (nothing more specific)

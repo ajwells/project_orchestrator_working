@@ -6,12 +6,13 @@ status: verified
 source: you
 created: 2026-12-01
 round: FEAT-012-discover-4.html
-suggest_links: T6
+suggest_links: M1
 suggest_priority: low
 suggest_type: feature
 suggest_why: The strip shows only the higher of the two usage limits (usageNow, tracker.html:890, from BUG-011). Both values are already saved in usage.json and listed in its tooltip, so this changes only how the strip shows them. It sits next to the context meter from TASK-028 in T6 (Sessions). Low priority, because the warning that matters (amber from 80%, the limit-reached strip) already works off the higher value. A short discovery round could settle the layout (both always, or the second only when it's close).
-links: T6
+links: M1
 tasks: TASK-029
+area: other
 ---
 
 ## Summary
@@ -35,3 +36,4 @@ Built as TASK-029, which you verified and which is merged into main: the strip s
 - 2026-12-01 20:15 Claude didn't start anything again: TASK-029 is already merged (answered in the chat)
 - 2026-12-01 20:22 Claude moved it to review: its only task TASK-029 is verified and merged, so you can Verify it (the planned feature had no Verify button)
 - 2026-12-01 20:23 you verified it
+- 2026-12-02 08:33 Claude moved it to areas and M IDs (areas-migrate): links T6 → M1; suggest_links T6 → M1; area → other (it was in T6)

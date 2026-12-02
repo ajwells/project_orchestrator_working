@@ -11,6 +11,7 @@ seed: plan:M2:Roadmap with areas (FEAT-016): the current milestone on top with i
 branch: item/TASK-031-roadmap-with-areas
 worktree: D:\claude\planning_skill-worktrees\TASK-031
 base: main
+area: other
 ---
 
 ## What it is
@@ -47,3 +48,4 @@ From PC-006's rounds (feature FEAT-016):
 - 2026-12-02 08:27 Claude finished it: done, waiting for your review
 - 2026-12-02 08:28 you verified it
 - 2026-12-02 08:29 merged to main by Claude (you pressed Merge & done)
+- 2026-12-02 08:33 Claude moved it to areas and M IDs (areas-migrate): area → other (nothing more specific)

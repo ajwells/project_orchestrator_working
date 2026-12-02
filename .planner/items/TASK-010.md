@@ -3,11 +3,12 @@ id: TASK-010
 type: task
 title: Queue + session-start prompt when Claude isn't running
 status: verified
-links: T2
+links: M1
 source: plan
 created: 2026-11-29
 seed: plan:T2:Queue + session-start prompt when Claude isn't running
 branch: item/TASK-010-queue
+area: branches
 ---
 
 ## What it is
@@ -30,3 +31,4 @@ When no Claude session is running, the buttons you press are saved in `.planner/
 - 2026-11-30 09:20 Claude marked it done on branch item/TASK-010-queue; waiting for you to verify
 - 2026-11-30 17:43 you verified it
 - 2026-11-30 17:45 Claude merged item/TASK-010-queue into main and deleted the branch
+- 2026-12-02 08:33 Claude moved it to areas and M IDs (areas-migrate): links T2 → M1; area → branches (it was in T2)

@@ -3,11 +3,12 @@ id: TASK-013
 type: task
 title: Verified flow with evidence you accept
 status: verified
-links: T3
+links: M1
 source: plan
 created: 2026-11-29
 seed: plan:T3:Verified flow with evidence you accept
 branch: item/TASK-013-evidence
+area: bugs
 ---
 
 ## What it is
@@ -36,3 +37,4 @@ Done items carry evidence such as test runs, screenshots and steps to reproduce.
 - 2026-11-30 17:54 Claude marked it done on branch item/TASK-013-evidence; waiting for you to review
 - 2026-11-30 17:56 you verified it
 - 2026-11-30 17:56 Claude merged item/TASK-013-evidence into main and deleted the branch
+- 2026-12-02 08:33 Claude moved it to areas and M IDs (areas-migrate): links T3 → M1; area → bugs (it was in T3)

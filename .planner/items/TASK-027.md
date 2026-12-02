@@ -3,13 +3,14 @@ id: TASK-027
 type: task
 title: Wrap up, then /clear
 status: verified
-links: T6
+links: M1
 part_of: FEAT-010
 source: PC-001
 created: 2026-12-01
 seed: plan:T6:Wrap up, then /clear (FEAT-010): a Wrap up button; running tasks finish first and no new task starts; Claude writes a progress note on everything in flight; the page then says it's safe to type /clear
 branch: item/TASK-027-wrap-up-then-clear
 worktree: D:\claude\planning_skill-worktrees\TASK-027
+area: other
 ---
 
 ## What it is
@@ -57,3 +58,4 @@ From PC-001's rounds (feature FEAT-010):
 - 2026-12-01 08:40 Claude marked it done on branch item/TASK-027-wrap-up-then-clear; waiting for you to review
 - 2026-12-01 16:52 you verified it
 - 2026-12-01 16:55 Claude merged it into main (with FEAT-010's other task); worktree and branch removed
+- 2026-12-02 08:33 Claude moved it to areas and M IDs (areas-migrate): links T6 → M1; area → other (it was in T6)

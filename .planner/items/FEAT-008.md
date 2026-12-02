@@ -5,11 +5,12 @@ title: add the ability to paste pictures when reporting a feature of bug
 status: verified
 source: you
 created: 2026-11-30
-suggest_links: T3
+suggest_links: M1
 suggest_priority: medium
 suggest_why: A screenshot often says more than a one-line quick add, especially for layout bugs like BUG-002 and BUG-009. Today a report can only be text. It fits T3 (Bugs and proof) and sits next to FEAT-006 (screenshots in a task, merged), which made the page able to show images from .planner/shots/; this is the other direction, pictures coming from you.
 approved: Proposed fix · 2026-11-30 19:03
 branch: item/FEAT-008-add-the-ability-to-paste-pictu (merged)
+area: bugs
 ---
 
 ## Proposed fix · 2026-11-30 19:03
@@ -57,3 +58,4 @@ branch: item/FEAT-008-add-the-ability-to-paste-pictu (merged)
 - 2026-11-30 22:50 Claude marked it done on branch item/FEAT-008-add-the-ability-to-paste-pictu (worked in parallel, in its own worktree); waiting for you to review
 - 2026-12-01 07:40 you verified it
 - 2026-12-01 07:42 Claude merged item/FEAT-008-add-the-ability-to-paste-pictu into main
+- 2026-12-02 08:33 Claude moved it to areas and M IDs (areas-migrate): suggest_links T3 → M1; area → bugs (triage suggested T3)

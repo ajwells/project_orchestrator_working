@@ -3,11 +3,12 @@ id: TASK-020
 type: task
 title: Discovery round for a feature → plan diff → change log
 status: verified
-links: T5
+links: M1
 source: plan
 created: 2026-11-29
 seed: plan:T5:Discovery round for a feature → plan diff → change log
 branch: item/TASK-020-discovery-round-for-a-feature (merged)
+area: features
 ---
 
 ## What it is
@@ -40,3 +41,4 @@ A new feature gets its own short round of questions. The answers become a propos
 - 2026-11-30 22:50 Claude marked it done on branch item/TASK-020-discovery-round-for-a-feature (worked in parallel, in its own worktree); waiting for you to review
 - 2026-12-01 07:40 you verified it
 - 2026-12-01 07:42 Claude merged item/TASK-020-discovery-round-for-a-feature into main
+- 2026-12-02 08:33 Claude moved it to areas and M IDs (areas-migrate): links T5 → M1; area → features (it was in T5)

@@ -5,11 +5,12 @@ title: queued tasks should continue after the previous task is completed without
 status: verified
 source: you
 created: 2026-11-30
-suggest_links: T2
+suggest_links: M1
 suggest_priority: high
 suggest_why: It changes the queue rule from TASK-010 ("start the next item once X is verified and merged"), which is what keeps you waiting between tasks right now. The next task would branch off the previous one's done branch instead of main; if you reopen the earlier one, Claude fixes it there and merges the fix into the later branch. Small: a rule change in the skill plus a note on the button.
 approved: Proposed fix · 2026-11-30 17:55
 branch: item/FEAT-002-continue-queue
+area: branches
 ---
 
 ## Proposed fix · 2026-11-30 17:55
@@ -53,3 +54,4 @@ branch: item/FEAT-002-continue-queue
 - 2026-11-30 18:15 Claude marked it done on branch item/FEAT-002-continue-queue; waiting for you to review (FEAT-003 starts on top of it now)
 - 2026-11-30 18:19 you verified it
 - 2026-11-30 18:20 Claude merged item/FEAT-002-continue-queue into main and deleted the branch
+- 2026-12-02 08:33 Claude moved it to areas and M IDs (areas-migrate): suggest_links T2 → M1; area → branches (triage suggested T2)

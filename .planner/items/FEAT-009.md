@@ -5,11 +5,12 @@ title: add a location to talk to claude outside of a specific task
 status: verified
 source: you
 created: 2026-11-30
-suggest_links: T5
+suggest_links: M1
 suggest_priority: medium
 suggest_why: Every chat today belongs to an item, so a question about the project as a whole ("what's next?", "why is T4 split this way?") has nowhere to go except a made-up item or the terminal. It fits T5 (Features + the rest), and it reuses the item chat as it is.
 approved: Proposed fix · 2026-12-01 07:30
 branch: item/FEAT-009-add-a-location-to-talk-to-clau (merged)
+area: features
 ---
 
 ## Proposed fix · 2026-12-01 07:30
@@ -58,3 +59,4 @@ branch: item/FEAT-009-add-a-location-to-talk-to-clau (merged)
 - 2026-12-01 07:42 Claude marked it done on branch item/FEAT-009-add-a-location-to-talk-to-clau (worked in parallel, in its own worktree); waiting for you to review
 - 2026-12-01 07:42 you verified it
 - 2026-12-01 07:44 Claude merged item/FEAT-009-add-a-location-to-talk-to-clau into main (on merging, the tab title now says "Ask Claude", and pasted pictures from FEAT-008 work in this chat)
+- 2026-12-02 08:33 Claude moved it to areas and M IDs (areas-migrate): suggest_links T5 → M1; area → features (triage suggested T5)

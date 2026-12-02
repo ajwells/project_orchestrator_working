@@ -5,12 +5,13 @@ title: Need to be able to cancel a current task, dequeue a queued task, and re-o
 status: verified
 source: you
 created: 2026-11-30
-suggest_links: T2
+suggest_links: M1
 suggest_priority: high
 suggest_why: Right now a pressed Start can't be taken back, and the order is fixed by when you pressed it, so with five tasks queued this is the missing control. Three parts: Cancel on the item in doing (Claude stops, keeps the branch, moves it back to planned); Dequeue on a queued item (clears queued:, back to ▶ Start); and drag to reorder the queued ones (the order goes in the queued: chain). Same area as FEAT-002 (when the queue moves on), so the two fit in one pass.
 approved: Proposed fix · 2026-11-30 17:55
 branch: item/FEAT-003-queue-controls
 base: item/FEAT-002-continue-queue
+area: branches
 ---
 
 ## Proposed fix · 2026-11-30 17:55
@@ -54,3 +55,4 @@ base: item/FEAT-002-continue-queue
 - 2026-11-30 18:18 Claude marked it done on branch item/FEAT-003-queue-controls (stacked on FEAT-002); waiting for you to review
 - 2026-11-30 18:19 you verified it
 - 2026-11-30 18:20 Claude merged item/FEAT-003-queue-controls into main and deleted the branch
+- 2026-12-02 08:33 Claude moved it to areas and M IDs (areas-migrate): suggest_links T2 → M1; area → branches (triage suggested T2)

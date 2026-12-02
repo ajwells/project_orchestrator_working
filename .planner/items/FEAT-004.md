@@ -5,12 +5,13 @@ title: add the ability to see status of claude working on tasks
 status: verified
 source: you
 created: 2026-11-30
-suggest_links: T2
+suggest_links: M1
 suggest_priority: high
 suggest_why: Today you only get one line in the strip at the top ("Claude · TASK-015 · <step>"), which is replaced at every step and gone once I finish. This would add a live panel on the task in doing (its steps so far with times, how long it's been running, and what's next or blocked, taken from its Progress note), plus the current step under the task's row on the roadmap. It sits next to FEAT-003 (Stop, Up next), so it could share that pass.
 approved: Proposed fix · 2026-11-30 18:09
 branch: item/FEAT-004-work-status
 base: main
+area: branches
 ---
 
 ## Proposed fix · 2026-11-30 18:09
@@ -58,3 +59,4 @@ The mockup you OK'd in this task's chat (2026-11-30), built as follows:
 - 2026-11-30 18:25 Claude marked it done on branch item/FEAT-004-work-status; waiting for you to review
 - 2026-11-30 18:25 you verified it
 - 2026-11-30 18:26 Claude merged item/FEAT-004-work-status into main and deleted the branch
+- 2026-12-02 08:33 Claude moved it to areas and M IDs (areas-migrate): suggest_links T2 → M1; area → branches (triage suggested T2)

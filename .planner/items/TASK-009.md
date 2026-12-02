@@ -3,10 +3,11 @@ id: TASK-009
 type: task
 title: Start this item: branch, progress note, live status strip
 status: verified
-links: T2
+links: M1
 source: plan
 created: 2026-11-29
 seed: plan:T2:Start this item: branch, progress note, live status strip
+area: branches
 ---
 
 ## What it is
@@ -24,3 +25,4 @@ A **Start** button on a planned item. Claude makes a branch for it, moves it to 
 - 2026-11-30 07:36 Claude explained it (level 1, saved in explain/TASK-009.md)
 - 2026-11-30 08:20 Claude marked it done (built at your request); waiting for you to verify
 - 2026-11-30 07:51 you verified it
+- 2026-12-02 08:33 Claude moved it to areas and M IDs (areas-migrate): links T2 → M1; area → branches (it was in T2)

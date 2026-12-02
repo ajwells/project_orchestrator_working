@@ -11,6 +11,7 @@ seed: plan:M2:Planning commands use areas (FEAT-016): seed, plan-feature, plan-c
 branch: item/TASK-032-planning-commands-use-areas
 worktree: D:\claude\planning_skill-worktrees\TASK-032
 base: main
+area: other
 ---
 
 ## What it is
@@ -53,3 +54,4 @@ From PC-006's rounds (feature FEAT-016):
 - 2026-12-02 08:32 Claude finished it: done, waiting for your review
 - 2026-12-02 08:33 you verified it
 - 2026-12-02 08:33 merged to main by Claude (you pressed Merge & done)
+- 2026-12-02 08:33 Claude moved it to areas and M IDs (areas-migrate): area → other (nothing more specific)

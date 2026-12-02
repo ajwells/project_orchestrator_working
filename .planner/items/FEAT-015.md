@@ -7,11 +7,12 @@ branch: item/FEAT-015-discover-later
 related: FEAT-014
 source: you
 created: 2026-12-02
-suggest_links: T5
+suggest_links: M1
 suggest_priority: medium
 suggest_type: feature
 suggest_why: It's part of T5's feature flow (discovery round → plan page). Today a later feature like FEAT-014 has to be edited back to inbox before its round can start, which is an extra step you just hit. It's one small change to the item page's buttons, so it would be one piece in T5.
 approved: Proposed fix · 2026-12-02 08:03
+area: features
 ---
 
 ## What it is
@@ -70,3 +71,4 @@ Show **Run a discovery round** on features in **later** as well as inbox and pla
 - 2026-12-02 08:03 Claude finished it: done, waiting for your review
 - 2026-12-02 08:03 you verified it
 - 2026-12-02 08:04 merged to main by Claude (you pressed Merge & done)
+- 2026-12-02 08:33 Claude moved it to areas and M IDs (areas-migrate): suggest_links T5 → M1; area → features (triage suggested T5)

@@ -3,10 +3,11 @@ id: TASK-021
 type: task
 title: Explain this item
 status: verified
-links: T5
+links: M1
 source: plan
 created: 2026-11-29
 seed: plan:T5:Explain this item
+area: features
 ---
 
 ## What it is
@@ -21,3 +22,4 @@ An **Explain more** button on any item: Claude explains what it is, why it matte
 - 2026-11-29 21:30 created by seeding (plan)
 - 2026-11-30 08:10 Claude marked it done (built early at your request); waiting for you to verify
 - 2026-11-30 07:34 you verified it
+- 2026-12-02 08:33 Claude moved it to areas and M IDs (areas-migrate): links T5 → M1; area → features (it was in T5)

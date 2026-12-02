@@ -5,12 +5,13 @@ title: include the same claude status in the up next section
 status: verified
 source: you
 created: 2026-11-30
-suggest_links: T2
+suggest_links: M1
 suggest_priority: medium
 suggest_why: Up next (FEAT-003) shows the running tasks as "now" with only their title and Stop, while the step line from FEAT-004 sits further down, under the task's row in its milestone. Up next is where you look to see what I'm doing, so the status belongs there too. It's the same area as BUG-006 (starting tasks in Up next, being built now in parallel).
 approved: Proposed fix · 2026-11-30 18:53
 branch: item/FEAT-007-status-in-up-next
 base: main
+area: branches
 ---
 
 ## Proposed fix · 2026-11-30 18:53
@@ -52,3 +53,4 @@ base: main
 - 2026-11-30 18:55 Claude marked it done on branch item/FEAT-007-status-in-up-next (stacked on FEAT-006); waiting for you to review
 - 2026-11-30 18:57 you verified it
 - 2026-11-30 18:59 Claude merged item/FEAT-007-status-in-up-next into main and deleted the branch
+- 2026-12-02 08:33 Claude moved it to areas and M IDs (areas-migrate): suggest_links T2 → M1; area → branches (triage suggested T2)

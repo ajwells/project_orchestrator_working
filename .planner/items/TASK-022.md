@@ -3,11 +3,12 @@ id: TASK-022
 type: task
 title: Start in parallel (worktrees)
 status: verified
-links: T5
+links: M1
 source: plan
 created: 2026-11-29
 seed: plan:T5:Start in parallel (worktrees)
 branch: item/TASK-022-parallel
+area: features
 ---
 
 ## What it is
@@ -35,3 +36,4 @@ Start several items at once. Each runs in its own git worktree so the changes do
 - 2026-11-30 18:10 Claude marked it done on branch item/TASK-022-parallel; waiting for you to review
 - 2026-11-30 18:13 you verified it
 - 2026-11-30 18:13 Claude merged item/TASK-022-parallel into main and deleted the branch
+- 2026-12-02 08:33 Claude moved it to areas and M IDs (areas-migrate): links T5 → M1; area → features (it was in T5)

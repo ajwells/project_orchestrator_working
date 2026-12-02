@@ -3,13 +3,14 @@ id: TASK-028
 type: task
 title: Context meter in the status strip
 status: verified
-links: T6
+links: M1
 part_of: FEAT-010
 source: PC-001
 created: 2026-12-01
 seed: plan:T6:Context meter in the status strip (FEAT-010): amber "wrap up soon" at 75%, red "wrap up now" at 85%; Wrap up is suggested between tasks when nothing runs
 branch: item/TASK-028-context-meter-in-the-status-st
 worktree: D:\claude\planning_skill-worktrees\TASK-028
+area: other
 ---
 
 ## What it is
@@ -49,3 +50,4 @@ From PC-001's rounds (feature FEAT-010):
 - 2026-12-01 08:39 Claude marked it done on branch item/TASK-028-context-meter-in-the-status-st (worked in parallel, in its own worktree); waiting for you to review
 - 2026-12-01 16:52 you verified it
 - 2026-12-01 16:55 Claude merged it into main (with FEAT-010's other task); worktree and branch removed
+- 2026-12-02 08:33 Claude moved it to areas and M IDs (areas-migrate): links T6 → M1; area → other (it was in T6)

@@ -3,11 +3,12 @@ id: TASK-015
 type: task
 title: Test failures from Claude's runs → inbox
 status: verified
-links: T3
+links: M1
 source: plan
 created: 2026-11-29
 seed: plan:T3:Test failures from Claude's runs → inbox
 branch: item/TASK-015-test-failures
+area: bugs
 ---
 
 ## What it is
@@ -36,3 +37,4 @@ When one of Claude's own test runs fails on something outside the item it's work
 - 2026-11-30 18:06 Claude marked it done on branch item/TASK-015-test-failures; waiting for you to review
 - 2026-11-30 18:07 you verified it
 - 2026-11-30 18:07 Claude merged item/TASK-015-test-failures into main and deleted the branch
+- 2026-12-02 08:33 Claude moved it to areas and M IDs (areas-migrate): links T3 → M1; area → bugs (it was in T3)

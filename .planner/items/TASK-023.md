@@ -3,11 +3,12 @@ id: TASK-023
 type: task
 title: Board, Requirements, Activity tabs; since-you-were-here
 status: verified
-links: T5
+links: M1
 source: plan
 created: 2026-11-29
 seed: plan:T5:Board, Requirements, Activity tabs; since-you-were-here
 branch: item/TASK-023-board-requirements-activity-ta (merged)
+area: features
 ---
 
 ## What it is
@@ -41,3 +42,4 @@ Finish the other views: the requirement tree with each requirement's items and s
 - 2026-11-30 22:50 Claude marked it done on branch item/TASK-023-board-requirements-activity-ta (worked in parallel, in its own worktree); waiting for you to review
 - 2026-12-01 07:40 you verified it
 - 2026-12-01 07:42 Claude merged item/TASK-023-board-requirements-activity-ta into main
+- 2026-12-02 08:33 Claude moved it to areas and M IDs (areas-migrate): links T5 → M1; area → features (it was in T5)

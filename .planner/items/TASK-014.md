@@ -3,11 +3,12 @@ id: TASK-014
 type: task
 title: Draft items from a dropped log / capture
 status: verified
-links: T3
+links: M1
 source: plan
 created: 2026-11-29
 seed: plan:T3:Draft items from a dropped log / capture
 branch: item/TASK-014-drop-log
+area: bugs
 ---
 
 ## What it is
@@ -35,3 +36,4 @@ Drop a log file or capture on the page and Claude drafts inbox items from what i
 - 2026-11-30 18:01 Claude marked it done on branch item/TASK-014-drop-log; waiting for you to review
 - 2026-11-30 18:03 you verified it
 - 2026-11-30 18:03 Claude merged item/TASK-014-drop-log into main and deleted the branch
+- 2026-12-02 08:33 Claude moved it to areas and M IDs (areas-migrate): links T3 → M1; area → bugs (it was in T3)

@@ -6,13 +6,14 @@ status: verified
 source: you
 created: 2026-12-01
 round: FEAT-013-discover-3.html
-suggest_links: T3
+suggest_links: M1
 suggest_priority: low
 suggest_type: feature
 suggest_why: On an inbox item, Claude's answers to Investigate, Propose a fix and Gather evidence (the `## Findings`, `## Proposed fix` and `## Evidence gathered` sections) show as plain text in the item body. Only the triage suggestion has its own box ("Claude suggests", suggestBox in tracker.html ~1027). That's T3 (Investigate, Propose a fix, Gather evidence). It matters more as items collect several answers: BUG-018 now has two proposals and a chat, and BUG-019 has findings, and they're hard to tell apart. Low: it's about readability, and nothing is wrong or missing. It's a page-only change and could go with BUG-019's fix, which touches the same item page.
-links: T3
+links: M1
 branch: item/FEAT-013-update-the-triage-displays-wit
 worktree: D:\claude\planning_skill-worktrees\FEAT-013
+area: bugs
 ---
 
 ## What gets built
@@ -47,3 +48,4 @@ From PC-003:
 - 2026-12-01 23:58 Claude finished it: ready for your review on its worktree branch
 - 2026-12-01 21:58 you verified it
 - 2026-12-01 21:59 merged to main by Claude (you pressed Merge & done)
+- 2026-12-02 08:33 Claude moved it to areas and M IDs (areas-migrate): links T3 → M1; suggest_links T3 → M1; area → bugs (it was in T3)
