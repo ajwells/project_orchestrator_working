@@ -2,7 +2,8 @@
 id: FEAT-015
 type: feature
 title: Run a discovery round on a later feature too
-status: planned
+status: verified
+branch: item/FEAT-015-discover-later
 related: FEAT-014
 source: you
 created: 2026-12-02
@@ -11,11 +12,29 @@ suggest_priority: medium
 suggest_type: feature
 suggest_why: It's part of T5's feature flow (discovery round → plan page). Today a later feature like FEAT-014 has to be edited back to inbox before its round can start, which is an extra step you just hit. It's one small change to the item page's buttons, so it would be one piece in T5.
 approved: Proposed fix · 2026-12-02 08:03
-rank: 1
 ---
 
 ## What it is
 Show **Run a discovery round** on features in **later** as well as inbox and planned. Pressing it on a later feature moves the feature to the inbox and starts the round, so you don't have to change its status by hand first. You asked for it in FEAT-014's chat (2026-12-02 07:59).
+
+## Summary
+- **Run a discovery round** now shows on features in **later** too. Its tooltip says it moves the feature to the inbox first.
+- Pressing it on a later feature moves the feature to the inbox (with a history line) and asks me for the round in one go. The message reads "FEAT-014 moved to the inbox; asked Claude for a discovery round on FEAT-014".
+- Inbox and planned features work as before, and bugs never get the button.
+
+## Evidence
+- Headless Chrome on a scratch copy of this project's `.planner`, served by the edited page (your real FEAT-014 is untouched):
+  - FEAT-016 (inbox): the button shows with the old tooltip.
+  - FEAT-014 (later): the button shows; its tooltip starts "Moves it from later to the inbox first."
+  - BUG-099 (a test bug in later): no button.
+- Pressing it on FEAT-014 in that copy:
+  - `status: inbox`, with the history line "you ran a discovery round, so it moved from later to the inbox".
+  - A `planner-discover-FEAT-014` request was written (to `queue/`, since no waiter was running on the copy).
+  - The page showed "FEAT-014 moved to the inbox; the discovery round on FEAT-014 is queued until a Claude session connects" and the "Asked. Claude makes it when a session connects" note.
+- `.planner/planner.html` is byte-for-byte the same as `skill/planner/assets/tracker.html`.
+- `references/tracker.md`: the `planner-discover` row says a later feature arrives already in the inbox.
+
+**To check:** press **Run a discovery round** on FEAT-014. It should move to the inbox, and I'll build its round.
 
 ## Proposed fix · 2026-12-02 08:03
 ```html
@@ -47,3 +66,6 @@ Show **Run a discovery round** on features in **later** as well as inbox and pla
 - 2026-12-02 08:00 created by Claude at your request, from FEAT-014's chat
 - 2026-12-02 08:03 Claude proposed a fix (you pressed Propose a fix)
 - 2026-12-02 08:01 you approved Claude's fix (Proposed fix · 2026-12-02 08:03)
+- 2026-12-02 08:04 Claude started it on item/FEAT-015-discover-later (the approved fix)
+- 2026-12-02 08:12 Claude finished it: done, waiting for your review
+- 2026-12-02 08:03 you verified it
