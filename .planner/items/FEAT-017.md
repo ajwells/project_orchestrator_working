@@ -4,7 +4,7 @@ type: feature
 title: on the new discovery plan page, there should be an overview of the entire plan on it as well from all the decisions and questions before showing what it will look like etc.
 status: inbox
 source: you
-round: FEAT-017-discover-4.html
+round: FEAT-017-plan.html
 created: 2026-12-02
 suggest_area: features
 suggest_priority: medium
@@ -25,3 +25,4 @@ The plan page should open with an overview of the whole plan: every question ask
 - 2026-12-02 08:29 you answered round 2 (Keep asking); Claude made a short round FEAT-017-discover-3 (where it goes)
 - 2026-12-02 08:32 you answered round 3 (Keep asking); Claude made round FEAT-017-discover-4 (the example, where decisions come from)
 - 2026-12-02 08:33 Claude moved it to areas and M IDs (areas-migrate): suggest_links T5 → none (M1 is closed; its area holds it); area → features (triage's suggestion)
+- 2026-12-02 08:35 you answered round 4 (Propose the plan); Claude made the plan page FEAT-017-plan
