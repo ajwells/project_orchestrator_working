@@ -866,7 +866,8 @@
         : `<span class="doff">Round ready: <code>${esc(r)}</code>. Open it from the server (the pages are in <code>${esc(pages)}/</code>)</span>`;
       return link + state;
     }
-    return i.h.type === "feature" && ["inbox", "planned"].includes(i.h.status) ? `<button class="rbtn" data-discover="${esc(id)}" title="Claude asks you a short round of questions about this feature. When you choose Propose the plan, a plan page shows exactly what will be written, and Approve the plan there plans it">Run a discovery round</button>` : "";
+    const fromLater = i.h.status === "later";   /* FEAT-015: a later feature can start its round too; it moves to the inbox first */
+    return i.h.type === "feature" && ["inbox", "planned", "later"].includes(i.h.status) ? `<button class="rbtn" data-discover="${esc(id)}" title="${fromLater ? "Moves it from later to the inbox first. Then " : ""}Claude asks you a short round of questions about this feature. When you choose Propose the plan, a plan page shows exactly what will be written, and Approve the plan there plans it">Run a discovery round</button>` : "";
   }
   function workBox(i) {
     if (["doing", "dismissed", "merged"].includes(i.h.status)) return "";
@@ -2171,7 +2172,11 @@
     if (d.discover) {
       const i = I.find(x => x.h.id === d.discover); if (!i) return;
       (UI.discovering = UI.discovering || {})[i.h.id] = { t: Date.now(), was: roundOf(i) }; saveUI();
-      run(() => askClaude("discover", d.discover), claudeOn() ? `Asked Claude for a discovery round on ${d.discover}` : `${d.discover}: the discovery round is queued until a Claude session connects`);
+      const fromLater = i.h.status === "later";   /* FEAT-015 */
+      run(async () => {
+        if (fromLater) await change(i.h.id, { status: "inbox" }, "you ran a discovery round, so it moved from later to the inbox");
+        await askClaude("discover", d.discover);
+      }, (fromLater ? `${d.discover} moved to the inbox; ` : "") + (claudeOn() ? `asked Claude for a discovery round on ${d.discover}` : `the discovery round on ${d.discover} is queued until a Claude session connects`).replace(/^./, c => fromLater ? c : c.toUpperCase()));
     }
     else if (d.roundopen) {   /* BUG-014: folder mode: open the round from .planner/rounds (or the pages: folder inside .planner) */
       const i = I.find(x => x.h.id === d.roundopen); if (!i) return;
