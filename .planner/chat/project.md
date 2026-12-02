@@ -93,3 +93,9 @@ A cleaner model splits those two jobs:
 This is a step further than BUG-023's round. There you chose that small work links to a milestone and counts in it (Q1), and that new milestones come for later phases (Q2). That works with today's model, but it keeps reopening closed milestones, which is the friction you're seeing.
 
 If you want this, I'd suggest **Make it an item** from your message. It's a bigger change (the roadmap, triage's links, and the seed and plan-change commands), and it deserves its own discovery round: what the areas are, and whether T0–T6 become one closed milestone or stay as they are. It doesn't block BUG-023: what BUG-023 builds would carry over.
+
+## you · 2026-12-02 08:00
+make it an item and I will run a discovery round
+
+## Claude · 2026-12-02 08:01
+Done: it's **FEAT-016**, "Areas that never close, milestones that close once", and it's in the inbox. **Run a discovery round** is on its card now. My triage suggests T5 and medium priority for now. The round should settle where it really belongs, and whether it becomes a new milestone.
