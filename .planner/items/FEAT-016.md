@@ -2,7 +2,7 @@
 id: FEAT-016
 type: feature
 title: Areas that never close, milestones that close once
-status: split
+status: verified
 source: you
 round: FEAT-016-plan.html
 created: 2026-12-02
@@ -26,3 +26,4 @@ Open questions for the discovery round: what the areas are, whether T0–T6 beco
 - 2026-12-02 08:13 you answered round 2 (no next step picked); Claude made a short round FEAT-016-discover-3 (IDs), then the plan
 - 2026-12-02 08:17 you answered round 3 (Propose the plan); Claude made the plan page FEAT-016-plan (new milestone M2, 3 tasks)
 - 2026-12-02 08:18 split into tasks through PC-006 (you approved it): links M2, tasks TASK-030, TASK-031, TASK-032
+- 2026-12-02 08:33 all its tasks verified (TASK-030, TASK-031, TASK-032)
