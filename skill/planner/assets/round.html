@@ -48,6 +48,7 @@
   .mini.on.n { background: var(--bad); color: #fff; border-color: var(--bad); }
   .pbfix { width: 100%; margin-top: 8px; font: 14px var(--ui); padding: 7px 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--soft); color: var(--ink); }
   .conf { margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--line); font-size: 13.5px; color: var(--muted); }
+  .conf.nx { margin: 2px 0 12px; padding-top: 0; border-top: 0; }   /* BUG-020: in "What next?", right above the choices */
   .meter { display: inline-block; width: 120px; height: 6px; border-radius: 3px; background: var(--line); vertical-align: middle; margin: 0 8px; overflow: hidden; }
   .meter i { display: block; height: 100%; background: var(--accent); border-radius: 3px; }
 
@@ -442,7 +443,6 @@
         ${P.items.map((t, i) => { const v = S.pb[i]; return `<div class="pb ${v === "y" ? "yes" : v === "n" ? "no" : ""}">
           <div class="t">${esc(t)}${v === "n" ? `<input class="pbfix" data-fix="${i}" placeholder="What's actually true?" value="${esc(S.pbfix[i] || "")}">` : ""}</div>
           <div class="pbb"><button class="mini y ${v === "y" ? "on" : ""}" data-pb="${i}" data-v="y">✓ right</button><button class="mini n ${v === "n" ? "on" : ""}" data-pb="${i}" data-v="n">✕ wrong</button></div></div>`; }).join("")}
-        <div class="conf">How well I understand the project: <span class="meter"><i style="width:${P.confidence}%"></i></span>${P.confidence < 50 ? "not enough to plan yet" : P.confidence < 80 ? "getting there" : "I think I could suggest a plan"}<br>${esc(P.gaps)}</div>
       </div>
       ${planHtml()}
       ${ROUND.questions.map((q, i) => `<div class="card" id="card-${q.id}"><h2><span class="num">${i + 1}</span>${esc(q.title)}
@@ -469,6 +469,7 @@
           : `<textarea class="${q.mono ? "mono" : ""}" data-a="${q.id}" placeholder="${esc(q.placeholder || "")}">${esc(S.a[q.id] || "")}</textarea>`}</div>`).join("")}
       <div class="card"><h2>${esc(ROUND.missed)}</h2><textarea data-a="missed" placeholder="Optional">${esc(S.a.missed || "")}</textarea></div>
       <div class="card"><h2>What next?</h2><p class="why">${esc(ROUND.nextWhy || "I'll tell you when I think I understand enough to plan, but you decide when that happens.")}</p>
+        ${typeof P.confidence === "number" ? `<div class="conf nx">How well I understand the project: <span class="meter"><i style="width:${P.confidence}%"></i></span>${P.confidence < 50 ? "not enough to plan yet" : P.confidence < 80 ? "getting there" : "I think I could suggest a plan"}${P.gaps ? `<br>${esc(P.gaps)}` : ""}</div>` : ""}
         <div class="next" style="grid-template-columns:repeat(${NEXT.length},1fr)">${NEXT.map(([k, t, s]) =>
           `<button class="opt ${S.next === k ? "sel" : ""}" data-next="${k}"><b>${esc(t)}</b><small>${esc(s)}</small></button>`).join("")}
         </div></div>
