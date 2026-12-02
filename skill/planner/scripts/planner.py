@@ -118,6 +118,13 @@ def bullets(body, heading):
     return [re.sub(r"^\s*[-*]\s+", "", l) for l in (m.group(1).splitlines() if m else []) if re.match(r"^\s*[-*]\s+", l)]
 
 
+def built_keys(h, body):
+    """BUG-018: the seed keys of the build lines a one-piece feature carries as its `## What gets built` checklist,
+    so neither seed nor a rerun of plan-change makes a task for a line the feature itself covers."""
+    lines = [re.sub(r"^\[[ xX]\]\s*", "", b) for b in bullets(body, "What gets built")]
+    return {f"plan:{ms.strip()}:{l}" for ms in (h.get("links") or "").split(",") if ms.strip() for l in lines}
+
+
 def repo_files(repo):
     try:
         out = subprocess.run(["git", "-C", repo, "ls-files"], capture_output=True, text=True, check=True).stdout
@@ -142,9 +149,10 @@ def seed(args):
     existing, used, planned = set(), {}, 0
     for f in os.listdir(items_dir):
         if f.endswith(".md"):
-            h, _ = read_doc(os.path.join(items_dir, f))
+            h, b = read_doc(os.path.join(items_dir, f))
             if h:
                 existing.add(h.get("seed", ""))
+                existing |= built_keys(h, b)
                 pre, _, n = h.get("id", "").partition("-")
                 if n.isdigit():
                     used[pre] = max(used.get(pre, 0), int(n))
@@ -216,10 +224,22 @@ def add_history(text, line):
     return text.rstrip("\n") + f"\n- {line}\n"
 
 
+def heading(h, ids):
+    """BUG-018: a feature split into tasks (status split, or an older feature whose `tasks:` exist) is only their
+    heading: never started, not counted in a milestone; it closes with its last task."""
+    if h.get("type") != "feature":
+        return False
+    return h.get("status") == "split" or any(t.strip() in ids for t in (h.get("tasks") or "").split(",") if t.strip())
+
+
 def plan_change(args):
-    """Apply an approved plan change: the milestone diff (from the repo root, into .planner), then one planned
-    task per "What gets built" line it added, its "## Later" ideas as backlog features (status: later), and the
-    feature itself planned under the milestone. Safe to rerun: nothing is made twice."""
+    """Apply an approved plan change: the milestone diff (from the repo root, into .planner), its "## Later" ideas as
+    backlog features (status: later), and the feature itself under the milestone. BUG-018: discovery decides whether
+    the feature is one piece of work or several (`split:` in the plan change's header, `no` by default):
+    - split: no  -> no task: the feature itself is planned, with the build lines as its `## What gets built` checklist;
+    - split: yes -> one planned task per "What gets built" line it added (`part_of:` the feature), and the feature
+                    becomes `status: split`: the heading of its tasks, never started itself, closed with its last task.
+    A plan change without a feature (`item:`) still makes one task per line. Safe to rerun: nothing is made twice."""
     repo = os.path.abspath(args.repo)
     root = os.path.join(repo, ".planner")
     pid = args.apply
@@ -233,6 +253,7 @@ def plan_change(args):
     diff = (m.group(1) + "\n") if m else ""
     stamp = datetime.now().strftime("%Y-%m-%d %H:%M")
     feature = pc_h.get("item", "")
+    split = (pc_h.get("split") or "no").strip().lower() in ("yes", "true", "1")
 
     # 1. the milestone diff, unless it's already in
     if diff.strip():
@@ -269,10 +290,12 @@ def plan_change(args):
     existing, used, planned = {}, {}, 0
     for fn in os.listdir(items_dir):
         if fn.endswith(".md"):
-            h, _ = read_doc(os.path.join(items_dir, fn))
+            h, b = read_doc(os.path.join(items_dir, fn))
             if h:
                 if h.get("seed"):
                     existing[h["seed"]] = h.get("id", "")
+                for k in built_keys(h, b):
+                    existing.setdefault(k, h.get("id", ""))
                 pre, _, n = h.get("id", "").partition("-")
                 if n.isdigit():
                     used[pre] = max(used.get(pre, 0), int(n))
@@ -299,7 +322,7 @@ def plan_change(args):
         return iid
 
     why = bullets(pc_body, "Why")
-    for ms, line in added:
+    for ms, line in (added if split or not feature else []):
         body = f"\n## What it is\n{line}.\n" + (f"\nFrom {pid}'s rounds" + (f" (feature {feature})" if feature else "") + ":\n" + "".join(f"- {w}\n" for w in why[:4]) if why else "")
         short = re.sub(r"\s*\([A-Z]+-\d+\)\s*$", "", line.split(": ", 1)[0]) if ": " in line else line   # the title: the part before ": "; the full line is in What it is
         tasks.append(make("task", short, "planned", ms, f"plan:{ms}:{line}", body, {"part_of": feature} if feature else {}))
@@ -321,13 +344,19 @@ def plan_change(args):
                 ft = set_field(ft, "links", links)
             if tasks:
                 ft = set_field(ft, "tasks", ", ".join(dict.fromkeys([x.strip() for x in (fh.get("tasks") or "").split(",") if x.strip()] + tasks)))
-            if fh.get("status") == "inbox":
+            if split and tasks:
+                if fh.get("status") in ("inbox", "planned", "later"):   # the heading of its tasks: never started itself
+                    ft = set_field(ft, "status", "split")
+            elif fh.get("status") in ("inbox", "later"):
                 ft = set_field(ft, "status", "planned")
                 if "rank" not in fh:
                     planned += 1
                     ft = set_field(ft, "rank", str(planned))
+            if feature and not split and added and not re.search(r"^## What gets built\s*$", ft, re.M):   # its checklist
+                block = f"## What gets built\nFrom {pid}:\n" + "".join(f"- [ ] {line}\n" for _, line in added) + "\n"
+                ft = ft.replace("\n## History", "\n" + block + "## History", 1) if "\n## History" in ft else ft.rstrip("\n") + "\n\n" + block
             if ft != before:
-                ft = add_history(ft, f"{stamp} planned through {pid} (you approved it): " + ", ".join(filter(None, [f"links {links}" if links else "", f"tasks {', '.join(tasks)}" if tasks else "", f"later {', '.join(later)}" if later else ""])))
+                ft = add_history(ft, f"{stamp} {'split into tasks' if split and tasks else 'planned'} through {pid} (you approved it): " + ", ".join(filter(None, [f"links {links}" if links else "", f"{len(added)} build line(s) as its checklist" if added and not (split and tasks) else "", f"tasks {', '.join(tasks)}" if tasks else "", f"later {', '.join(later)}" if later else ""])))
                 with open(fp, "w", encoding="utf-8", newline="\n") as f:
                     f.write(ft)
                 print(f"  updated  {fp}")
@@ -604,9 +633,10 @@ def session_start(args):
                     ms.append(h)
         ms.sort(key=lambda m: int(m.get("order", 0) or 0) if str(m.get("order", "0")).isdigit() else 0)
         out, cur = [], None
-        for m in ms:
-            mine = [h for h, _ in its if h.get("status") not in ("inbox", "later", "dismissed", "merged")
-                    and m["id"] in [x.strip() for x in h.get("links", "").split(",")]]
+        ids = {h.get("id") for h, _ in its}
+        for m in ms:   # BUG-018: a feature split into tasks is their heading: its tasks count, not the feature
+            mine = [h for h, _ in its if h.get("status") not in ("inbox", "later", "dismissed", "merged", "split")
+                    and not heading(h, ids) and m["id"] in [x.strip() for x in h.get("links", "").split(",")]]
             closed = sum(1 for h in mine if h.get("status") in ("done", "verified"))
             here_ = cur is None and closed < len(mine)
             cur = m["id"] if here_ else cur

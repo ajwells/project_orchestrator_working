@@ -103,6 +103,7 @@
   .st.doing { background: var(--accent-soft); color: var(--accent); }
   .st.done { background: var(--warn-soft); color: var(--warn); }
   .st.verified { background: var(--good-soft); color: var(--good); }
+  .st.split { background: var(--soft); color: var(--accent); border: 1px dashed var(--line); }
   .meta { font-size: 12px; color: var(--muted); flex: none; }
   .fold { border: 0; background: none; color: var(--muted); font-size: 12.5px; cursor: pointer; padding: 2px 0; text-align: left; }
   .fold:hover { color: var(--ink); }
@@ -331,6 +332,10 @@
   .dhist { margin: 14px 0 4px; font-size: 13px; }
   /* roadmap: more info + saved explanations */
   .rr { display: grid; gap: 0; }
+  /* BUG-018: a feature split into tasks is their heading on the roadmap, its tasks indented under it */
+  .rr.head .it { background: none; border-style: dashed; } .rr.head .it .t { font-weight: 600; }
+  .grp { display: grid; gap: inherit; margin-left: 16px; padding-left: 10px; border-left: 2px solid var(--line); }
+  .ftasks { margin: 10px 0 4px; } .ftasks .it { margin: 4px 0; }
   .rrr { display: flex; gap: 6px; align-items: center; } .rrr .it { flex: 1; min-width: 0; }
   .more { font: 600 12.5px var(--ui); border: 1px solid var(--line); background: var(--card); color: var(--muted); border-radius: 8px; padding: 7px 10px; cursor: pointer; white-space: nowrap; }
   .more[data-more] { min-width: 98px; text-align: center; }
@@ -705,9 +710,29 @@
   const CLOSED = ["done", "verified"];
   const LIFE = ["inbox", "planned", "doing", "done", "verified"];
   const typeOf = i => (i.h.type in PREFIX ? i.h.type : "task");
+  /* BUG-018: a feature split into tasks (status split, or an older feature whose tasks: exist) is only their heading:
+     no Start, not counted in its milestone, and it closes by itself when you verify its last task */
+  const partOf = (t, f) => t !== f && f.h.type === "feature" && (t.h.part_of === f.h.id || list(f.h.tasks).includes(t.h.id));
+  const tasksOf = f => I.filter(t => partOf(t, f) && t.h.status !== "dismissed");
+  const isHead = i => i.h.type === "feature" && (i.h.status === "split" || tasksOf(i).length > 0);
+  const headOf = t => I.find(f => partOf(t, f));
+  const T_DONE = ["verified", "merged"];
+  function headState(f) {   /* what the heading shows, from its tasks */
+    const ts = tasksOf(f), n = ts.length, k = ts.filter(t => T_DONE.includes(t.h.status)).length;
+    const st = f.h.status === "verified" || (n && k === n) ? "verified" : ts.some(t => t.h.status === "doing") ? "doing"
+      : n && ts.every(t => CLOSED.includes(t.h.status) || T_DONE.includes(t.h.status)) ? "done" : "split";
+    return { n, k, st, label: st === "done" ? "review" : st === "split" ? `${k} of ${n} done` : st };
+  }
+  async function closeHeads(ids) {   /* you verified these tasks: a heading whose tasks are now all verified is verified too */
+    for (const f of I.filter(f => f.h.type === "feature" && !["verified", "dismissed", "merged"].includes(f.h.status))) {
+      const ts = tasksOf(f); if (!ts.length || !ts.some(t => ids.includes(t.h.id))) continue;
+      if (ts.every(t => T_DONE.includes(t.h.status) || ids.includes(t.h.id)))
+        await change(f.h.id, { status: "verified" }, `all its tasks verified (${ts.map(t => t.h.id).join(", ")})`);
+    }
+  }
   function itemRow(i, drag) {
     return `<button class="it" data-item="${esc(i.h.id)}" title="Open ${esc(i.h.id)}"${drag ? ` draggable="true" data-drag="${esc(i.h.id)}"` : ""}><span class="iid ${typeOf(i)}">${esc(i.h.id)}</span><span class="t">${esc(i.h.title)}</span>
-      ${i.h.priority === "high" ? `<span class="meta">high</span>` : ""}${i.h.effort ? `<span class="meta">${esc(i.h.effort)}</span>` : ""}
+      ${drag && headOf(i) ? `<span class="meta" title="Part of ${esc(headOf(i).h.id)}: ${esc(headOf(i).h.title)}">${esc(headOf(i).h.id)}</span>` : ""}${i.h.priority === "high" ? `<span class="meta">high</span>` : ""}${i.h.effort ? `<span class="meta">${esc(i.h.effort)}</span>` : ""}
       <span class="st ${esc(i.h.status)}">${esc(i.h.status === "done" ? "review" : i.h.status)}</span></button>`;
   }
   function reopenForm(i) {
@@ -944,7 +969,7 @@
   }
   function startBtn(i, cls) {
     if (i.h.status === "doing") return stopBtn(i, cls);
-    if (i.h.status !== "planned") return "";
+    if (i.h.status !== "planned" || isHead(i)) return "";   /* BUG-018: a heading is never started itself */
     if (UI.startAsk === i.h.id) {
       const busy = I.filter(x => x.h.status === "doing").map(x => x.h.id).join(", ");
       return `<span class="sask">Claude is on ${esc(busy)}:</span><button class="${cls} go" data-startq="${esc(i.h.id)}" title="Start it once ${esc(busy)} is done (the default)">Queue after it</button><button class="${cls}" data-startp="${esc(i.h.id)}" title="Claude starts it now in its own git worktree, alongside ${esc(busy)}">⇉ Start now, in parallel</button><button class="${cls}" data-startx title="Don't start it">✕</button>`;
@@ -988,17 +1013,34 @@
     return `<div class="ms upn"><div class="mh"><span class="mid">▶</span><span class="mname">Up next</span><span class="sp"></span><span class="cnt">${queued.length ? "drag to change the order" : "nothing queued"}</span></div>
       <div class="qlist">${doing.map(i => row(i, -1) + workLine(i)).join("")}${starting.map(i => row(i, -2)).join("")}${queued.map(row).join("")}</div></div>`;
   }
+  function headRow(f) {
+    const s = headState(f);
+    return `<div class="rr head"><div class="rrr"><button class="it" data-item="${esc(f.h.id)}" title="Open ${esc(f.h.id)}: its rounds, chat and tasks"><span class="iid feature">${esc(f.h.id)}</span><span class="t">${esc(f.h.title)}</span>
+      <span class="meta">${s.n} task${s.n === 1 ? "" : "s"}</span><span class="st ${s.st}">${esc(s.label)}</span></button></div></div>`;
+  }
+  function groupRows(rows, closed = [], done = new Set()) {   /* BUG-018: tasks of one feature together, under one heading, where the first sits.
+      A feature with open tasks takes its closed ones along (after them), so its heading shows once; `done` tells the closed list what's shown */
+    const out = [];
+    for (const i of rows) {
+      if (done.has(i)) continue;
+      const f = headOf(i);
+      if (!f) { out.push(roadRow(i)); continue; }
+      const mine = [...rows, ...closed].filter(r => !done.has(r) && headOf(r) === f); mine.forEach(r => done.add(r));
+      out.push(headRow(f) + `<div class="grp">${mine.map(roadRow).join("")}</div>`);
+    }
+    return out.join("");
+  }
   function roadmap() {
     const placed = new Set();
     const ms = M.map(m => {
-      const its = I.filter(i => !["inbox", "later", "dismissed", "merged"].includes(i.h.status) && list(i.h.links).includes(m.h.id));
+      const its = I.filter(i => !["inbox", "later", "dismissed", "merged", "split"].includes(i.h.status) && !isHead(i) && list(i.h.links).includes(m.h.id));
       its.forEach(i => placed.add(i.h.id));
       const closed = its.filter(i => CLOSED.includes(i.h.status));
       const ord = i => (i.h.status === "doing" ? 0 : 1e6) + (+i.h.rank || 1e5);
       return { m, open: its.filter(i => !CLOSED.includes(i.h.status)).sort((a, b) => ord(a) - ord(b)), closed, total: its.length };
     });
     const cur = ms.find(x => x.open.length) || ms.find(x => !x.total);
-    const loose = I.filter(i => !["inbox", "later", "dismissed", "merged"].includes(i.h.status) && !placed.has(i.h.id) && !CLOSED.includes(i.h.status));
+    const loose = I.filter(i => !["inbox", "later", "dismissed", "merged", "split"].includes(i.h.status) && !isHead(i) && !placed.has(i.h.id) && !CLOSED.includes(i.h.status));
     if (!M.length) return sinceBox() + `<div class="later">No milestones yet. Add files to <code>.planner/milestones/</code>, or let Claude seed them from the plan.</div>`;
     return sinceBox() + upNext() + ms.map(x => {
       const pct = x.total ? Math.round(100 * x.closed.length / x.total) : 0;
@@ -1008,10 +1050,10 @@
         <div class="mh"><span class="mid">${esc(x.m.h.id)}</span><span class="mname">${esc(x.m.h.name)}</span>
           <span class="bar"><i style="width:${pct}%"></i></span><span class="cnt">${x.total ? `${x.closed.length} / ${x.total} closed` : "no items"}</span></div>
         ${dw.length ? `<div class="dw"><b>Done when:</b> ${dw.map(esc).join(" · ")}</div>` : ""}
-        ${x.open.length || x.closed.length ? `<div class="items">${x.open.map(roadRow).join("")}
-          ${x.closed.length ? `<button class="fold" data-fold="${esc(x.m.h.id)}">${fo ? "▾" : "▸"} ${x.closed.length} closed</button>${fo ? x.closed.map(roadRow).join("") : ""}` : ""}</div>` : ""}
+        ${x.open.length || x.closed.length ? `<div class="items">${groupRows(x.open, x.closed, x.shown = new Set())}
+          ${x.closed.some(i => !x.shown.has(i)) ? `<button class="fold" data-fold="${esc(x.m.h.id)}">${fo ? "▾" : "▸"} ${x.closed.filter(i => !x.shown.has(i)).length} closed</button>${fo ? groupRows(x.closed.filter(i => !x.shown.has(i))) : ""}` : ""}</div>` : ""}
       </div>`;
-    }).join("") + (loose.length ? `<div class="ms"><div class="mh"><span class="mid">—</span><span class="mname">Not on a milestone</span></div><div class="items">${loose.map(roadRow).join("")}</div></div>` : "")
+    }).join("") + (loose.length ? `<div class="ms"><div class="mh"><span class="mid">—</span><span class="mname">Not on a milestone</span></div><div class="items">${groupRows(loose)}</div></div>` : "")
       + laterSection();
   }
   function laterSection() {
@@ -1042,7 +1084,7 @@
     return `<form class="ef" data-edit="${esc(i.h.id)}">
       <label>Title<input data-f="title" value="${esc(i.h.title)}"></label>
       <div class="efr"><label>Type${sel("type", ["bug", "feature", "task"], i.h.type)}</label>
-        ${compact ? "" : `<label>Status${sel("status", ["inbox", "later", "planned", "doing", "done", "verified", "dismissed"], i.h.status)}</label>`}
+        ${compact ? "" : `<label>Status${sel("status", ["inbox", "later", "planned", "doing", "done", "verified", "dismissed", ...(i.h.status === "split" ? ["split"] : [])], i.h.status)}</label>`}
         <label>Priority${sel("priority", ["", "high", "medium", "low"], i.h.priority || i.h.suggest_priority)}</label>
         <label>Effort${sel("effort", ["", "S", "M", "L"], i.h.effort)}</label></div>
       <label>Links <small>milestones ${esc(ms)} · requirements like R2.2</small><input data-f="links" value="${esc(i.h.links || i.h.suggest_links || "")}" placeholder="M1, R2.2"></label>
@@ -1106,7 +1148,7 @@
   /* ---------- Board, Requirements, Activity, since you were last here (TASK-023) ---------- */
   const BOARD = ["inbox", "planned", "doing", "done", "verified", "later"];
   function board() {
-    const col = s => { let its = I.filter(i => (i.h.status || "inbox") === s);
+    const col = s => { let its = I.filter(i => (i.h.status || "inbox") === s && !isHead(i));   /* BUG-018: headings aren't cards; their tasks carry the feature's ID */
       if (s === "planned") its = its.sort((a, b) => (+a.h.rank || 1e9) - (+b.h.rank || 1e9));
       return `<div class="col" data-col="${s}"><div class="colh">${s === "done" ? "review" : s} <small>${its.length}</small></div>${its.map(i => itemRow(i, true)).join("") || `<p class="none">—</p>`}</div>`; };
     return `<div class="board b6">${BOARD.map(col).join("")}</div>
@@ -1335,9 +1377,10 @@
     if (!i) return `<button class="back" data-back>← Back</button><p class="none">No item ${esc(id)}.</p>`;
     const keys = Object.keys(i.h).filter(k => !["id", "title", "seed"].includes(k) && !SUGGEST.includes(k));
     return `<button class="back" data-back>← Back</button>
-      <div class="ipage"><div class="ih"><span class="iid ${typeOf(i)}">${esc(i.h.id)}</span><h2>${esc(i.h.title)}</h2><span class="st ${esc(i.h.status)}">${esc(i.h.status === "done" ? "review" : i.h.status)}</span>
+      <div class="ipage"><div class="ih"><span class="iid ${typeOf(i)}">${esc(i.h.id)}</span><h2>${esc(i.h.title)}</h2>${isHead(i) ? `<span class="st ${headState(i).st}">${esc(headState(i).label)}</span>` : `<span class="st ${esc(i.h.status)}">${esc(i.h.status === "done" ? "review" : i.h.status)}</span>`}
         ${UI.editing === i.h.id ? "" : startBtn(i, "more") + `<button class="btn" data-tri="edit" data-id="${esc(i.h.id)}">Edit</button>`}</div>
         ${UI.editing === i.h.id ? editForm(i, false) : i.h.status === "done" ? "" : `<div class="kv">${keys.map(k => `<span>${esc(k)}</span><span>${esc(i.h[k])}</span>`).join("")}</div>`}
+        ${isHead(i) ? `<div class="ftasks"><h4 style="margin:0 0 4px;font-size:14px">Its tasks</h4><p class="foot" style="margin:0 0 6px">This feature was split into tasks: you start and verify each task. The feature closes by itself when you verify the last one.</p>${tasksOf(i).map(t => `<div class="rrr">${itemRow(t)}${startBtn(t, "more")}</div>`).join("")}</div>` : ""}
         ${workPanel(i)}
         ${dropExcerpt(i)}
         ${i.h.status === "inbox" ? suggestBox(i) : ""}
@@ -1859,13 +1902,14 @@
       run(async () => {
         for (const x of st) { await change(x.h.id, { status: "verified" }, `you verified it (with ${i.h.id}, which builds on it)`); await askClaude("merge", x.h.id, `before ${i.h.id}`); }
         await change(i.h.id, { status: "verified" }, "you verified it"); if (i.h.branch) await askClaude("merge", i.h.id, st.length ? "after " + st.map(x => x.h.id).join(", ") : "");
+        await closeHeads([...st, i].map(x => x.h.id));   /* BUG-018: the last task closes its feature */
         if (UI.item === i.h.id) { UI.item = null; saveUI(); }   /* BUG-010: pressed on the item's own page: back to where you opened it from */
       }, `${i.h.id} verified${i.h.branch ? `; Claude merges ${[...st.map(x => x.h.id), i.h.id].join(", then ")}` : ""}`);
     }
     else if ("verifyall" in d) {
       const its = I.filter(i => i.h.status === "done").sort((a, b) => below(a).length - below(b).length);   /* bottom of a stack first */
       if (!its.length || !confirm(`Mark all ${its.length} items verified?`)) return;
-      run(async () => { for (const i of its) { await change(i.h.id, { status: "verified" }, "you verified it"); if (i.h.branch) await askClaude("merge", i.h.id); } }, `${its.length} items verified`);
+      run(async () => { for (const i of its) { await change(i.h.id, { status: "verified" }, "you verified it"); if (i.h.branch) await askClaude("merge", i.h.id); } await closeHeads(its.map(i => i.h.id)); }, `${its.length} items verified`);
     }
     else if (d.reopenask) { UI.reopening = UI.reopening === d.reopenask ? null : d.reopenask; saveUI(); render();
       const f = document.querySelector("[data-rnote]"); if (f) f.focus(); }
@@ -2099,7 +2143,7 @@
     e.preventDefault();
     const id = dragId, to = col.dataset.col, i = I.find(x => x.h.id === id); dragId = null;
     if (!i) return;
-    if (to !== "planned") { if (i.h.status !== to) run(() => change(id, { status: to }), `${id} → ${to === "done" ? "review" : to}`); return; }
+    if (to !== "planned") { if (i.h.status !== to) run(async () => { await change(id, { status: to }); if (to === "verified") await closeHeads([id]); }, `${id} → ${to === "done" ? "review" : to}`); return; }
     /* order: put it before the card it was dropped on (or last) */
     const over = e.target.closest("[data-drag]");
     const planned = I.filter(x => x.h.status === "planned" && x.h.id !== id).sort((a, b) => (+a.h.rank || 1e9) - (+b.h.rank || 1e9));

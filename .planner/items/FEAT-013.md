@@ -5,7 +5,7 @@ title: update the triage displays with sections similar to claude suggests but d
 status: inbox
 source: you
 created: 2026-12-01
-round: FEAT-013-discover-2.html
+round: FEAT-013-discover-3.html
 suggest_links: T3
 suggest_priority: low
 suggest_type: feature
@@ -17,3 +17,4 @@ suggest_why: On an inbox item, Claude's answers to Investigate, Propose a fix an
 - 2026-12-01 20:58 Claude suggested triage: T3, low
 - 2026-12-01 21:12 Claude made discovery round FEAT-013-discover (4 questions: look, colours, several of a kind, where)
 - 2026-12-01 21:30 round 1 answered (folded tinted boxes, newest open; blue / purple / teal; replaced ones folded; everywhere). You chose Keep asking: round FEAT-013-discover-2 asks about the other answers, an approved badge and done-when
+- 2026-12-01 22:15 round 2 answered (approved badge; done-when on BUG-018; Explain to be reworked later, and a question about 'Claude suggests'). You chose Keep asking: round FEAT-013-discover-3 answers that question and asks whether 'Claude suggests' becomes a box
