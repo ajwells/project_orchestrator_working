@@ -18,3 +18,4 @@ suggest_why: On an inbox item, Claude's answers to Investigate, Propose a fix an
 - 2026-12-01 21:12 Claude made discovery round FEAT-013-discover (4 questions: look, colours, several of a kind, where)
 - 2026-12-01 21:30 round 1 answered (folded tinted boxes, newest open; blue / purple / teal; replaced ones folded; everywhere). You chose Keep asking: round FEAT-013-discover-2 asks about the other answers, an approved badge and done-when
 - 2026-12-01 22:15 round 2 answered (approved badge; done-when on BUG-018; Explain to be reworked later, and a question about 'Claude suggests'). You chose Keep asking: round FEAT-013-discover-3 answers that question and asks whether 'Claude suggests' becomes a box
+- 2026-12-01 22:55 round 3 answered ('Claude suggests' becomes a gold box; Explain to be reworked per answer). Claude proposed plan change PC-003 (one piece, no task), waiting on the Plan tab
