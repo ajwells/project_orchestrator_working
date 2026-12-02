@@ -2,7 +2,7 @@
 id: FEAT-015
 type: feature
 title: Run a discovery round on a later feature too
-status: inbox
+status: planned
 related: FEAT-014
 source: you
 created: 2026-12-02
@@ -10,6 +10,8 @@ suggest_links: T5
 suggest_priority: medium
 suggest_type: feature
 suggest_why: It's part of T5's feature flow (discovery round → plan page). Today a later feature like FEAT-014 has to be edited back to inbox before its round can start, which is an extra step you just hit. It's one small change to the item page's buttons, so it would be one piece in T5.
+approved: Proposed fix · 2026-12-02 08:03
+rank: 1
 ---
 
 ## What it is
@@ -44,3 +46,4 @@ Show **Run a discovery round** on features in **later** as well as inbox and pla
 ## History
 - 2026-12-02 08:00 created by Claude at your request, from FEAT-014's chat
 - 2026-12-02 08:03 Claude proposed a fix (you pressed Propose a fix)
+- 2026-12-02 08:01 you approved Claude's fix (Proposed fix · 2026-12-02 08:03)
