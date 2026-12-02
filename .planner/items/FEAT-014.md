@@ -4,6 +4,7 @@ type: feature
 title: Rework Explain so it explains one answer
 status: inbox
 related: FEAT-013
+round: FEAT-014-discover.html
 source: PC-003
 created: 2026-12-01
 seed: pc:PC-003:later:1
@@ -17,3 +18,4 @@ Raised in PC-003's rounds for FEAT-013 as something to look into later. Kept in 
 ## History
 - 2026-12-01 20:51 created from plan change PC-003 (you approved it)
 - 2026-12-02 08:04 you ran a discovery round, so it moved from later to the inbox
+- 2026-12-02 08:20 Claude made discovery round FEAT-014-discover (you pressed Run a discovery round)
