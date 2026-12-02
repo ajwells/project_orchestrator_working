@@ -114,7 +114,7 @@ verified, links, order.
 
 The page's buttons arrive as `planner-<event>-<ID>` events (details in the reference):
 - `triage`: the user quick-added an item. Fill in your `suggest_*` fields.
-- `explain`: append a saved section to `explain/<ID>.md`, going deeper each time.
+- `explain`: append a saved section to `explain/<ID>.md`, going deeper each time. `note: answer: <answer>; level N` is about one of your answers (a Findings / Proposed fix / Evidence gathered section, a chat reply, your triage, a done item's Summary): explain that answer only, as `## On <answer> · Level N · time`.
 - `chat`: a message on an item. Append your reply to `chat/<ID>.md`. Item `project` is the Ask Claude tab (`chat/project.md`): answer from the whole plan, and never create items or change code from it.
 - `start`: ▶ Start on a planned item. Make a branch, move it to doing, keep a progress note, then mark it done with a summary and evidence, and save its diff (`planner.py review`). `note: parallel with X` means its own worktree (`planner.py worktree`) and a background helper; see the reference.
 - `investigate`, `propose`, `evidence`: look into an item without changing code. Add a `## Findings`, `## Proposed fix` or `## Evidence gathered` section; an approved proposal arrives as `start`.

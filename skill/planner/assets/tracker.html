@@ -362,6 +362,9 @@
   .xp .xh small { font-weight: 500; text-transform: none; letter-spacing: 0; color: var(--muted); }
   .xp svg { width: 100%; max-width: 620px; height: auto; display: block; margin: 10px 0; }
   .xp table { border-collapse: collapse; font-size: 13px; margin: 6px 0; } .xp td, .xp th { border: 1px solid var(--line); padding: 4px 8px; text-align: left; }
+  .axp { margin: 4px 0 0; } .ans > .axp { padding: 0 14px 10px; } .msg .axp .xask { margin-top: 4px; } .msg .axp .xp { margin: 6px 0 4px; }
+  .sugg .axp .xp, .ans .axp .xp { border-left-color: var(--c); background: color-mix(in srgb, var(--c) 9%, transparent); } .sugg .axp .xh, .ans .axp .xh { color: var(--c); }
+  .xold { margin: 6px 0; } .xold > summary { cursor: pointer; font-size: 13px; color: var(--muted); font-weight: 600; } .xold > summary small { font-weight: 400; margin-left: 6px; }
   .xask { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-top: 8px; }
   .xwait { color: var(--muted); font-size: 13px; display: inline-flex; gap: 8px; align-items: center; }
   .xwait::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--accent); animation: pz 1.2s infinite; }
@@ -498,7 +501,7 @@
   let FS = null, M = [], A = [], I = [], D = [], X = {}, C = {}, R = {}, Q = [], DR = {}, DROPS = [], DCACHE = {}, ST = {}, RQ = [], P = null, bad = [], claude = null, sig = "", busy = false, offline = false;
   let PC = [], CL = "";   /* TASK-020: plan-changes/PC-*.md and plan-changes/CHANGELOG.md */
   const UI = JSON.parse(localStorage.getItem("planner-ui") || "{}");
-  UI.view = UI.view || "roadmap"; UI.tab = UI.tab || "tracker"; UI.open = UI.open || {}; UI.more = UI.more || {}; UI.pending = UI.pending || {}; UI.starting = UI.starting || {}; UI.asking = UI.asking || {}; UI.stopping = UI.stopping || {};
+  UI.view = UI.view || "roadmap"; UI.tab = UI.tab || "tracker"; UI.open = UI.open || {}; UI.more = UI.more || {}; UI.pending = UI.pending || {}; UI.xpend = UI.xpend || {}; UI.starting = UI.starting || {}; UI.asking = UI.asking || {}; UI.stopping = UI.stopping || {};
   const saveUI = () => localStorage.setItem("planner-ui", JSON.stringify(UI));
   let flashMsg = "", flashErr = false;
 
@@ -801,11 +804,21 @@
       <button class="rbtn" data-reopenask="${esc(i.h.id)}" title="Send it back to doing">Reopen</button></div>
       ${UI.reopening === i.h.id ? reopenForm(i) : ""}</div>`;
   }
-  /* saved explanations: .planner/explain/<ID>.md, one "## Level N · time" section per ask */
-  function levels(id) {
+  /* saved explanations: .planner/explain/<ID>.md, one section per ask.
+     "## Level N · time": the whole item (Explain more, on inbox / planned items; once it starts they fold under "Earlier explanation").
+     FEAT-014: "## On <answer> · Level N · time": one of Claude's answers, shown inside that answer. <answer> is the answer's own heading
+     ("Proposed fix · 2026-12-01 20:28", "Findings · …", "Evidence gathered · …"), "Claude · <time>" for a chat reply,
+     "suggest" for the Claude suggests (triage) box, "Summary" for a done item's Summary + Evidence. */
+  function xsecs(id) {
     const x = X[id]; if (!x) return [];
     return x.body.split(/^(?=##\s)/m).map(s => s.match(/^##\s+(.*)\r?\n([\s\S]*)$/)).filter(Boolean).map(m => ({ head: m[1].trim(), body: m[2] }));
   }
+  function levels(id) { return xsecs(id).filter(s => !/^On\s/i.test(s.head)); }   /* the whole-item ones */
+  function akey(k) { return String(k).replace(/\s*·\s*/g, " · ").replace(/\s+/g, " ").trim().toLowerCase(); }
+  function answerLevels(id, key) {
+    return xsecs(id).map(s => ({ ...s, m: /^On\s+(.+?)\s*[·-]\s*Level\s*(\d+)\s*(?:[·-]\s*(.*))?$/i.exec(s.head) })).filter(s => s.m && akey(s.m[1]) === akey(key));
+  }
+  const NOTSTARTED = ["inbox", "planned", "later"];   /* D-097: the whole-item Explain more stays until the item starts */
   function messages(id) {
     const c = C[id]; if (!c) return [];
     return c.body.split(/^(?=##\s)/m).map(s => s.match(/^##\s+(you|claude)\b\s*[·-]?\s*(.*)\r?\n([\s\S]*)$/i)).filter(Boolean)
@@ -821,7 +834,7 @@
     const hid = proj && !UI.askAll && all.length > 30 ? all.length - 30 : 0, ms = all.slice(hid);
     return `<div class="chat${proj ? " proj" : ""}"><div class="ch">${proj ? "Your conversation with Claude" : "Talk it through with Claude"}</div>
       ${hid ? `<button class="more askmore" data-askall>Show ${hid} earlier</button>` : ""}
-      ${ms.length ? `<div class="msgs">${ms.map((m, k) => `<div class="msg ${m.who === "you" ? "you" : "cl"}"><div class="who">${m.who === "you" ? "You" : "Claude"} · ${esc(m.when)}</div>${m.who === "you" ? `<div>${esc(m.body).replace(/!\[([^\]]*)\]\((shots\/[^)\s]+\.(?:png|jpe?g))\)/gi, (x, cap, p) => shotHtml(p)).replace(/\n/g, "<br>")}</div>${proj ? `<button class="mkitem" data-mkitem="${hid + k}" title="Put this message in the Tracker's quick-add box">Make it an item</button>` : ""}` : `<div class="md">${proj ? idLinks(mdLite(m.body)) : mdLite(m.body)}</div>`}</div>`).join("")}</div>` : ""}
+      ${ms.length ? `<div class="msgs">${ms.map((m, k) => `<div class="msg ${m.who === "you" ? "you" : "cl"}"><div class="who">${m.who === "you" ? "You" : "Claude"} · ${esc(m.when)}</div>${m.who === "you" ? `<div>${esc(m.body).replace(/!\[([^\]]*)\]\((shots\/[^)\s]+\.(?:png|jpe?g))\)/gi, (x, cap, p) => shotHtml(p)).replace(/\n/g, "<br>")}</div>${proj ? `<button class="mkitem" data-mkitem="${hid + k}" title="Put this message in the Tracker's quick-add box">Make it an item</button>` : ""}` : `<div class="md">${proj ? idLinks(mdLite(m.body)) : mdLite(m.body)}</div>${proj ? "" : answerExplain(i, "Claude · " + m.when)}`}</div>`).join("")}</div>` : ""}
       ${waiting ? `<span class="xwait">${claudeOn() ? "Claude is replying…" : "Sent. Claude replies when a session connects to this project"}</span>` : ""}
       <form class="chatf" data-chat="${esc(id)}"><textarea data-chatin rows="1" maxlength="4000" placeholder="${ms.length ? "Reply…" : proj ? "Ask about the plan, what's next, why something is the way it is…" : "Ask about this, add detail, or push back on Claude's suggestion…"}"></textarea><button class="btn primary">Send</button></form>
       ${attsHtml(id, "sent with your message")}<div class="foot" style="margin:-4px 14px 8px">Enter sends · Shift+Enter for a new line · paste or drop a picture to attach it · ${proj ? "saved in .planner/chat/project.md" : "saved with the item"}</div></div>`;
@@ -831,9 +844,22 @@
     const waiting = pend && lv.length < pend.level && Date.now() - pend.t < 30 * 60e3;
     const shown = lv.map((l, k) => { const m = l.head.match(/^(?:Level\s*)?(\d+)\s*[·-]?\s*(.*)$/i);
       return `<div class="xp"><div class="xh">${k === 0 ? "Explanation" : "Deeper · " + (k + 1)}<small>${esc(m ? m[2] : l.head)}</small></div><div class="md">${mdLite(l.body)}</div></div>`; }).join("");
+    /* FEAT-014: once the item has started, its answers each have their own Explain; the old whole-item levels fold away */
+    if (!NOTSTARTED.includes(i.h.status) && !(isHead(i) && i.h.status === "split"))
+      return lv.length ? `<details class="xold"><summary>Earlier explanation <small>about the whole item, from before it started · ${lv.length} level${lv.length > 1 ? "s" : ""}</small></summary>${shown}</details>` : "";
     return shown + `<div class="xask">${waiting
         ? `<span class="xwait">${claudeOn() ? "Claude is writing it; it appears here by itself" : "Asked. Claude answers when a session connects to this project"}</span>`
         : `<button class="rbtn" data-explain="${esc(i.h.id)}">${lv.length ? "Explain more ↓ (go deeper)" : "Explain more"}</button>${lv.length ? "" : `<span class="foot" style="margin:0">${i.h.status === "inbox" ? "Claude explains what this is, what it would take and where it fits the plan, to help you decide" : "Claude explains what this is, why it matters and how it'll work"}; the answer is saved with the item.</span>`}`}</div>`;
+  }
+  /* FEAT-014: Explain on one answer (a Findings / Proposed fix / Evidence gathered box, Claude suggests, a done item's Summary + Evidence,
+     one of Claude's chat replies): its explanations show under the answer, one level deeper per press */
+  function answerExplain(i, key) {
+    const id = i.h.id, lv = answerLevels(id, key), p = UI.xpend[id + "|" + akey(key)];
+    const waiting = p && lv.length < p.level && Date.now() - p.t < 30 * 60e3;
+    return `<div class="axp">${lv.map((l, k) => `<div class="xp"><div class="xh">${k === 0 ? "Explanation" : "Deeper · " + (k + 1)}<small>${esc(l.m[3] || "")}</small></div><div class="md">${mdLite(l.body)}</div></div>`).join("")}
+      <div class="xask">${waiting
+        ? `<span class="xwait">${claudeOn() ? "Claude is writing it; it appears here by itself" : "Asked. Claude answers when a session connects to this project"}</span>`
+        : `<button class="rbtn sm" data-xans="${esc(key)}" data-id="${esc(id)}" title="${lv.length ? "Claude goes one step deeper on this answer, under it" : "Claude explains this answer, under it; press again to go deeper"}">${lv.length ? "Explain further ↓" : "Explain"}</button>`}</div></div>`;
   }
   function details(i) {
     const body = i.body.replace(/^##\s+History[\s\S]*$/mi, "").trim();
@@ -1146,7 +1172,7 @@
       ${s.suggest_links ? `<span>links</span><span>${esc(s.suggest_links)}</span>` : ""}
       ${s.suggest_priority ? `<span>priority</span><span>${esc(s.suggest_priority)}</span>` : ""}
       ${s.suggest_dup ? `<span>similar</span><span><button class="lnk" data-item="${esc(s.suggest_dup)}">${esc(s.suggest_dup)}</button> ${esc((I.find(x => x.h.id === s.suggest_dup) || { h: {} }).h.title || "")}</span>` : ""}
-      </div>${s.suggest_why ? `<p class="swhy">${esc(s.suggest_why)}</p>` : ""}</div>`;
+      </div>${s.suggest_why ? `<p class="swhy">${esc(s.suggest_why)}</p>` : ""}${answerExplain(i, "suggest")}</div>`;
   }
   function editForm(i, compact) {
     const sel = (k, opts, v) => `<select data-f="${k}">${opts.map(o => `<option value="${o}" ${o === (v || "") ? "selected" : ""}>${o || "—"}</option>`).join("")}</select>`;
@@ -1386,7 +1412,7 @@
       out.push(`<details class="ans ${k[1]}" data-ans="${esc(i.h.id + " " + s.h)}"${newest ? " open" : ""}><summary><span class="al">${esc(s.h)}</span>`
         + (approved ? `<span class="abadge">approved${when ? " " + esc(when) : ""}</span>` : "")
         + (newest ? "" : `<span class="arep">replaced by ${esc(ss[last[k[0]]].h)}</span>`)
-        + `<span class="a1">${esc(first.length > 160 ? first.slice(0, 160) + "…" : first)}</span></summary><div class="md">${mdLite(s.text)}</div></details>`);
+        + `<span class="a1">${esc(first.length > 160 ? first.slice(0, 160) + "…" : first)}</span></summary><div class="md">${mdLite(s.text)}</div>${answerExplain(i, s.h)}</details>`);
     });
     flush();
     return out.join("");
@@ -1457,7 +1483,7 @@
     return `<div class="rvcard"><div class="rvt">Ready for your review</div>
         <div class="md">${top ? mdLite(top.text) : `<p class="none">Claude left no summary. Check the evidence and the changes below.</p>`}</div>
         ${below(i).length ? `<p class="stk">Builds on ${below(i).map(x => `<button class="lnk" data-item="${esc(x.h.id)}">${esc(x.h.id)}</button>`).join(", ")}, not merged yet. The changes below are only ${esc(i.h.id)}'s; <b>Merge &amp; done</b> merges ${below(i).length > 1 ? "those" : "it"} first.</p>` : ""}
-        ${evidenceBox(i, ev)}
+        ${evidenceBox(i, ev)}${top || ev.pts.length ? answerExplain(i, "Summary") : ""}
         <div class="ract"><span>${all ? "You accepted the evidence. " : ""}${merges ? `<b>Merge &amp; done</b> merges <code>${esc(i.h.branch)}</code> into main and closes the item.` : "Looks right?"}</span><span class="sp"></span>
           ${verifyBtn(i)}<button class="rbtn" data-reopenask="${esc(i.h.id)}" title="Send it back with a note">Reopen</button></div>
         ${UI.reopening === i.h.id ? reopenForm(i) : ""}</div>
@@ -1485,7 +1511,7 @@
         ${i.h.status === "inbox" ? suggestBox(i) : ""}
         ${i.h.status === "done" && UI.editing !== i.h.id ? reviewPanel(i)
           : `<div class="md">${bodyHtml(i, i.body) || `<p class="none">No details yet.</p>`}</div>`}
-        ${workBox(i)}<h4 style="margin:18px 0 4px;font-size:14px">Claude's explanation</h4>${explainBox(i)}${chatBox(i)}
+        ${workBox(i)}${(x => x ? `<h4 style="margin:18px 0 4px;font-size:14px">Claude's explanation</h4>${x}` : "")(explainBox(i))}${chatBox(i)}
         <p class="foot">File: <code>.planner/${esc(i.file)}</code>${R[i.h.id] ? ` · changes: <code>.planner/review/${esc(i.h.id)}.md</code>` : ""}</p></div>`;
   }
   /* TASK-019: the order a new Claude session reads .planner in (planner.py session-start), kept as read_order: in project.md */
@@ -1955,6 +1981,11 @@
       UI.pending[id] = { level, t: Date.now() }; saveUI();
       run(() => askClaude("explain", id, `level ${level}`));
     }
+    else if (d.xans) {   /* FEAT-014: Explain on one answer; the note names the answer and the level */
+      const id = d.id, key = d.xans, level = answerLevels(id, key).length + 1;
+      UI.xpend[id + "|" + akey(key)] = { level, t: Date.now() }; saveUI();
+      run(() => askClaude("explain", id, `answer: ${key}; level ${level}`));
+    }
     else if (d.work && WORK[d.work]) {
       const i = I.find(x => x.h.id === d.id); if (!i) return;
       UI.asking[i.h.id] = { kind: d.work, t: Date.now(), n: workSecs(i, WORK[d.work].sec).length }; saveUI();
@@ -2340,7 +2371,7 @@
   /* switch to another project: forget what was shown, then load the new folder */
   function openProject(fs) {
     FS = fs; M = []; I = []; D = []; X = {}; C = {}; P = null; claude = null;
-    UI.item = null; UI.editing = null; UI.reopening = null; UI.starting = {}; UI.pending = {}; saveUI();
+    UI.item = null; UI.editing = null; UI.reopening = null; UI.starting = {}; UI.pending = {}; UI.xpend = {}; saveUI();
     start();
   }
   async function start() {
