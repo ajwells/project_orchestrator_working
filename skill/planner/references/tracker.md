@@ -15,6 +15,7 @@ Contents
   project.md        name, plan (address of the plan page)
   planner.html      copy of the Tracker; works from disk in Chrome / Edge (pick the folder)
   milestones/       M1.md …   id, name, order; "## Done when", "## What gets built"
+  areas/            bugs.md …  id (a short word), name, order; "## What's in it". Areas never close: every item has one
   items/            BUG-014.md FEAT-018.md TASK-004.md
   decisions/        D-007.md  (T4)
   chat/             BUG-001.md: a conversation about an item ("## you · time" / "## Claude · time" sections)
@@ -37,6 +38,7 @@ id: BUG-014
 type: bug                      # bug · feature · task
 title: CRC mismatch after 0x7D 0x5E
 status: inbox                  # inbox → planned → doing → done → verified (or later, dismissed, merged; split: see below)
+area: bugs                     # the area it belongs to (areas/bugs.md): a short word
 links: R2.2, M1                # requirements and milestones
 priority: high                 # high · medium · low
 effort: S                      # S · M · L (Claude guesses, the user adjusts)
@@ -44,7 +46,8 @@ rank: 3                        # order in the planned column; the user sets it b
 branch: item/BUG-014-crc-escape  # set by Claude when it starts the item
 source: CI                     # you · Claude · CI · code · plan
 created: 2026-11-29
-suggest_links: R2.2, M1        # Claude's triage suggestion, shown on the inbox card
+suggest_area: bugs             # Claude's triage suggestion, shown on the inbox card
+suggest_links: R2.2, M1
 suggest_priority: high
 suggest_type: bug
 suggest_dup: BUG-009           # possible duplicate
@@ -137,7 +140,7 @@ after handling every event**, or the page shows Claude as not connected.
 |---|---|
 | `feedback-<board>` | a round was sent: see SKILL.md, "Handling a sent round" |
 | `explain-<board>-<qid>` | write the explanation HTML to `answer_file` (visuals welcome) |
-| `planner-triage-<ID>` | read `items/<ID>.md`; write `suggest_links`, `suggest_priority`, optionally `suggest_type`, `suggest_dup`, `suggest_why`. Look at milestones' "Done when", other items (duplicates), and the code. `suggest_why` says why these links and this priority (what it affects, how often, where it fits the plan), not what to build or how to fix it. Keep `status: inbox`: the user decides. |
+| `planner-triage-<ID>` | read `items/<ID>.md`; write `suggest_area` (one of `areas/*.md`, by its id), `suggest_links`, `suggest_priority`, optionally `suggest_type`, `suggest_dup`, `suggest_why`. Look at milestones' "Done when", other items (duplicates), and the code. `suggest_why` says why this area, these links and this priority (what it affects, how often, where it fits the plan), not what to build or how to fix it. Keep `status: inbox`: the user decides. |
 | `planner-retype-<ID>` | the user changed an item's type (an edit, or ✓ Accept with a suggested type), and the item carries `renaming: <prefix>`. Run `py <skill>/scripts/planner.py retype --repo . --item <ID>`: it gives the item the next ID of its new type (BUG-023 → FEAT-015), moves its files (`items/`, `chat/`, `explain/`, `review/`, `status/steps/`, `shots/`), sets `was: <old ID>` and a history line, drops `renaming:`, and points other items' fields and text, open plan changes and `queue/` at the new ID (History lines stay as written). It keeps the ID of an item with a branch or work under way. Commit. If the item is still in the inbox, triage it again under its new ID. A sent round named after the old ID (`<old>-discover`) belongs to the item whose `was:` has that ID. |
 | `planner-explain-<ID>` | the user pressed Explain more on an item; `note` is `level N`. Append a section to `explain/<ID>.md` (create it with a `---` header holding `id: <ID>` and `updated:`): `## Level N · YYYY-MM-DD HH:MM`, then Markdown. Level 1: what it is, why it matters (cite their rounds and decisions), how it'll work, what's still open. For an inbox item (asked from triage), level 1 instead covers what it is, what it would take (rough effort, likely cause for a bug), where it fits the plan, and whether you'd plan, merge or dismiss it, so the user can decide. No fix or code sketch there: that belongs to Propose a fix. Each higher level goes deeper (design details, files, edge cases), never repeating earlier levels. Diagrams go in a fenced `html` block holding an `<svg viewBox=…>` (one `marker-end` path per arrow, text `fill="currentColor"`). Never rewrite earlier sections: they are kept and shown every time. |
 | `planner-chat-<ID>` | the user wrote on an item's chat; `note` is their message, already saved in `chat/<ID>.md`. Read the item, its explanation and the whole thread, then **append** `## Claude · YYYY-MM-DD HH:MM` and your reply in Markdown (short, conversational, diagrams in a fenced `html` block if they help). Never rewrite earlier messages. If the talk changes your triage view, update the `suggest_*` fields too and say so in the reply. Decisions stay the user's: don't change status or links from a chat. |
@@ -446,7 +449,7 @@ changed answer to the same question supersedes the earlier decision.
 - The user makes every call. Claude proposes (triage, done, evidence, reorders); the user accepts.
 - Claude may move an item from planned to doing when the user presses Start (or asks for it), and to done with
   `## Evidence` when finished. Never to verified, never dismissed, never reordered.
-- Only the user changes what an item links to; suggestions go in `suggest_*`.
+- Only the user changes what an item links to and its area; suggestions go in `suggest_*`.
 - `later` means a possible future task the user kept but didn't plan: never start one, and don't count it on a milestone. If an inbox item looks like one, say so in `suggest_why`; the user presses Later.
 - Item files are the source of truth; the page re-reads them every 2 s.
 

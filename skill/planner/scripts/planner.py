@@ -47,7 +47,7 @@ import time
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 PAGE = os.path.join(HERE, "..", "assets", "tracker.html")
-DIRS = ["milestones", "items", "decisions", "explain", "chat", "review", "queue", "status", "events", "rounds", "feedback"]
+DIRS = ["milestones", "areas", "items", "decisions", "explain", "chat", "review", "queue", "status", "events", "rounds", "feedback"]
 
 
 def header(fields, body=""):
@@ -349,7 +349,7 @@ def plan_feature(args):
                     if h and h.get("status") == "planned" and str(h.get("rank", "")).isdigit():
                         ranks.append(int(h["rank"]))
             ft = set_field(ft, "rank", str(max(ranks + [0]) + 1))
-    for k in ("suggest_links", "suggest_priority", "suggest_type", "suggest_dup", "suggest_why"):
+    for k in ("suggest_area", "suggest_links", "suggest_priority", "suggest_type", "suggest_dup", "suggest_why"):
         ft = drop_field(ft, k)
     lines = [" ".join(b.split()) for b in (args.build or []) if b.strip()]
     if lines and not re.search(r"^## What gets built\s*$", ft, re.M):
@@ -1118,6 +1118,8 @@ def failure(args):
          "created": f"{now:%Y-%m-%d}", "failure_key": key}
     if args.during:
         h["found_during"] = args.during
+    if args.area:
+        h["suggest_area"] = args.area
     if args.links:
         h["suggest_links"] = args.links
     if args.priority:
@@ -1505,7 +1507,7 @@ def main():
     fl.add_argument("--during", help="the item Claude was working on")
     fl.add_argument("--title", help="default: 'Test failure: <first error line>'")
     fl.add_argument("--note", help="one line on why it's not part of --during")
-    fl.add_argument("--links"); fl.add_argument("--priority"); fl.add_argument("--why")
+    fl.add_argument("--area"); fl.add_argument("--links"); fl.add_argument("--priority"); fl.add_argument("--why")
     fl.add_argument("--tail", type=int, default=40, help="lines of output to keep")
     at = sub.add_parser("attention", help="(run by Claude Code hooks) show / clear a permission prompt on the Tracker")
     at.add_argument("--repo", required=True)
