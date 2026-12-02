@@ -99,3 +99,6 @@ make it an item and I will run a discovery round
 
 ## Claude · 2026-12-02 08:01
 Done: it's **FEAT-016**, "Areas that never close, milestones that close once", and it's in the inbox. **Run a discovery round** is on its card now. My triage suggests T5 and medium priority for now. The round should settle where it really belongs, and whether it becomes a new milestone.
+
+## you · 2026-12-02 08:24
+why does FEAT-014 status say making a discovery round when it should be updating code

@@ -2,9 +2,8 @@
 id: TASK-030
 type: task
 title: Areas
-status: done
+status: verified
 links: M2
-rank: 2
 part_of: FEAT-016
 source: PC-006
 created: 2026-12-02
@@ -44,3 +43,4 @@ From PC-006's rounds (feature FEAT-016):
 - 2026-12-02 08:19 you pressed Start
 - 2026-12-02 08:57 Claude started it on item/TASK-030-areas
 - 2026-12-02 09:05 Claude finished it: done, waiting for your review
+- 2026-12-02 08:24 you verified it
