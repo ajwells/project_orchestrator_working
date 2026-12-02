@@ -9,6 +9,7 @@ part_of: FEAT-016
 source: PC-006
 created: 2026-12-02
 seed: plan:M2:Planning commands use areas (FEAT-016): seed, plan-feature, plan-change and the session summary work with areas; T0–T6 become one closed milestone M1 First build (their names kept inside it) and every existing item is given an area
+queued: after TASK-031
 ---
 
 ## What it is
@@ -21,3 +22,5 @@ From PC-006's rounds (feature FEAT-016):
 
 ## History
 - 2026-12-02 08:18 created from plan change PC-006 (you approved it)
+- 2026-12-02 08:19 you pressed Start
+- 2026-12-02 08:56 Claude queued it after TASK-031: you pressed Start on 4 items at once and work goes one at a time

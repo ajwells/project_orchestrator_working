@@ -4,6 +4,7 @@ type: feature
 title: on the new discovery plan page, there should be an overview of the entire plan on it as well from all the decisions and questions before showing what it will look like etc.
 status: inbox
 source: you
+round: FEAT-017-discover.html
 created: 2026-12-02
 suggest_links: T5
 suggest_priority: medium
@@ -17,3 +18,4 @@ The plan page should open with an overview of the whole plan: every question ask
 ## History
 - 2026-12-02 08:17 created by you (quick-add)
 - 2026-12-02 08:50 Claude triaged it: T5, medium
+- 2026-12-02 08:56 Claude made discovery round FEAT-017-discover (you pressed Run a discovery round)
