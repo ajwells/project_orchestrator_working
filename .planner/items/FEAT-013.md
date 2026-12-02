@@ -2,7 +2,7 @@
 id: FEAT-013
 type: feature
 title: update the triage displays with sections similar to claude suggests but different color for each type of query (investigate, propose a fix, etc.)
-status: done
+status: verified
 source: you
 created: 2026-12-01
 round: FEAT-013-discover-3.html
@@ -45,3 +45,4 @@ From PC-003:
 - 2026-12-01 20:51 you pressed Start
 - 2026-12-01 23:40 Claude started it in a worktree
 - 2026-12-01 23:58 Claude finished it: ready for your review on its worktree branch
+- 2026-12-01 21:58 you verified it
