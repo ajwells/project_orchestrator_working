@@ -119,3 +119,9 @@ I see two options. I haven't changed anything:
 - **Make it real**: once the item starts, its plan page's Build stage shows the item's progress (doing, in review, merged), with a link to the item in the Tracker.
 
 If you want either, say "make it an item" and I'll add it to the inbox.
+
+## you · 2026-12-02 08:38
+add an item to make it real
+
+## Claude · 2026-12-02 08:39
+Done: it's **FEAT-018**, "The Build stage on round pages shows the item's real progress", and it's in the inbox. Triage suggests the features area and low priority. **Run a discovery round** is on its card. The main open question is whether round pages read the item live through the server or are rebuilt when it moves on.
