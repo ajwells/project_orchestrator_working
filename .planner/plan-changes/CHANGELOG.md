@@ -4,3 +4,4 @@
 - 2026-12-01 · PC-003 · FEAT-013 · Claude's answers as coloured boxes in T3 → FEAT-014
 - 2026-12-01 · PC-004 · BUG-023 · Small features skip the plan change; the round shows what accepting does (T5)
 - 2026-12-02 · PC-005 · BUG-023 · BUG-023 reworked: discovery asks, a plan page you approve (T5)
+- 2026-12-02 · PC-006 · FEAT-016 · New milestone M2 Areas and milestones (FEAT-016, 3 tasks) → TASK-030, TASK-031, TASK-032
