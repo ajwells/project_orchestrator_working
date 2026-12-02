@@ -10,7 +10,6 @@ created: 2026-12-01
 seed: pc:PC-003:later:1
 links: T3
 rank: 1
-queued: after TASK-032
 ---
 
 ## What it is
@@ -36,3 +35,5 @@ From round FEAT-014-plan:
 - 2026-12-02 08:18 planned through round FEAT-014-plan (you approved the plan): links T3, 6 build line(s) as its checklist; no milestone change
 - 2026-12-02 08:19 you pressed Start
 - 2026-12-02 08:56 Claude queued it after TASK-032: you pressed Start on 4 items at once and work goes one at a time
+- 2026-12-02 08:22 the task in front (TASK-032) started in parallel; now after TASK-030
+- 2026-12-02 08:22 you started it now, in parallel with TASK-030
