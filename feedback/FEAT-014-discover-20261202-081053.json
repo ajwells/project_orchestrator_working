@@ -1,0 +1,35 @@
+{
+  "pb": {},
+  "pbfix": {},
+  "a": {
+    "q1": "why do planned items lose the while-item overview?"
+  },
+  "chips": {
+    "q1": [
+      "inbox"
+    ],
+    "q2": [
+      "inside"
+    ],
+    "q3": [
+      "Findings (Investigate)",
+      "Proposed fix",
+      "Evidence gathered",
+      "Claude suggests (triage)",
+      "Summary + Evidence of a done item",
+      "My chat replies"
+    ],
+    "q4": [
+      "On BUG-018, Explain on the 20:28 proposal explains that proposal, under it",
+      "Pressing it again goes one step deeper on the same answer",
+      "An inbox item still has Explain more for triage"
+    ]
+  },
+  "next": "ask",
+  "flag": {},
+  "fnote": {},
+  "rank": {},
+  "pairs": {},
+  "explain": {},
+  "xpending": {}
+}
