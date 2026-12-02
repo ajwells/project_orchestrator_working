@@ -14,7 +14,9 @@ Contents
 <repo>/.planner/
   project.md        name, plan (address of the plan page)
   planner.html      copy of the Tracker; works from disk in Chrome / Edge (pick the folder)
-  milestones/       M1.md …   id, name, order; "## Done when", "## What gets built"
+  milestones/       M1.md …   id, name, order; "## Done when", "## What gets built". A goal that closes once
+                    (`status: closed`, `closed: <date>`) and never reopens; it holds only big work. IDs are M1, M2 …
+                    milestones/archive/ keeps folded milestones' files (T0–T6): neither the page nor seed reads it
   areas/            bugs.md …  id (a short word), name, order; "## What's in it". Areas never close: every item has one
   items/            BUG-014.md FEAT-018.md TASK-004.md
   decisions/        D-007.md  (T4)
@@ -39,7 +41,7 @@ type: bug                      # bug · feature · task
 title: CRC mismatch after 0x7D 0x5E
 status: inbox                  # inbox → planned → doing → done → verified (or later, dismissed, merged; split: see below)
 area: bugs                     # the area it belongs to (areas/bugs.md): a short word
-links: R2.2, M1                # requirements and milestones
+links: R2.2, M2                # requirements and milestones (open ones: a closed milestone takes no new work)
 priority: high                 # high · medium · low
 effort: S                      # S · M · L (Claude guesses, the user adjusts)
 rank: 3                        # order in the planned column; the user sets it by dragging
@@ -70,17 +72,59 @@ suggest_why: One or two sentences: why these links and this priority.
 
 Always append to `## History` when you change an item: `- YYYY-MM-DD HH:MM <who> <what>`.
 
+Every item has an `area:` (areas never close). Small work links only to its area; big work (a plan change) is
+also linked to a milestone. A milestone file can carry `area:` too: seed gives the tasks it makes that area.
+A closed milestone looks like this (the first build's T0–T6, folded by `areas-migrate`):
+
+```
+---
+id: M1
+name: First build
+order: 0
+status: closed
+closed: 2026-12-02
+folded: T0, T1, T2, T3, T4, T5, T6
+---
+## Done when
+- The first build's 7 parts, T0–T6, were built and verified (each one's own lines are below)
+
+## What it held
+...
+### T0 Files + the roadmap
+Done when:
+- ...
+What got built:
+- ...
+```
+
 ## 3. Setting up a project
 
 ```
 py <skill>/scripts/planner.py init --repo . --name "Project" [--milestones ms.json]
-py <skill>/scripts/planner.py seed --repo .      # milestones' builds -> planned, TODO/FIXME -> inbox
+py <skill>/scripts/planner.py seed --repo .      # open milestones' builds -> planned, TODO/FIXME -> inbox (each with an area)
 py <skill>/scripts/planner.py hook --repo .      # hooks in .claude/settings.local.json: session start, plus each open permission prompt shown on the page (PermissionRequest adds it by its tool call, only that call's PostToolUse / PermissionDenied removes it, a new session clears them; Notification is the fallback for older Claude Code), plus the usage status line
 ```
 
 `ms.json` is `[{"id": "M1", "name": "…", "done": ["…"], "builds": ["…"]}]`, usually taken
 from the approved plan page's milestones. Add `plan: /<plan page>.html` to `project.md`
 (and `pages:` / `feedback:` if the round pages don't live in `.planner/rounds` and `.planner/feedback`).
+Seed skips closed milestones and gives every item it makes an area: the milestone's `area:`, else `other`.
+
+**Moving an older project to areas and M IDs** (FEAT-016, once): with `areas/*.md` in place, run
+
+```
+py <skill>/scripts/planner.py areas-migrate --repo . --dry-run   # prints what it would do, writes nothing
+py <skill>/scripts/planner.py areas-migrate --repo .
+```
+
+It folds the milestones `T0`, `T1`, … into one closed `M1 First build` (their names, Done when and What gets built
+kept inside it, as above) and moves their files to `milestones/archive/`. On items, `links:` / `suggest_links:`
+`T*` become `M1` (on open work they're dropped instead: the closed milestone would reopen, and its area holds it); on
+open (`proposed`) plan changes `links:` too, with a note when a diff still targets a folded file. Every item without
+`area:` gets one: triage's `suggest_area`; else from the T milestone it linked to (T1 triage, T2 branches, T3 bugs,
+T5 features, T0 / T4 / T6 other), then the one triage suggested; else from its title; a bug with nothing else goes to
+bugs; else other. Each changed item gets a history line. Safe to rerun ("nothing to do: already moved"). Options:
+`--fold <regex>` (default `^T\d+$`), `--into M1`, `--name "First build"`.
 
 The hook also sets the project's `statusLine` to `planner.py usage`. Claude Code hands a status line
 the usage after each reply (`rate_limits`: the 5-hour and weekly `used_percentage` and `resets_at`,
@@ -112,7 +156,8 @@ order `read_order:` in `project.md` gives (a comma list of the keys; default
 - `queue`: Up next, in order (the `queued: after …` chains);
 - `decisions`: the 10 newest accepted decisions from `decisions/*.md`, as `D-xxx title (area, date)`,
   leaving out superseded ones;
-- `plan`: each milestone with its closed / total count, and the next planned task.
+- `plan`: the open milestone(s) with closed / total (the first with open work is `(current)`), the closed ones
+  on one line, then each area with its open items (inbox, planned, doing, in review), and the next planned task.
 
 The user sets the order on the Plan tab ("What a new Claude session reads first": drag the
 sections; Reset goes back to the default). Read the sections before answering "where are we":
@@ -167,8 +212,8 @@ project's shape: built in the first long discovery, and after that it only chang
 - **Propose the plan** gets a short **plan page**: the plan made from all the answers, showing exactly what will be
   written. Its choices are **Approve the plan** (applied at once) and **Change something** (a note, then a revised
   plan page). There's no second stop on the Plan tab: that tab is the record of what changed.
-- **A small feature** (one piece of work) needs **no plan change**: approving its plan plans the feature, linked to
-  (and counted in) an existing milestone, with its build lines as its own checklist. The milestone files aren't touched.
+- **A small feature** (one piece of work) needs **no plan change**: approving its plan plans the feature in its
+  **area** (optionally also counted in an open milestone), with its build lines as its own checklist. The milestone files aren't touched.
 - **A big feature** (it splits into tasks) **or a new milestone** changes the plan: a **plan change**, a diff of the
   milestone files, applied when the plan is approved and kept in the change log on the Plan tab.
 
@@ -193,10 +238,10 @@ project's shape: built in the first long discovery, and after that it only chang
    (`questions: []`), and it carries `thePlan`, which the page shows in the "What next?" card and sends back:
    exactly what you'll write when the user approves it, from all the answers:
    ```js
-   thePlan: { lines: ["FEAT-015 becomes planned in T5 (counted there), as one piece",
+   thePlan: { lines: ["FEAT-015 becomes planned in the features area, as one piece",
                       "Its checklist: ☐ small features skip the plan change ☐ the round shows what accepting does"] }
    // a split or a new milestone also shows the milestone diff:
-   thePlan: { lines: ["FEAT-015 splits into 3 planned tasks in T5: …"], diff: "--- a/milestones/T5.md\n+++ b/milestones/T5.md\n@@ …\n+- …" }
+   thePlan: { lines: ["FEAT-015 splits into 3 planned tasks in M3: …"], diff: "--- a/milestones/M3.md\n+++ b/milestones/M3.md\n@@ …\n+- …" }
    nextOptions: [["approve", "Approve the plan", "Applied at once."], ["change", "Change something", "Say what in the note; I make a revised plan page."]],
    missed: "What would you change?"
    ```
@@ -205,9 +250,11 @@ project's shape: built in the first long discovery, and after that it only chang
    (the sent text repeats it under `## The plan (as shown on the page)`). `CHANGE SOMETHING`, or nothing picked,
    means a revised plan page from the note (or ask in the item's chat if there's no note). On approve:
    - **One piece, an existing milestone** (no split, no new milestone): run
-     `py <skill>/scripts/planner.py plan-feature --repo . --item <ID> --milestone T5 --build "…" [--build "…"] --round <plan page id>`.
-     It plans the feature (status `planned`, a rank, the milestone in `links:`, the build lines as its
-     `## What gets built` checklist, the triage suggestions cleared) and touches no milestone file. Use exactly the
+     `py <skill>/scripts/planner.py plan-feature --repo . --item <ID> --area bugs [--milestone M2] --build "…" [--build "…"] --round <plan page id>`.
+     It plans the feature (status `planned`, a rank, `area:`, the milestone in `links:` if given, the build lines as its
+     `## What gets built` checklist, the triage suggestions cleared) and touches no milestone file. Small work needs
+     only `--area` (an `areas/*.md` id); without it the item keeps its area, or takes triage's `suggest_area`. A closed
+     milestone is refused. Use exactly the
      lines the plan page showed. Ideas for later become
      `later` features (`related: <ID>`) as below. No plan change, nothing on the Plan tab.
    - **A split, or a new milestone:** write the plan change below with `status: approved` (Approve the plan was
@@ -263,6 +310,8 @@ project's shape: built in the first long discovery, and after that it only chang
    - **`split: no`** (one piece, the default): **no task**. The **feature** leaves Triage as the work itself:
      `status: planned` with a rank, the milestone in `links:`, and the build lines the change added copied into it
      as a `## What gets built` checklist. The user starts, reviews and verifies the feature like any other item.
+   - every item it makes gets the feature's `area:` (else the plan change's own `area:` header, else the feature's
+     `suggest_area`); a feature with no area gets it too;
    - **`split: yes`**: one **planned task** per "What gets built" line the change added, linked to that milestone, with
      `part_of: <feature>` and a `## What it is` from the line and `## Why` (same keys as `seed`, so seeding never repeats
      them). The feature gets `tasks:` and **`status: split`**: it's only their heading. The page shows it once, above its
