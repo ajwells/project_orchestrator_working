@@ -57,3 +57,4 @@ From round FEAT-017-plan:
 - 2026-12-02 08:36 Claude started it on item/FEAT-017-plan-page-overview
 - 2026-12-02 08:41 Claude finished it: done, waiting for your review
 - 2026-12-02 08:42 you verified it
+- 2026-12-02 08:42 merged to main by Claude (you pressed Merge & done)
