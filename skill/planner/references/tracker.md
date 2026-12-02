@@ -235,19 +235,42 @@ project's shape: built in the first long discovery, and after that it only chang
    **Propose the plan → the plan page.** Build a short round `<ID>-plan` (page `<ID>-plan.html`; a revision is
    `<ID>-plan-2.html`, …) in the `Plan` stage, and set `round:` on the item to it (the item's link then reads
    "Open the plan"). Its playback is what you heard across the rounds (2–4 lines), it usually has no questions
-   (`questions: []`), and it carries `thePlan`, which the page shows in the "What next?" card and sends back:
-   exactly what you'll write when the user approves it, from all the answers:
+   (`questions: []`), and it carries `thePlan`. The user approves from this page alone, without reopening earlier
+   rounds, so it has the whole plan, top to bottom (FEAT-017):
+   - **`decisions`**: the design decisions, as **one list, not round by round**. Each line says what was decided, and
+     its `ref` says where: a decision ID (`"D-107"`, `"D-108, D-111"`), or the note or chat it came from (`"note,
+     round 2"`, `"chat 08:24"`). List what *decided* something: round answers, plus notes and chat messages that
+     changed the plan. Leave out chat that only asked a question settled later. Cover every decision the rounds
+     made. A one-round plan simply has a short list: don't pad it. On a page served by the Tracker, each D-NNN opens
+     that decision under its line.
+   - **`example`**: one final example of the result. A drawn sketch for screen work (the `.mk-*` sketch classes, as on
+     round pages), and an `<svg>` flow diagram for the rest (a command, a rule, a flow). Not a screenshot, and only one.
+   - **`tickets`**: how the work splits and where each piece goes. The page draws them twice for now: a **tree** (the
+     feature, with its tickets under it, each tagged with its milestone and area, and checklists under each) and a
+     **board** ("Where they land": each milestone and area, with the new tickets highlighted in it). One piece of work
+     is one ticket. A split's head is `head: true` (it's only a heading), and its tasks have `under: <its id>`.
+   - **`lines`**: anything else Approve writes, in a line or two (a new milestone, the plan change's ID).
+   - **`diff`**: the milestone diff, only for a split or a new milestone. It's folded under the tickets as "Exact file
+     changes": it's no longer the thing being approved.
    ```js
-   thePlan: { lines: ["FEAT-015 becomes planned in the features area, as one piece",
-                      "Its checklist: ☐ small features skip the plan change ☐ the round shows what accepting does"] }
-   // a split or a new milestone also shows the milestone diff:
-   thePlan: { lines: ["FEAT-015 splits into 3 planned tasks in M3: …"], diff: "--- a/milestones/M3.md\n+++ b/milestones/M3.md\n@@ …\n+- …" }
+   thePlan: {
+     decisions: [{ text: "It goes in the features area, with no milestone", ref: "D-110" },
+                 { text: "Show both the tree and the board, for now", ref: "D-108, D-111" }],
+     example: { title: "The result: the plan page", html: `<div class="mk-card">…</div>` },   // or html: `<svg …>…</svg>`
+     lines: ["FEAT-015 becomes planned in the features area, as one piece"],
+     tickets: [{ id: "FEAT-015", title: "…", area: "features", checklist: ["small features skip the plan change", "…"] }] }
+   // a split, or a new milestone:
+   thePlan: { decisions: […], example: {…}, lines: ["New milestone M3 (plan change PC-007)"],
+     tickets: [{ id: "FEAT-015", title: "…", head: true },
+               { id: "TASK-040", title: "…", under: "FEAT-015", milestone: "M3", area: "features", new: true, checklist: ["…"] }, …],
+     diff: "--- a/milestones/M3.md\n+++ b/milestones/M3.md\n@@ …\n+- …" }
    nextOptions: [["approve", "Approve the plan", "Applied at once."], ["change", "Change something", "Say what in the note; I make a revised plan page."]],
    missed: "What would you change?"
    ```
    Neither choice starts selected on a plan page: approving is always a pick.
 3. **When the plan page is sent** (`feedback-<ID>-plan…`): only `APPROVE THE PLAN` applies it, as it was shown
-   (the sent text repeats it under `## The plan (as shown on the page)`). `CHANGE SOMETHING`, or nothing picked,
+   (the sent text repeats it under `## The plan (as shown on the page)`, with its decisions and tickets). The tickets'
+   checklists are the `--build` lines, word for word. `CHANGE SOMETHING`, or nothing picked,
    means a revised plan page from the note (or ask in the item's chat if there's no note). On approve:
    - **One piece, an existing milestone** (no split, no new milestone): run
      `py <skill>/scripts/planner.py plan-feature --repo . --item <ID> --area bugs [--milestone M2] --build "…" [--build "…"] --round <plan page id>`.

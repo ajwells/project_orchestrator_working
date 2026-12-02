@@ -134,6 +134,8 @@ timeline: { stages: [
 
 A round the user skipped questions in gets `skipped: true`.
 
+A plan page (an item's `<ID>-plan`) also carries `thePlan`: the design decisions, one final example, the tickets (drawn as a tree and a board) and the folded diff. See `references/tracker.md`, "A feature's discovery round", step 2.
+
 ## 7. Checklist before publishing
 
 - Build it, then render it headless and look at the screenshot (overflowing code, cramped sketches).
