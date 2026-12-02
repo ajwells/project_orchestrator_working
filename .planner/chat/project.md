@@ -125,3 +125,22 @@ add an item to make it real
 
 ## Claude · 2026-12-02 08:39
 Done: it's **FEAT-018**, "The Build stage on round pages shows the item's real progress", and it's in the inbox. Triage suggests the features area and low priority. **Run a discovery round** is on its card. The main open question is whether round pages read the item live through the server or are rebuilt when it moves on.
+
+## you · 2026-12-02 17:25
+should the plan page just show the final approved plan? It doesn't really seem useful currently
+
+## Claude · 2026-12-02 17:25
+I agree: as it is, the Plan tab mostly shows history. Today it has four parts:
+- **"The full plan page"** links to `/track-plan-2.html`. That's a round page from the very first planning, back when the plan was T0–T6, so it's out of date.
+- **Plan changes**: all 6 (PC-001 to PC-006) are already approved. There's nothing to act on; it's a log.
+- **What a new Claude session reads first**: a setting, not the plan.
+- **The milestones in brief**: only their names, builds and "Done when". It shows M1 (closed) and M2 (finished), and says nothing about the areas, where most work now lives.
+
+What I'd make it, if you want it: **the plan as it stands now**, in one view.
+- The open milestones with their goal ("Done when") and progress.
+- Each area with what's open in it and what's next.
+- A plan change shows on top only while one is waiting for your approval.
+- Approved changes and closed milestones folded under "History".
+- The stale track-plan-2 link replaced by that view itself. The read-order setting moves to a small settings corner.
+
+I haven't changed anything. Say "make it an item" and I'll add it to the inbox, and you can run a discovery round on it.
