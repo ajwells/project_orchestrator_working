@@ -21,8 +21,8 @@ Open questions for the discovery round: what the areas are, whether T0–T6 beco
 
 ## History
 - 2026-12-02 08:01 created by Claude at your request, from the Ask Claude chat
-- 2026-12-02 08:16 Claude made discovery round FEAT-016-discover (you pressed Run a discovery round)
-- 2026-12-02 08:24 you answered round 1 (Keep asking); Claude made round FEAT-016-discover-2
-- 2026-12-02 08:36 you answered round 2 (no next step picked); Claude made a short round FEAT-016-discover-3 (IDs), then the plan
-- 2026-12-02 08:48 you answered round 3 (Propose the plan); Claude made the plan page FEAT-016-plan (new milestone M2, 3 tasks)
+- 2026-12-02 08:04 Claude made discovery round FEAT-016-discover (you pressed Run a discovery round)
+- 2026-12-02 08:09 you answered round 1 (Keep asking); Claude made round FEAT-016-discover-2
+- 2026-12-02 08:13 you answered round 2 (no next step picked); Claude made a short round FEAT-016-discover-3 (IDs), then the plan
+- 2026-12-02 08:17 you answered round 3 (Propose the plan); Claude made the plan page FEAT-016-plan (new milestone M2, 3 tasks)
 - 2026-12-02 08:18 split into tasks through PC-006 (you approved it): links M2, tasks TASK-030, TASK-031, TASK-032

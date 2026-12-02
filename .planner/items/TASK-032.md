@@ -25,8 +25,8 @@ From PC-006's rounds (feature FEAT-016):
 ## History
 - 2026-12-02 08:18 created from plan change PC-006 (you approved it)
 - 2026-12-02 08:19 you pressed Start
-- 2026-12-02 08:56 Claude queued it after TASK-031: you pressed Start on 4 items at once and work goes one at a time
+- 2026-12-02 08:20 Claude queued it after TASK-031: you pressed Start on 4 items at once and work goes one at a time
 - 2026-12-02 08:22 the task in front (TASK-031) started in parallel; now after TASK-030
 - 2026-12-02 08:22 you started it now, in parallel with TASK-030
-- 2026-12-02 09:08 Claude started it in parallel (you pressed Start now, in parallel), in its own worktree, stacked on TASK-030 (it needs the areas)
-- 2026-12-02 09:12 TASK-030 is merged, so it builds on main now
+- 2026-12-02 08:23 Claude started it in parallel (you pressed Start now, in parallel), in its own worktree, stacked on TASK-030 (it needs the areas)
+- 2026-12-02 08:25 TASK-030 is merged, so it builds on main now

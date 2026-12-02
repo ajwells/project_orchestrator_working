@@ -64,9 +64,9 @@ Show **Run a discovery round** on features in **later** as well as inbox and pla
 
 ## History
 - 2026-12-02 08:00 created by Claude at your request, from FEAT-014's chat
-- 2026-12-02 08:03 Claude proposed a fix (you pressed Propose a fix)
+- 2026-12-02 08:00 Claude proposed a fix (you pressed Propose a fix)
 - 2026-12-02 08:01 you approved Claude's fix (Proposed fix · 2026-12-02 08:03)
-- 2026-12-02 08:04 Claude started it on item/FEAT-015-discover-later (the approved fix)
-- 2026-12-02 08:12 Claude finished it: done, waiting for your review
+- 2026-12-02 08:01 Claude started it on item/FEAT-015-discover-later (the approved fix)
+- 2026-12-02 08:03 Claude finished it: done, waiting for your review
 - 2026-12-02 08:03 you verified it
-- 2026-12-02 08:15 merged to main by Claude (you pressed Merge & done)
+- 2026-12-02 08:04 merged to main by Claude (you pressed Merge & done)

@@ -31,12 +31,12 @@ From round FEAT-014-plan:
 ## History
 - 2026-12-01 20:51 created from plan change PC-003 (you approved it)
 - 2026-12-02 08:04 you ran a discovery round, so it moved from later to the inbox
-- 2026-12-02 08:20 Claude made discovery round FEAT-014-discover (you pressed Run a discovery round)
-- 2026-12-02 08:30 you answered round 1 (Keep asking); Claude made round FEAT-014-discover-2
-- 2026-12-02 08:42 you answered round 2 (Propose the plan); Claude made the plan page FEAT-014-plan
+- 2026-12-02 08:05 Claude made discovery round FEAT-014-discover (you pressed Run a discovery round)
+- 2026-12-02 08:11 you answered round 1 (Keep asking); Claude made round FEAT-014-discover-2
+- 2026-12-02 08:16 you answered round 2 (Propose the plan); Claude made the plan page FEAT-014-plan
 - 2026-12-02 08:18 planned through round FEAT-014-plan (you approved the plan): links T3, 6 build line(s) as its checklist; no milestone change
 - 2026-12-02 08:19 you pressed Start
-- 2026-12-02 08:56 Claude queued it after TASK-032: you pressed Start on 4 items at once and work goes one at a time
+- 2026-12-02 08:20 Claude queued it after TASK-032: you pressed Start on 4 items at once and work goes one at a time
 - 2026-12-02 08:22 the task in front (TASK-032) started in parallel; now after TASK-030
 - 2026-12-02 08:22 you started it now, in parallel with TASK-030
-- 2026-12-02 09:08 Claude started it in parallel (you pressed Start now, in parallel), in its own worktree
+- 2026-12-02 08:23 Claude started it in parallel (you pressed Start now, in parallel), in its own worktree

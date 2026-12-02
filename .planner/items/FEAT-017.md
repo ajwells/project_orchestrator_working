@@ -18,7 +18,7 @@ The plan page should open with an overview of the whole plan: every question ask
 
 ## History
 - 2026-12-02 08:17 created by you (quick-add)
-- 2026-12-02 08:50 Claude triaged it: T5, medium
-- 2026-12-02 08:56 Claude made discovery round FEAT-017-discover (you pressed Run a discovery round)
-- 2026-12-02 09:05 Claude added an area to its triage: features (areas came with TASK-030)
-- 2026-12-02 09:20 you answered round 1 (Keep asking); Claude made round FEAT-017-discover-2
+- 2026-12-02 08:18 Claude triaged it: T5, medium
+- 2026-12-02 08:20 Claude made discovery round FEAT-017-discover (you pressed Run a discovery round)
+- 2026-12-02 08:23 Claude added an area to its triage: features (areas came with TASK-030)
+- 2026-12-02 08:26 you answered round 1 (Keep asking); Claude made round FEAT-017-discover-2
