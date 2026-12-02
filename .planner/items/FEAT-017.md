@@ -2,12 +2,11 @@
 id: FEAT-017
 type: feature
 title: on the new discovery plan page, there should be an overview of the entire plan on it as well from all the decisions and questions before showing what it will look like etc.
-status: done
+status: verified
 source: you
 round: FEAT-017-plan.html
 created: 2026-12-02
 area: features
-rank: 1
 branch: item/FEAT-017-plan-page-overview
 ---
 
@@ -57,3 +56,4 @@ From round FEAT-017-plan:
 - 2026-12-02 08:36 you pressed Start
 - 2026-12-02 08:36 Claude started it on item/FEAT-017-plan-page-overview
 - 2026-12-02 08:41 Claude finished it: done, waiting for your review
+- 2026-12-02 08:42 you verified it
