@@ -2,7 +2,7 @@
 id: FEAT-014
 type: feature
 title: Rework Explain so it explains one answer
-status: planned
+status: doing
 related: FEAT-013
 round: FEAT-014-plan.html
 source: PC-003
@@ -10,6 +10,8 @@ created: 2026-12-01
 seed: pc:PC-003:later:1
 links: T3
 rank: 1
+branch: item/FEAT-014-rework-explain-so-it-explains
+worktree: D:\claude\planning_skill-worktrees\FEAT-014
 ---
 
 ## What it is
@@ -37,3 +39,4 @@ From round FEAT-014-plan:
 - 2026-12-02 08:56 Claude queued it after TASK-032: you pressed Start on 4 items at once and work goes one at a time
 - 2026-12-02 08:22 the task in front (TASK-032) started in parallel; now after TASK-030
 - 2026-12-02 08:22 you started it now, in parallel with TASK-030
+- 2026-12-02 09:08 Claude started it in parallel (you pressed Start now, in parallel), in its own worktree
