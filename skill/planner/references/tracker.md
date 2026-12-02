@@ -36,7 +36,7 @@ Markdown with a small header. One `key: value` per line; lists are comma-separat
 id: BUG-014
 type: bug                      # bug · feature · task
 title: CRC mismatch after 0x7D 0x5E
-status: inbox                  # inbox → planned → doing → done → verified (or later, dismissed, merged)
+status: inbox                  # inbox → planned → doing → done → verified (or later, dismissed, merged; split: see below)
 links: R2.2, M1                # requirements and milestones
 priority: high                 # high · medium · low
 effort: S                      # S · M · L (Claude guesses, the user adjusts)
@@ -163,7 +163,10 @@ Plan tab, and approved changes are kept in a change log.
 1. **On `planner-discover-<ID>`:** build a short round about that feature, as in SKILL.md ("A round,
    start to finish"): playback first (what you take the feature to be, from the item, its chat and
    explanation), then 2–4 questions about what it should do, where it fits the milestones, and what
-   "done" means for it. Use the board name `<ID>-discover` (the round's `id`, so the page is
+   "done" means for it. **Decide whether it's one piece of work or several** and say so in the playback:
+   most features are one piece ("one change to the strip"), and then the feature itself is what gets built.
+   Only when it really splits (parts that could ship and be reviewed on their own), name the parts in a
+   playback line ("this splits into 3: …") so the user confirms or changes the split. Use the board name `<ID>-discover` (the round's `id`, so the page is
    `<ID>-discover.html`), and link it from the item: `round: <ID>-discover.html` in the header, plus a
    history line. Tell the user in a line or two where the round is.
    Always set `round:` on the item as soon as a round is ready, including a follow-up round (`<ID>-discover-2.html`, …): the newest round wins, and the page's "Open the discovery round" link and waiting line go by it.
@@ -177,6 +180,7 @@ Plan tab, and approved changes are kept in a change log.
    item: FEAT-012
    title: Add replay export to M2           # optional, one line
    status: proposed                         # proposed · approved · rejected
+   split: no                                # yes only when the round confirmed several pieces
    made: 2026-11-30 14:05
    ---
 
@@ -204,7 +208,7 @@ Plan tab, and approved changes are kept in a change log.
    `## Change` is a unified diff against the current `.planner/milestones/*.md`, paths relative to
    `.planner`, one `diff --git` header per file (as `git diff --no-index` writes it); a new milestone is
    a `new file` diff. Ideas the user wants to look into later go in `## Later`, one bullet each, never in the
-   milestone's "What gets built" (those lines become tasks). Change only milestone files, and nothing yet: the diff is a proposal. Finish the
+   milestone's "What gets built" (those lines become the feature's checklist, or its tasks with `split: yes`). Change only milestone files, and nothing yet: the diff is a proposal. Finish the
    round's status with `--state done` and say in the terminal that the change waits on the Plan tab.
    If the answers don't change the plan, write no plan change: say so on the item (history line) and in the terminal.
 3. **When the user approves** (`planner-planchange-<PC>`, `note: approve`), run
@@ -212,10 +216,16 @@ Plan tab, and approved changes are kept in a change log.
    so it turns the plan into work in one go, and is safe to rerun:
    - applies the diff from the repo root into `.planner` (stops if a milestone changed since: then redo the diff as a
      new plan change instead of forcing it);
-   - one **planned task** per "What gets built" line the change added, linked to that milestone, with
-     `part_of: <feature>` and a `## What it is` from the line and `## Why` (same keys as `seed`, so seeding never repeats them);
+   - **`split: no`** (one piece, the default): **no task**. The **feature** leaves Triage as the work itself:
+     `status: planned` with a rank, the milestone in `links:`, and the build lines the change added copied into it
+     as a `## What gets built` checklist. The user starts, reviews and verifies the feature like any other item.
+   - **`split: yes`**: one **planned task** per "What gets built" line the change added, linked to that milestone, with
+     `part_of: <feature>` and a `## What it is` from the line and `## Why` (same keys as `seed`, so seeding never repeats
+     them). The feature gets `tasks:` and **`status: split`**: it's only their heading. The page shows it once, above its
+     tasks, with no ▶ Start; milestones count its tasks, not the feature; and when the user verifies the last task, the
+     page sets the feature to `verified` itself ("all its tasks verified"). Never start or finish a `split` feature
+     yourself: work on its tasks. (An older feature with `tasks:` but another status is shown the same way.)
    - each `## Later` bullet becomes a **backlog feature** (`status: later`, `related: <feature>`);
-   - the **feature** leaves Triage: `status: planned`, the milestone in `links:`, its tasks in `tasks:`;
    - a history line on the plan change, and one line in `.planner/plan-changes/CHANGELOG.md`:
      `- YYYY-MM-DD · PC-001 · FEAT-012 · one-line summary → TASK-024, TASK-025, FEAT-013`. The Plan tab shows the log
      newest first, with the items as links.

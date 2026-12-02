@@ -118,6 +118,13 @@ def bullets(body, heading):
     return [re.sub(r"^\s*[-*]\s+", "", l) for l in (m.group(1).splitlines() if m else []) if re.match(r"^\s*[-*]\s+", l)]
 
 
+def built_keys(h, body):
+    """BUG-018: the seed keys of the build lines a one-piece feature carries as its `## What gets built` checklist,
+    so neither seed nor a rerun of plan-change makes a task for a line the feature itself covers."""
+    lines = [re.sub(r"^\[[ xX]\]\s*", "", b) for b in bullets(body, "What gets built")]
+    return {f"plan:{ms.strip()}:{l}" for ms in (h.get("links") or "").split(",") if ms.strip() for l in lines}
+
+
 def repo_files(repo):
     try:
         out = subprocess.run(["git", "-C", repo, "ls-files"], capture_output=True, text=True, check=True).stdout
@@ -142,9 +149,10 @@ def seed(args):
     existing, used, planned = set(), {}, 0
     for f in os.listdir(items_dir):
         if f.endswith(".md"):
-            h, _ = read_doc(os.path.join(items_dir, f))
+            h, b = read_doc(os.path.join(items_dir, f))
             if h:
                 existing.add(h.get("seed", ""))
+                existing |= built_keys(h, b)
                 pre, _, n = h.get("id", "").partition("-")
                 if n.isdigit():
                     used[pre] = max(used.get(pre, 0), int(n))
@@ -216,6 +224,14 @@ def add_history(text, line):
     return text.rstrip("\n") + f"\n- {line}\n"
 
 
+def heading(h, ids):
+    """BUG-018: a feature split into tasks (status split, or an older feature whose `tasks:` exist) is only their
+    heading: never started, not counted in a milestone; it closes with its last task."""
+    if h.get("type") != "feature":
+        return False
+    return h.get("status") == "split" or any(t.strip() in ids for t in (h.get("tasks") or "").split(",") if t.strip())
+
+
 def plan_change(args):
     """Apply an approved plan change: the milestone diff (from the repo root, into .planner), its "## Later" ideas as
     backlog features (status: later), and the feature itself under the milestone. BUG-018: discovery decides whether
@@ -274,10 +290,12 @@ def plan_change(args):
     existing, used, planned = {}, {}, 0
     for fn in os.listdir(items_dir):
         if fn.endswith(".md"):
-            h, _ = read_doc(os.path.join(items_dir, fn))
+            h, b = read_doc(os.path.join(items_dir, fn))
             if h:
                 if h.get("seed"):
                     existing[h["seed"]] = h.get("id", "")
+                for k in built_keys(h, b):
+                    existing.setdefault(k, h.get("id", ""))
                 pre, _, n = h.get("id", "").partition("-")
                 if n.isdigit():
                     used[pre] = max(used.get(pre, 0), int(n))
@@ -615,9 +633,10 @@ def session_start(args):
                     ms.append(h)
         ms.sort(key=lambda m: int(m.get("order", 0) or 0) if str(m.get("order", "0")).isdigit() else 0)
         out, cur = [], None
-        for m in ms:
-            mine = [h for h, _ in its if h.get("status") not in ("inbox", "later", "dismissed", "merged")
-                    and m["id"] in [x.strip() for x in h.get("links", "").split(",")]]
+        ids = {h.get("id") for h, _ in its}
+        for m in ms:   # BUG-018: a feature split into tasks is their heading: its tasks count, not the feature
+            mine = [h for h, _ in its if h.get("status") not in ("inbox", "later", "dismissed", "merged", "split")
+                    and not heading(h, ids) and m["id"] in [x.strip() for x in h.get("links", "").split(",")]]
             closed = sum(1 for h in mine if h.get("status") in ("done", "verified"))
             here_ = cur is None and closed < len(mine)
             cur = m["id"] if here_ else cur
