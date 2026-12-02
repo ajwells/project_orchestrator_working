@@ -1649,6 +1649,11 @@
     UI.stripOpen = false; saveUI();
     const el = app.querySelector(".strip"); if (el) el.outerHTML = strip();
   });
+  document.addEventListener("click", e => {   /* BUG-026: a click outside the list (and its ▾ all N button) closes it */
+    if (!UI.stripOpen || e.target.closest(".sall, .sdrop")) return;
+    UI.stripOpen = false; saveUI();
+    const el = app.querySelector(".strip"); if (el) el.outerHTML = strip();
+  });
   app.addEventListener("click", e => {   /* TASK-027: Wrap up (any [data-wrapup], also the context meter's suggestion) and Cancel */
     const b = e.target.closest("[data-wrapup], [data-wrapcancel]"); if (!b) return;
     if ("wrapcancel" in b.dataset) {
