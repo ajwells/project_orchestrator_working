@@ -1,0 +1,22 @@
+{
+  "pb": {},
+  "pbfix": {},
+  "a": {
+    "q2": "add both tree and board for now"
+  },
+  "chips": {
+    "q1": [
+      "final"
+    ],
+    "q3": [
+      "fold"
+    ]
+  },
+  "next": "ask",
+  "flag": {},
+  "fnote": {},
+  "rank": {},
+  "pairs": {},
+  "explain": {},
+  "xpending": {}
+}

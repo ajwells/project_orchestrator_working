@@ -4,7 +4,7 @@ type: feature
 title: on the new discovery plan page, there should be an overview of the entire plan on it as well from all the decisions and questions before showing what it will look like etc.
 status: inbox
 source: you
-round: FEAT-017-discover-2.html
+round: FEAT-017-discover-3.html
 created: 2026-12-02
 suggest_area: features
 suggest_links: T5
@@ -22,3 +22,4 @@ The plan page should open with an overview of the whole plan: every question ask
 - 2026-12-02 08:20 Claude made discovery round FEAT-017-discover (you pressed Run a discovery round)
 - 2026-12-02 08:23 Claude added an area to its triage: features (areas came with TASK-030)
 - 2026-12-02 08:26 you answered round 1 (Keep asking); Claude made round FEAT-017-discover-2
+- 2026-12-02 08:29 you answered round 2 (Keep asking); Claude made a short round FEAT-017-discover-3 (where it goes)
