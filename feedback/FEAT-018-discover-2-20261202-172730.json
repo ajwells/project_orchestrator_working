@@ -1,0 +1,22 @@
+{
+  "pb": {},
+  "pbfix": {},
+  "a": {
+    "q1": "show a side by side example of the current tracker page and a new one"
+  },
+  "chips": {
+    "q2": [
+      "fold"
+    ],
+    "q1": [
+      "embed"
+    ]
+  },
+  "next": "ask",
+  "flag": {},
+  "fnote": {},
+  "rank": {},
+  "pairs": {},
+  "explain": {},
+  "xpending": {}
+}

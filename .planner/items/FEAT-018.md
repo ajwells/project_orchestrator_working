@@ -9,7 +9,7 @@ suggest_area: features
 suggest_priority: low
 suggest_type: feature
 suggest_why: It's on the plan page, next to FEAT-017's work. Low because nothing is broken: the Build stage just always says "not started", even for merged items.
-round: FEAT-018-discover-2.html
+round: FEAT-018-discover-3.html
 ---
 
 ## What it is
@@ -25,3 +25,4 @@ Open questions for a discovery round:
 - 2026-12-02 08:39 made from your project chat ("add an item to make it real"); in the inbox
 - 2026-12-02 08:43 you ran a discovery round; Claude made FEAT-018-discover (4 questions)
 - 2026-12-02 17:22 you answered round 1 (Keep asking); Claude made FEAT-018-discover-2 (2 questions, from your Q2 note)
+- 2026-12-02 17:29 you answered round 2 (Keep asking: show it side by side); Claude made FEAT-018-discover-3 with screenshots of today's item page and the embedded prototype
