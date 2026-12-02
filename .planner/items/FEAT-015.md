@@ -15,5 +15,32 @@ suggest_why: It's part of T5's feature flow (discovery round → plan page). Tod
 ## What it is
 Show **Run a discovery round** on features in **later** as well as inbox and planned. Pressing it on a later feature moves the feature to the inbox and starts the round, so you don't have to change its status by hand first. You asked for it in FEAT-014's chat (2026-12-02 07:59).
 
+## Proposed fix · 2026-12-02 08:03
+```html
+<svg viewBox="0 0 640 120" xmlns="http://www.w3.org/2000/svg" font-size="13">
+<defs><marker id="a15" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="currentColor"/></marker></defs>
+<rect x="5" y="40" width="120" height="40" rx="6" fill="none" stroke="currentColor" stroke-dasharray="4 3"/><text x="65" y="65" text-anchor="middle" fill="currentColor">later</text>
+<rect x="180" y="40" width="140" height="40" rx="6" fill="none" stroke="currentColor"/><text x="250" y="58" text-anchor="middle" fill="currentColor">you press Run a</text><text x="250" y="73" text-anchor="middle" fill="currentColor">discovery round</text>
+<rect x="375" y="40" width="110" height="40" rx="6" fill="none" stroke="currentColor"/><text x="430" y="65" text-anchor="middle" fill="currentColor">inbox</text>
+<rect x="530" y="40" width="105" height="40" rx="6" fill="none" stroke="currentColor"/><text x="582" y="65" text-anchor="middle" fill="currentColor">round made</text>
+<path d="M125,60 L178,60" stroke="currentColor" fill="none" marker-end="url(#a15)"/>
+<path d="M320,60 L373,60" stroke="currentColor" fill="none" marker-end="url(#a15)"/>
+<path d="M485,60 L528,60" stroke="currentColor" fill="none" marker-end="url(#a15)"/>
+<text x="347" y="30" text-anchor="middle" fill="currentColor" font-size="11">page moves it, history line</text>
+<text x="507" y="30" text-anchor="middle" fill="currentColor" font-size="11">planner-discover</text>
+</svg>
+```
+- **Show the button on later features too:** in `skill/planner/assets/tracker.html:869` (`discoverBit`), allow `later` as well as `inbox` and `planned`. On a later feature, the tooltip adds "moves it to the inbox first".
+- **Move it to the inbox on press:** in the click handler at `tracker.html:2171`, when the item is `later`, first call `change(id, {status: "inbox"}, "you ran a discovery round, so it moved from later to the inbox")`, then `askClaude("discover", id)` as today, both inside the same `run(...)`. The toast says "FEAT-014 moved to the inbox; asked Claude for a discovery round".
+- **The repo's copy:** make the same edit in `.planner/planner.html`, the copy the Tracker serves.
+- **Docs:** one line in `references/tracker.md` (the `planner-discover` row): on a later feature, the page has already moved it to the inbox, so the round handles it like any inbox feature.
+
+**Why this one:** you never have to make a separate status edit, and the move is visible: a history line on the item, plus the item turns up in the inbox while the round is pending. Nothing changes on my side, because a discover event on an inbox feature already works.
+
+**Risks:** pressing it by mistake takes a feature out of later. That's undone by pressing **Later** on its inbox card. It also gets triaged once it's in the inbox, which is normal for any inbox feature.
+
+**How I'd test it:** open FEAT-014 (later, no round yet) in the Tracker. Check that the button shows, press it, then check: status is inbox, there's a history line, an event `planner-discover-FEAT-014` arrives, and the "Claude is making a discovery round" note shows. Also check that inbox and planned features look the same as before, and that a later bug shows no button.
+
 ## History
 - 2026-12-02 08:00 created by Claude at your request, from FEAT-014's chat
+- 2026-12-02 08:03 Claude proposed a fix (you pressed Propose a fix)
