@@ -69,3 +69,4 @@ Show **Run a discovery round** on features in **later** as well as inbox and pla
 - 2026-12-02 08:04 Claude started it on item/FEAT-015-discover-later (the approved fix)
 - 2026-12-02 08:12 Claude finished it: done, waiting for your review
 - 2026-12-02 08:03 you verified it
+- 2026-12-02 08:15 merged to main by Claude (you pressed Merge & done)
