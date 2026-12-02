@@ -102,3 +102,8 @@ Done: it's **FEAT-016**, "Areas that never close, milestones that close once", a
 
 ## you · 2026-12-02 08:24
 why does FEAT-014 status say making a discovery round when it should be updating code
+
+## Claude · 2026-12-02 08:26
+That was my mistake, not FEAT-014's real state. When I made FEAT-014's discovery round, I reported the step "making the discovery round" on FEAT-014 and never closed it for that item. I only cleared the strip as a whole, which doesn't end an item's own step list. So when FEAT-014 started, its live panel still showed that old step as the latest one, until its helper reported its first real step a minute later ("Reading the explain and answer-box code").
+
+I've removed the stale "making the discovery round" step from FEAT-014, FEAT-016 and FEAT-017, so their timelines only show real work. From now on I end each item's step with `progress --item <ID> --done`. I've logged that as a lesson for you to OK.
