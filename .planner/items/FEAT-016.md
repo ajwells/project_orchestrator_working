@@ -4,7 +4,7 @@ type: feature
 title: Areas that never close, milestones that close once
 status: inbox
 source: you
-round: FEAT-016-discover.html
+round: FEAT-016-discover-2.html
 created: 2026-12-02
 suggest_links: T5
 suggest_priority: medium
@@ -20,3 +20,4 @@ Open questions for the discovery round: what the areas are, whether T0–T6 beco
 ## History
 - 2026-12-02 08:01 created by Claude at your request, from the Ask Claude chat
 - 2026-12-02 08:16 Claude made discovery round FEAT-016-discover (you pressed Run a discovery round)
+- 2026-12-02 08:24 you answered round 1 (Keep asking); Claude made round FEAT-016-discover-2

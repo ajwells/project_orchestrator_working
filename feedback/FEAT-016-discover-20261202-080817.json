@@ -1,0 +1,35 @@
+{
+  "pb": {},
+  "pbfix": {},
+  "a": {
+    "q1": "suggest other name for areas likes epics or something else"
+  },
+  "chips": {
+    "q1": [
+      "both"
+    ],
+    "q2": [
+      "Triage + Needs you (T1)",
+      "Starting, branches, merging (T2)",
+      "Bugs + proof: Findings, proposals, evidence (T3)",
+      "Features: discovery, plan pages, plan changes (T5)"
+    ],
+    "q3": [
+      "goal-top"
+    ],
+    "q4": [
+      "The roadmap shows T0–T6 closed and the open work under areas",
+      "A big feature still gets a plan change into a milestone",
+      "A new session's summary lists areas, not T0–T6 counts",
+      "Existing items all have an area after the move",
+      "A new bug is triaged to an area, and no closed milestone reopens"
+    ]
+  },
+  "next": "ask",
+  "flag": {},
+  "fnote": {},
+  "rank": {},
+  "pairs": {},
+  "explain": {},
+  "xpending": {}
+}
