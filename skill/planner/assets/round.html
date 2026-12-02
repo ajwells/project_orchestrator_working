@@ -383,14 +383,15 @@
   const NEXT = ROUND.nextOptions || [["ask", "Keep asking", "Another round of questions, based on these answers."],
                                      ["plan", "I'm ready: draft the plan", "Move on to requirements and a plan with what you know."]];
   const save = () => { localStorage.setItem(KEY, JSON.stringify(S)); summary(); };
-  /* BUG-023: ROUND.ifAccept = { title?, lines: [...], diff?: "unified diff text" } is what the plan option does, exactly:
-     for a one-piece feature, the item planned with its checklist; for a split or a new milestone, the milestone diff too */
-  const IA = ROUND.ifAccept || null;
+  /* BUG-023: a plan page (after a discovery round's Propose the plan) carries ROUND.thePlan = { title?, lines: [...],
+     diff?: "unified diff text" }: exactly what Approve the plan writes. For a one-piece feature, the item planned with
+     its checklist; for a split or a new milestone, the milestone diff too. */
+  const IA = ROUND.thePlan || ROUND.ifAccept || null;
   function ifAcceptHtml() {
     if (!IA) return "";
-    const pk = (NEXT.find(([k]) => k === "plan") || [])[1] || "the plan option";
+    const pk = (NEXT.find(([k]) => k === "approve" || k === "plan") || [])[1] || "approving it";
     const diff = IA.diff ? `<pre>${String(IA.diff).split("\n").map(l => `<span class="${/^\+(?!\+\+)/.test(l) ? "add" : /^-(?!--)/.test(l) ? "del" : ""}">${esc(l)}</span>`).join("\n")}</pre>` : "";
-    return `<div class="ifacc"><div class="ifh">${esc(IA.title || `If you accept (${pk})`)}</div>${(IA.lines || []).length ? `<ul>${IA.lines.map(l => `<li>${esc(l)}</li>`).join("")}</ul>` : ""}${diff}</div>`;
+    return `<div class="ifacc"><div class="ifh">${esc(IA.title || `The plan · what ${pk} writes`)}</div>${(IA.lines || []).length ? `<ul>${IA.lines.map(l => `<li>${esc(l)}</li>`).join("")}</ul>` : ""}${diff}</div>`;
   }
   document.title = `${ROUND.project} · ${ROUND.label}`;
 
@@ -484,7 +485,7 @@
           ${q.other ? `<input type="text" data-a="${q.id}" placeholder="Other, or a note…" value="${esc(S.a[q.id] || "")}">` : ""}`
           : `<textarea class="${q.mono ? "mono" : ""}" data-a="${q.id}" placeholder="${esc(q.placeholder || "")}">${esc(S.a[q.id] || "")}</textarea>`}</div>`).join("")}
       <div class="card"><h2>${esc(ROUND.missed)}</h2><textarea data-a="missed" placeholder="Optional">${esc(S.a.missed || "")}</textarea></div>
-      <div class="card"><h2>What next?</h2><p class="why">${esc(ROUND.nextWhy || "I'll tell you when I think I understand enough to plan, but you decide when that happens.")}</p>
+      <div class="card"><h2>What next?</h2><p class="why">${esc(ROUND.nextWhy || (IA ? "Approving writes exactly what's shown below, and nothing else." : "I'll tell you when I think I understand enough to plan, but you decide when that happens."))}</p>
         ${typeof P.confidence === "number" ? `<div class="conf nx">How well I understand the project: <span class="meter"><i style="width:${P.confidence}%"></i></span>${P.confidence < 50 ? "not enough to plan yet" : P.confidence < 80 ? "getting there" : "I think I could suggest a plan"}${P.gaps ? `<br>${esc(P.gaps)}` : ""}</div>` : ""}
         ${ifAcceptHtml()}
         <div class="next" style="grid-template-columns:repeat(${NEXT.length},1fr)">${NEXT.map(([k, t, s]) =>
@@ -549,7 +550,7 @@
       fl.forEach(k => L.push(`- ${PL[k] || k}${(S.fnote[k] || "").trim() ? `\n    change: ${S.fnote[k].trim()}` : ""}`));
       L.push(""); }
     if (T("missed")) L.push(`## You should also ask about`, T("missed"), "");
-    if (IA) { L.push("## If you accept (as shown on the page)"); (IA.lines || []).forEach(l => L.push(`- ${l}`)); if (IA.diff) L.push("```diff", String(IA.diff).trim(), "```"); L.push(""); }
+    if (IA) { L.push("## The plan (as shown on the page)"); (IA.lines || []).forEach(l => L.push(`- ${l}`)); if (IA.diff) L.push("```diff", String(IA.diff).trim(), "```"); L.push(""); }
     const nx = NEXT.find(([k]) => k === S.next);
     L.push(`## Next step: ${nx ? `${nx[1].toUpperCase()}: ${nx[2]}` : "(not chosen; ask the user before doing anything big)"}`);
     return L.join("\n");

@@ -160,13 +160,14 @@ after handling every event**, or the page shows Claude as not connected.
 A new feature gets its own short round of questions before it's planned. The plan (the milestones) is the
 project's shape: built in the first long discovery, and after that it only changes for big things. So (BUG-023):
 
-- **A small feature** (one piece of work) needs **no plan change**. Its round ends in **Make the plan**, and the
-  feature is planned straight away: linked to (and counted in) an existing milestone, with its build lines as its
-  own checklist. The milestone files aren't touched.
+- **Discovery rounds only ask.** Their choices are **Keep asking** (the default) and **Propose the plan**.
+- **Propose the plan** gets a short **plan page**: the plan made from all the answers, showing exactly what will be
+  written. Its choices are **Approve the plan** (applied at once) and **Change something** (a note, then a revised
+  plan page). There's no second stop on the Plan tab: that tab is the record of what changed.
+- **A small feature** (one piece of work) needs **no plan change**: approving its plan plans the feature, linked to
+  (and counted in) an existing milestone, with its build lines as its own checklist. The milestone files aren't touched.
 - **A big feature** (it splits into tasks) **or a new milestone** changes the plan: a **plan change**, a diff of the
-  milestone files, kept in the change log on the Plan tab.
-- Either way, **the round shows exactly what accepting it does** ("If you accept"), and **Make the plan on the round
-  is the approval**. There's no second stop on the Plan tab: that tab is the record of what changed.
+  milestone files, applied when the plan is approved and kept in the change log on the Plan tab.
 
 1. **On `planner-discover-<ID>`:** build a short round about that feature, as in SKILL.md ("A round,
    start to finish"): playback first (what you take the feature to be, from the item, its chat and
@@ -177,30 +178,38 @@ project's shape: built in the first long discovery, and after that it only chang
    playback line ("this splits into 3: …") so the user confirms or changes the split. Use the board name `<ID>-discover` (the round's `id`, so the page is
    `<ID>-discover.html`), and link it from the item: `round: <ID>-discover.html` in the header, plus a
    history line. Tell the user in a line or two where the round is.
-   **Show what accepting does.** Every discovery round carries `ifAccept` (the page shows it in the "What next?" card,
-   next to the choices, and sends it back with the answers), written from what you know so far, and the plan option
-   is `["plan", "Make the plan", "…"]`. What it shows is exactly what you'll write if the user picks it, so keep it
-   concrete:
-   ```js
-   ifAccept: { lines: ["FEAT-015 becomes planned in T5 (counted there), as one piece",
-                       "Its checklist: ☐ small features skip the plan change ☐ the round shows what accepting does"] }
-   // a split or a new milestone also shows the milestone diff:
-   ifAccept: { lines: ["FEAT-015 splits into 3 planned tasks in T5: …"], diff: "--- a/milestones/T5.md\n+++ b/milestones/T5.md\n@@ …\n+- …" }
-   ```
-   A follow-up round shows it again, updated by the answers so far. Name the round's stages
-   `Discover` → `Plan` (note: "Make the plan") → `Build`.
+   A discovery round's choices are `nextOptions: [["ask", "Keep asking", "…"], ["plan", "Propose the plan", "…"]]`, and
+   it shows no plan. Name the round's stages `Discover` → `Plan` (note: "you approve it") → `Build`.
    Always set `round:` on the item as soon as a round is ready, including a follow-up round (`<ID>-discover-2.html`, …): the newest round wins, and the page's "Open the discovery round" link and waiting line go by it.
-2. **When that round is sent** (`feedback-<ID>-discover`): handle it as any sent round (status
-   messages while you work). Then go by its `## Next step` line: only the plan option (`MAKE THE PLAN`) plans
-   anything; anything else means another short round built on the answers.
+2. **When a discovery round is sent** (`feedback-<ID>-discover…`): handle it as any sent round (status messages
+   while you work). Then go by its `## Next step` line: only `PROPOSE THE PLAN` leads on; anything else means
+   another short round built on the answers.
+   **Propose the plan → the plan page.** Build a short round `<ID>-plan` (page `<ID>-plan.html`; a revision is
+   `<ID>-plan-2.html`, …) in the `Plan` stage, and set `round:` on the item to it (the item's link then reads
+   "Open the plan"). Its playback is what you heard across the rounds (2–4 lines), it usually has no questions
+   (`questions: []`), and it carries `thePlan`, which the page shows in the "What next?" card and sends back:
+   exactly what you'll write when the user approves it, from all the answers:
+   ```js
+   thePlan: { lines: ["FEAT-015 becomes planned in T5 (counted there), as one piece",
+                      "Its checklist: ☐ small features skip the plan change ☐ the round shows what accepting does"] }
+   // a split or a new milestone also shows the milestone diff:
+   thePlan: { lines: ["FEAT-015 splits into 3 planned tasks in T5: …"], diff: "--- a/milestones/T5.md\n+++ b/milestones/T5.md\n@@ …\n+- …" }
+   nextOptions: [["approve", "Approve the plan", "Applied at once."], ["change", "Change something", "Say what in the note; I make a revised plan page."]],
+   missed: "What would you change?"
+   ```
+   Neither choice starts selected on a plan page: approving is always a pick.
+3. **When the plan page is sent** (`feedback-<ID>-plan…`): only `APPROVE THE PLAN` applies it, as it was shown
+   (the sent text repeats it under `## The plan (as shown on the page)`). `CHANGE SOMETHING`, or nothing picked,
+   means a revised plan page from the note (or ask in the item's chat if there's no note). On approve:
    - **One piece, an existing milestone** (no split, no new milestone): run
-     `py <skill>/scripts/planner.py plan-feature --repo . --item <ID> --milestone T5 --build "…" [--build "…"] --round <round id>`.
+     `py <skill>/scripts/planner.py plan-feature --repo . --item <ID> --milestone T5 --build "…" [--build "…"] --round <plan page id>`.
      It plans the feature (status `planned`, a rank, the milestone in `links:`, the build lines as its
-     `## What gets built` checklist, the triage suggestions cleared) and touches no milestone file. Use the lines the
-     round's "If you accept" showed, adjusted only by the user's notes in that same round. Ideas for later become
+     `## What gets built` checklist, the triage suggestions cleared) and touches no milestone file. Use exactly the
+     lines the plan page showed. Ideas for later become
      `later` features (`related: <ID>`) as below. No plan change, nothing on the Plan tab.
-   - **A split, or a new milestone:** write the plan change below with `status: approved` (pressing Make the plan was
-     the approval; add `approved_in: <round id>`) and apply it straight away with `plan-change --apply` (step 3). It
+   - **A split, or a new milestone:** write the plan change below with `status: approved` (Approve the plan was
+     the approval; add `approved_in: <plan page id>`, and the same diff the page showed) and apply it straight away
+     with `plan-change --apply` (step 4). It
      shows in the Plan tab's change log.
    Finish the round's status with `--state done` and say in the terminal what was planned.
 
@@ -243,7 +252,7 @@ project's shape: built in the first long discovery, and after that it only chang
    milestone's "What gets built" (those lines become the feature's checklist, or its tasks with `split: yes`). Change only milestone files.
    A plan change written outside a round (`status: proposed`, e.g. the user asked in a chat) still waits on the
    Plan tab for ✓ Approve / Not this…, as below.
-3. **Applying it** (straight after a round's Make the plan, or on `planner-planchange-<PC>` with `note: approve`), run
+4. **Applying it** (straight after Approve the plan, or on `planner-planchange-<PC>` with `note: approve`), run
    `py <skill>/scripts/planner.py plan-change --repo . --apply PC-001`. The approval is the user's planning decision,
    so it turns the plan into work in one go, and is safe to rerun:
    - applies the diff from the repo root into `.planner` (stops if a milestone changed since: then redo the diff as a
@@ -262,7 +271,7 @@ project's shape: built in the first long discovery, and after that it only chang
      `- YYYY-MM-DD · PC-001 · FEAT-012 · one-line summary → TASK-024, TASK-025, FEAT-013`. The Plan tab shows the log
      newest first, with the items as links.
    Then read the tasks it made and improve each `## What it is` from the rounds' answers if the line alone is thin.
-4. **When the user turns it down** (`note` is their reason, `status: rejected`): change nothing in
+5. **When the user turns it down** (`note` is their reason, `status: rejected`): change nothing in
    the milestones and don't log it. Read the note; answer with a history line on the plan change, or a
    new plan change if the note says what to do instead, or another short round if it's unclear.
 

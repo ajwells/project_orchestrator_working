@@ -322,7 +322,7 @@ def retype(args):
 
 
 def plan_feature(args):
-    """BUG-023: a one-piece feature whose discovery round you ended with Make the plan: planned straight away, linked to
+    """BUG-023: a one-piece feature whose plan page you approved (after its discovery rounds): planned straight away, linked to
     (and counted in) its milestone, with the round's build lines as its `## What gets built` checklist. No milestone
     edit and no plan change: those are for a feature that splits into tasks, or a new milestone. Safe to rerun."""
     repo = os.path.abspath(args.repo)
@@ -357,7 +357,7 @@ def plan_feature(args):
         block += "".join(f"- [ ] {l}\n" for l in lines) + "\n"
         ft = ft.replace("\n## History", "\n" + block + "## History", 1) if "\n## History" in ft else ft.rstrip("\n") + "\n\n" + block
     if ft != before:
-        ft = add_history(ft, f"{stamp} planned through {('round ' + args.round) if args.round else 'its discovery round'} (you pressed Make the plan): "
+        ft = add_history(ft, f"{stamp} planned through {('round ' + args.round) if args.round else 'its discovery round'} (you approved the plan): "
                              f"links {links}" + (f", {len(lines)} build line(s) as its checklist" if lines else "") + "; no milestone change")
         with open(fp, "w", encoding="utf-8", newline="\n") as f:
             f.write(ft)
@@ -1540,12 +1540,12 @@ def main():
     rt = sub.add_parser("retype", help="an item whose type changed gets the next ID of its new type (moves its files, keeps was:)")
     rt.add_argument("--repo", default=".")
     rt.add_argument("--item", required=True)
-    pf = sub.add_parser("plan-feature", help="a one-piece feature's round ended in Make the plan: plan it now (no milestone edit, no plan change)")
+    pf = sub.add_parser("plan-feature", help="a one-piece feature's plan page was approved: plan it now (no milestone edit, no plan change)")
     pf.add_argument("--repo", default=".")
     pf.add_argument("--item", required=True)
     pf.add_argument("--milestone", required=True, help="the milestone it's linked to and counted in")
     pf.add_argument("--build", action="append", help="a line of its 'What gets built' checklist (repeatable)")
-    pf.add_argument("--round", help="the round it came from, for the history line")
+    pf.add_argument("--round", help="the plan page it came from, for the history line")
     lr = sub.add_parser("log-round", help="a sent round's answers -> accepted decisions (safe to rerun)")
     lr.add_argument("--repo", required=True)
     lr.add_argument("--feedback", required=True, nargs="+", help="the round's feedback .md file(s)")
