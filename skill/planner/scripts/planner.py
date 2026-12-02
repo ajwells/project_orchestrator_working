@@ -217,9 +217,13 @@ def add_history(text, line):
 
 
 def plan_change(args):
-    """Apply an approved plan change: the milestone diff (from the repo root, into .planner), then one planned
-    task per "What gets built" line it added, its "## Later" ideas as backlog features (status: later), and the
-    feature itself planned under the milestone. Safe to rerun: nothing is made twice."""
+    """Apply an approved plan change: the milestone diff (from the repo root, into .planner), its "## Later" ideas as
+    backlog features (status: later), and the feature itself under the milestone. BUG-018: discovery decides whether
+    the feature is one piece of work or several (`split:` in the plan change's header, `no` by default):
+    - split: no  -> no task: the feature itself is planned, with the build lines as its `## What gets built` checklist;
+    - split: yes -> one planned task per "What gets built" line it added (`part_of:` the feature), and the feature
+                    becomes `status: split`: the heading of its tasks, never started itself, closed with its last task.
+    A plan change without a feature (`item:`) still makes one task per line. Safe to rerun: nothing is made twice."""
     repo = os.path.abspath(args.repo)
     root = os.path.join(repo, ".planner")
     pid = args.apply
@@ -233,6 +237,7 @@ def plan_change(args):
     diff = (m.group(1) + "\n") if m else ""
     stamp = datetime.now().strftime("%Y-%m-%d %H:%M")
     feature = pc_h.get("item", "")
+    split = (pc_h.get("split") or "no").strip().lower() in ("yes", "true", "1")
 
     # 1. the milestone diff, unless it's already in
     if diff.strip():
@@ -299,7 +304,7 @@ def plan_change(args):
         return iid
 
     why = bullets(pc_body, "Why")
-    for ms, line in added:
+    for ms, line in (added if split or not feature else []):
         body = f"\n## What it is\n{line}.\n" + (f"\nFrom {pid}'s rounds" + (f" (feature {feature})" if feature else "") + ":\n" + "".join(f"- {w}\n" for w in why[:4]) if why else "")
         short = re.sub(r"\s*\([A-Z]+-\d+\)\s*$", "", line.split(": ", 1)[0]) if ": " in line else line   # the title: the part before ": "; the full line is in What it is
         tasks.append(make("task", short, "planned", ms, f"plan:{ms}:{line}", body, {"part_of": feature} if feature else {}))
@@ -321,13 +326,19 @@ def plan_change(args):
                 ft = set_field(ft, "links", links)
             if tasks:
                 ft = set_field(ft, "tasks", ", ".join(dict.fromkeys([x.strip() for x in (fh.get("tasks") or "").split(",") if x.strip()] + tasks)))
-            if fh.get("status") == "inbox":
+            if split and tasks:
+                if fh.get("status") in ("inbox", "planned", "later"):   # the heading of its tasks: never started itself
+                    ft = set_field(ft, "status", "split")
+            elif fh.get("status") in ("inbox", "later"):
                 ft = set_field(ft, "status", "planned")
                 if "rank" not in fh:
                     planned += 1
                     ft = set_field(ft, "rank", str(planned))
+            if feature and not split and added and not re.search(r"^## What gets built\s*$", ft, re.M):   # its checklist
+                block = f"## What gets built\nFrom {pid}:\n" + "".join(f"- [ ] {line}\n" for _, line in added) + "\n"
+                ft = ft.replace("\n## History", "\n" + block + "## History", 1) if "\n## History" in ft else ft.rstrip("\n") + "\n\n" + block
             if ft != before:
-                ft = add_history(ft, f"{stamp} planned through {pid} (you approved it): " + ", ".join(filter(None, [f"links {links}" if links else "", f"tasks {', '.join(tasks)}" if tasks else "", f"later {', '.join(later)}" if later else ""])))
+                ft = add_history(ft, f"{stamp} {'split into tasks' if split and tasks else 'planned'} through {pid} (you approved it): " + ", ".join(filter(None, [f"links {links}" if links else "", f"{len(added)} build line(s) as its checklist" if added and not (split and tasks) else "", f"tasks {', '.join(tasks)}" if tasks else "", f"later {', '.join(later)}" if later else ""])))
                 with open(fp, "w", encoding="utf-8", newline="\n") as f:
                     f.write(ft)
                 print(f"  updated  {fp}")
