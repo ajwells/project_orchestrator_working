@@ -2,9 +2,8 @@
 id: TASK-031
 type: task
 title: Roadmap with areas
-status: done
+status: verified
 links: M2
-rank: 3
 part_of: FEAT-016
 source: PC-006
 created: 2026-12-02
@@ -46,3 +45,4 @@ From PC-006's rounds (feature FEAT-016):
 - 2026-12-02 08:23 Claude started it in parallel (you pressed Start now, in parallel), in its own worktree, stacked on TASK-030 (it needs the areas)
 - 2026-12-02 08:25 TASK-030 is merged, so it builds on main now
 - 2026-12-02 08:27 Claude finished it: done, waiting for your review
+- 2026-12-02 08:28 you verified it
