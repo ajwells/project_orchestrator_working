@@ -11,7 +11,7 @@ created: 2026-12-02
 seed: plan:M2:Planning commands use areas (FEAT-016): seed, plan-feature, plan-change and the session summary work with areas; T0–T6 become one closed milestone M1 First build (their names kept inside it) and every existing item is given an area
 branch: item/TASK-032-planning-commands-use-areas
 worktree: D:\claude\planning_skill-worktrees\TASK-032
-base: item/TASK-030-areas
+base: main
 ---
 
 ## What it is
@@ -29,3 +29,4 @@ From PC-006's rounds (feature FEAT-016):
 - 2026-12-02 08:22 the task in front (TASK-031) started in parallel; now after TASK-030
 - 2026-12-02 08:22 you started it now, in parallel with TASK-030
 - 2026-12-02 09:08 Claude started it in parallel (you pressed Start now, in parallel), in its own worktree, stacked on TASK-030 (it needs the areas)
+- 2026-12-02 09:12 TASK-030 is merged, so it builds on main now

@@ -44,3 +44,4 @@ From PC-006's rounds (feature FEAT-016):
 - 2026-12-02 08:57 Claude started it on item/TASK-030-areas
 - 2026-12-02 09:05 Claude finished it: done, waiting for your review
 - 2026-12-02 08:24 you verified it
+- 2026-12-02 09:12 merged to main by Claude (you pressed Merge & done)
