@@ -107,3 +107,21 @@ why does FEAT-014 status say making a discovery round when it should be updating
 That was my mistake, not FEAT-014's real state. When I made FEAT-014's discovery round, I reported the step "making the discovery round" on FEAT-014 and never closed it for that item. I only cleared the strip as a whole, which doesn't end an item's own step list. So when FEAT-014 started, its live panel still showed that old step as the latest one, until its helper reported its first real step a minute later ("Reading the explain and answer-box code").
 
 I've removed the stale "making the discovery round" step from FEAT-014, FEAT-016 and FEAT-017, so their timelines only show real work. From now on I end each item's step with `progress --item <ID> --done`. I've logged that as a lesson for you to OK.
+
+## you · 2026-12-02 08:37
+what is the build section for in the discovery/plan pages I have never seen it used yet
+
+## Claude · 2026-12-02 08:37
+It's a leftover that doesn't do anything yet. The strip along the top of a round page is a timeline of the planning stages, and "Build" is the last stage. It came from the first project planning (the T0–T6 build), where the idea was that building would also go through round pages, such as a review of each milestone. That never happened: building moved to the Tracker instead. You press ▶ Start, the item's card shows the live steps, and you review it there. So no round page has ever been added under Build, and it always says "not started". That's true even for FEAT-014 and FEAT-015, which were built and merged.
+
+I see two options. I haven't changed anything:
+- **Drop it** from item rounds, so the timeline is Discover → Plan.
+- **Make it real**: once the item starts, its plan page's Build stage shows the item's progress (doing, in review, merged), with a link to the item in the Tracker.
+
+If you want either, say "make it an item" and I'll add it to the inbox.
+
+## you · 2026-12-02 08:38
+add an item to make it real
+
+## Claude · 2026-12-02 08:39
+Done: it's **FEAT-018**, "The Build stage on round pages shows the item's real progress", and it's in the inbox. Triage suggests the features area and low priority. **Run a discovery round** is on its card. The main open question is whether round pages read the item live through the server or are rebuilt when it moves on.
