@@ -818,7 +818,7 @@
   function answerLevels(id, key) {
     return xsecs(id).map(s => ({ ...s, m: /^On\s+(.+?)\s*[·-]\s*Level\s*(\d+)\s*(?:[·-]\s*(.*))?$/i.exec(s.head) })).filter(s => s.m && akey(s.m[1]) === akey(key));
   }
-  const NOTSTARTED = ["inbox", "planned", "later"];   /* D-097: the whole-item Explain more stays until the item starts */
+  const NOTSTARTED = ["planned", "later"];   /* D-097: the whole-item Explain more stays until the item starts. BUG-030: not on inbox items, where Claude suggests has its own Explain */
   function messages(id) {
     const c = C[id]; if (!c) return [];
     return c.body.split(/^(?=##\s)/m).map(s => s.match(/^##\s+(you|claude)\b\s*[·-]?\s*(.*)\r?\n([\s\S]*)$/i)).filter(Boolean)
@@ -846,7 +846,7 @@
       return `<div class="xp"><div class="xh">${k === 0 ? "Explanation" : "Deeper · " + (k + 1)}<small>${esc(m ? m[2] : l.head)}</small></div><div class="md">${mdLite(l.body)}</div></div>`; }).join("");
     /* FEAT-014: once the item has started, its answers each have their own Explain; the old whole-item levels fold away */
     if (!NOTSTARTED.includes(i.h.status) && !(isHead(i) && i.h.status === "split"))
-      return lv.length ? `<details class="xold"><summary>Earlier explanation <small>about the whole item, from before it started · ${lv.length} level${lv.length > 1 ? "s" : ""}</small></summary>${shown}</details>` : "";
+      return lv.length ? `<details class="xold"><summary>Earlier explanation <small>about the whole item${i.h.status === "inbox" ? "" : ", from before it started"} · ${lv.length} level${lv.length > 1 ? "s" : ""}</small></summary>${shown}</details>` : "";
     return shown + `<div class="xask">${waiting
         ? `<span class="xwait">${claudeOn() ? "Claude is writing it; it appears here by itself" : "Asked. Claude answers when a session connects to this project"}</span>`
         : `<button class="rbtn" data-explain="${esc(i.h.id)}">${lv.length ? "Explain more ↓ (go deeper)" : "Explain more"}</button>${lv.length ? "" : `<span class="foot" style="margin:0">${i.h.status === "inbox" ? "Claude explains what this is, what it would take and where it fits the plan, to help you decide" : "Claude explains what this is, why it matters and how it'll work"}; the answer is saved with the item.</span>`}`}</div>`;
