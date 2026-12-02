@@ -1233,8 +1233,9 @@
       <div class="tch"><span class="foot" style="margin:0">${k + 1} of ${inbox.length}${i.h.source ? ` · from ${esc(i.h.source === "claude-test" ? "a failing test run" : i.h.source)}` : ""}${i.h.found_during ? ` · found while working on ${esc(i.h.found_during)}` : ""}${i.h.created ? ` · ${esc(i.h.created)}` : ""}</span><span class="sp"></span>
         <button class="mini" data-tnav="-1" ${k === 0 ? "disabled" : ""}>←</button><button class="mini" data-tnav="1" ${k === inbox.length - 1 ? "disabled" : ""}>→</button></div>
       <div class="ih"><span class="iid ${typeOf(i)}">${esc(i.h.id)}</span><h2>${esc(i.h.title)}</h2>${renamingBit(i)}</div>
+      ${UI.editing === i.h.id ? "" : suggestBox(i)}   <!-- BUG-029: Claude suggests first, then the item in order -->
       ${i.body.replace(/^##\s+History[\s\S]*$/mi, "").trim() ? `<div class="md">${bodyHtml(i, i.body.replace(/^##\s+History[\s\S]*$/mi, ""))}</div>` : ""}
-      ${UI.editing === i.h.id ? editForm(i, true) : dropExcerpt(i) + suggestBox(i) + explainBox(i) + workBox(i) + chatBox(i) + `
+      ${UI.editing === i.h.id ? editForm(i, true) : dropExcerpt(i) + explainBox(i) + workBox(i) + chatBox(i) + `
       <div class="tact" style="margin-top:14px"><button class="btn primary" data-tri="accept" data-id="${esc(i.h.id)}">${i.h.suggest_area || i.h.suggest_links || i.h.suggest_priority ? "Accept" : "Plan it"}</button>
         <button class="btn" data-tri="edit" data-id="${esc(i.h.id)}">Edit</button>
         ${i.h.suggest_dup ? `<button class="btn" data-tri="merge" data-id="${esc(i.h.id)}">Merge into ${esc(i.h.suggest_dup)}</button>` : ""}
@@ -1504,11 +1505,11 @@
     return `<button class="back" data-back>← Back</button>
       <div class="ipage"><div class="ih"><span class="iid ${typeOf(i)}">${esc(i.h.id)}</span><h2>${esc(i.h.title)}</h2>${renamingBit(i) + (isHead(i) ? `<span class="st ${headState(i).st}">${esc(headState(i).label)}</span>` : `<span class="st ${esc(i.h.status)}">${esc(i.h.status === "done" ? "review" : i.h.status)}</span>`)}
         ${UI.editing === i.h.id ? "" : startBtn(i, "more") + `<button class="btn" data-tri="edit" data-id="${esc(i.h.id)}">Edit</button>`}</div>
+        ${i.h.status === "inbox" && UI.editing !== i.h.id ? suggestBox(i) : ""}
         ${UI.editing === i.h.id ? editForm(i, false) : i.h.status === "done" ? "" : `<div class="kv">${keys.map(k => `<span>${esc(k)}</span><span>${esc(i.h[k])}</span>`).join("")}</div>`}
         ${isHead(i) ? `<div class="ftasks"><h4 style="margin:0 0 4px;font-size:14px">Its tasks</h4><p class="foot" style="margin:0 0 6px">This feature was split into tasks: you start and verify each task. The feature closes by itself when you verify the last one.</p>${tasksOf(i).map(t => `<div class="rrr">${itemRow(t)}${startBtn(t, "more")}</div>`).join("")}</div>` : ""}
         ${workPanel(i)}
         ${dropExcerpt(i)}
-        ${i.h.status === "inbox" ? suggestBox(i) : ""}
         ${i.h.status === "done" && UI.editing !== i.h.id ? reviewPanel(i)
           : `<div class="md">${bodyHtml(i, i.body) || `<p class="none">No details yet.</p>`}</div>`}
         ${workBox(i)}${(x => x ? `<h4 style="margin:18px 0 4px;font-size:14px">Claude's explanation</h4>${x}` : "")(explainBox(i))}${chatBox(i)}
