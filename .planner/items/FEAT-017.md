@@ -33,3 +33,4 @@ From round FEAT-017-plan:
 - 2026-12-02 08:33 Claude moved it to areas and M IDs (areas-migrate): suggest_links T5 → none (M1 is closed; its area holds it); area → features (triage's suggestion)
 - 2026-12-02 08:35 you answered round 4 (Propose the plan); Claude made the plan page FEAT-017-plan
 - 2026-12-02 08:35 planned through round FEAT-017-plan (you approved the plan): area features, 6 build line(s) as its checklist; no milestone change
+- 2026-12-02 08:36 you pressed Start
