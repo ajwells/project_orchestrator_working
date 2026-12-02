@@ -52,3 +52,4 @@ From PC-006's rounds (feature FEAT-016):
 - 2026-12-02 08:25 TASK-030 is merged, so it builds on main now
 - 2026-12-02 08:32 Claude finished it: done, waiting for your review
 - 2026-12-02 08:33 you verified it
+- 2026-12-02 08:33 merged to main by Claude (you pressed Merge & done)
