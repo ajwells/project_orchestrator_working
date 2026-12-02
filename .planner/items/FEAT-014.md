@@ -1,0 +1,18 @@
+---
+id: FEAT-014
+type: feature
+title: Rework Explain so it explains one answer
+status: later
+related: FEAT-013
+source: PC-003
+created: 2026-12-01
+seed: pc:PC-003:later:1
+---
+
+## What it is
+Rework Explain so it explains one answer: your words in round 3, "it does them all at the same time, explain more should be linked to a response to explain further a finding, data gathered, or proposal". Today Explain more adds a level about the whole item.
+
+Raised in PC-003's rounds for FEAT-013 as something to look into later. Kept in the backlog: not planned, never started until you plan it.
+
+## History
+- 2026-12-01 20:51 created from plan change PC-003 (you approved it)
