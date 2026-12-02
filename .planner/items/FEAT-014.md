@@ -2,14 +2,13 @@
 id: FEAT-014
 type: feature
 title: Rework Explain so it explains one answer
-status: doing
+status: verified
 related: FEAT-013
 round: FEAT-014-plan.html
 source: PC-003
 created: 2026-12-01
 seed: pc:PC-003:later:1
 links: T3
-rank: 1
 branch: item/FEAT-014-rework-explain-so-it-explains
 worktree: D:\claude\planning_skill-worktrees\FEAT-014
 ---
@@ -21,12 +20,31 @@ Raised in PC-003's rounds for FEAT-013 as something to look into later. Kept in 
 
 ## What gets built
 From round FEAT-014-plan:
-- [ ] An Explain button on each answer box (Findings, Proposed fix, Evidence gathered, Claude suggests, Summary + Evidence) and on each of my chat replies
-- [ ] The explanation shows inside that box or reply, and pressing again goes one step deeper on the same answer
-- [ ] The whole-item Explain more only on inbox and planned items
-- [ ] The saved whole-item explanations folded under "Earlier explanation"
-- [ ] Done when: on BUG-018, Explain on the 20:28 proposal explains that proposal, under it
-- [ ] references/tracker.md describes the new request (which answer it's about), and how Claude answers it
+- [x] An Explain button on each answer box (Findings, Proposed fix, Evidence gathered, Claude suggests, Summary + Evidence) and on each of my chat replies
+- [x] The explanation shows inside that box or reply, and pressing again goes one step deeper on the same answer
+- [x] The whole-item Explain more only on inbox and planned items
+- [x] The saved whole-item explanations folded under "Earlier explanation"
+- [x] Done when: on BUG-018, Explain on the 20:28 proposal explains that proposal, under it
+- [x] references/tracker.md describes the new request (which answer it's about), and how Claude answers it
+
+## Summary
+- Every answer Claude gives on an item now has its own **Explain** button: the Findings, Proposed fix and Evidence gathered boxes, the Claude suggests (triage) box, a done item's Summary + Evidence, and each of Claude's chat replies.
+- The explanation appears inside that box (or under that reply), under the answer. Pressing **Explain further** goes one step deeper on the same answer.
+- The whole-item **Explain more** stays on items that haven't started (inbox, planned, and later). Once an item starts, its old whole-item explanations fold under "Earlier explanation".
+- To check: open BUG-018, press Explain on the 20:28 proposal, and the answer appears in that purple box when Claude writes it.
+
+## Evidence
+- Storage: a per-answer explanation is a `## On <answer> · Level N · time` section in `explain/<ID>.md`. `<answer>` is the answer's own heading (`Proposed fix · 2026-12-01 20:28`), `Claude · <time>` for a chat reply, `suggest` for triage or `Summary` for Summary + Evidence. The old `## Level N` sections are the whole-item ones. Both are documented in `references/tracker.md` (the `planner-explain-<ID>` row and the folder list) and in SKILL.md.
+- On a test copy of `.planner`, the buttons showed on every kind of answer: BUG-018 had 2 proposal boxes and 5 chat replies, BUG-002 had Findings and Proposed fix, BUG-007 had Evidence gathered, FEAT-017 (inbox) had Claude suggests, and TASK-031 (done) had Summary in the review panel.
+- Pressing them queued `planner-explain-<ID>` events with these notes: `answer: Proposed fix · 2026-12-01 20:28; level 2` (that box already had a level 1), `answer: Claude · 2026-12-01 20:20; level 2`, `answer: Proposed fix · 2026-12-01 18:08; level 1`, `answer: suggest; level 1`, `answer: Summary; level 1`. The whole-item Explain more still sends `level 1`. The server writes `note` unchanged (it only cuts it at 2000 characters). Folder mode writes it unchanged too.
+- A test `## On Proposed fix · 2026-12-01 20:28 · Level 1` section (with an SVG diagram) showed only inside the 20:28 proposal box, under the proposal, not in the 18:08 one. After pressing, that box showed the waiting line in place of the button.
+  ![BUG-018: the explanation inside the 20:28 proposal box](shots/FEAT-014/083117-shot-BUG-018.png)
+- A test section for the chat reply `Claude · 2026-12-01 20:20` showed under that reply.
+  ![BUG-018: the explanation under the 20:20 chat reply](shots/FEAT-014/083118-shot-chat.png)
+- Whole-item Explain more showed on inbox (FEAT-017), planned (FEAT-011, set to planned in the copy, with its old level shown as before) and later items. It did not show on doing, done or verified items. On TASK-011 and BUG-020 (and TASK-011 set to doing), the saved levels sat folded under "Earlier explanation".
+  ![FEAT-017 (inbox): Explain in Claude suggests, Explain more kept](shots/FEAT-014/083118-shot-FEAT-017.png)
+  ![TASK-011 as doing: Earlier explanation folded](shots/FEAT-014/083118-shot-TASK-011.png)
+- No `Uncaught` errors in headless Chrome's log.
 
 ## History
 - 2026-12-01 20:51 created from plan change PC-003 (you approved it)
@@ -40,3 +58,5 @@ From round FEAT-014-plan:
 - 2026-12-02 08:22 the task in front (TASK-032) started in parallel; now after TASK-030
 - 2026-12-02 08:22 you started it now, in parallel with TASK-030
 - 2026-12-02 08:23 Claude started it in parallel (you pressed Start now, in parallel), in its own worktree
+- 2026-12-02 08:31 Claude finished it: done, waiting for your review
+- 2026-12-02 08:31 you verified it
