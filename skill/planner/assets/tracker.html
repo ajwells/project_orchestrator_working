@@ -694,7 +694,7 @@
     await FS.write(i.file, writeDoc(h, line ? withHistory(i.body, line) : i.body));
   }
   const nextRank = () => Math.max(0, ...I.filter(i => i.h.status === "planned").map(i => +i.h.rank || 0)) + 1;
-  const describe = c => Object.entries(c).filter(([k, v]) => v !== undefined && !SUGGEST.includes(k) && k !== "rank").map(([k, v]) => `${k} ${v === null || v === "" ? "cleared" : "→ " + v}`).join(", ");
+  const describe = c => Object.entries(c).filter(([k, v]) => v !== undefined && !SUGGEST.includes(k) && k !== "rank" && k !== "renaming").map(([k, v]) => `${k} ${v === null || v === "" ? "cleared" : "→ " + v}`).join(", ");
   async function change(id, c, why) {
     const i = I.find(x => x.h.id === id); if (!i) return;
     if (c.status === "planned" && i.h.status !== "planned" && !c.rank) c.rank = nextRank();
@@ -718,8 +718,19 @@
     if (i.h.suggest_priority) c.priority = i.h.suggest_priority;
     if (i.h.suggest_type && i.h.suggest_type in PREFIX) c.type = i.h.suggest_type;
     SUGGEST.forEach(k => c[k] = null);
+    const re = retyping(i, c);
     await change(i.h.id, c, i.h.suggest_links || i.h.suggest_priority ? `you accepted Claude's triage: ${describe({ links: c.links, priority: c.priority })}` : "you planned it");
+    if (re) await askClaude("retype", i.h.id);
   }
+  /* BUG-024: a new type means a new ID (BUG-023 -> FEAT-015). The page can't move files, so Claude renames it
+     (planner.py retype); until then the item carries renaming: <prefix>. Not for an item with a branch or work under way. */
+  function retyping(i, c) {
+    if (!c.type || c.type === i.h.type || !(c.type in PREFIX) || i.h.id.startsWith(PREFIX[c.type] + "-")) return false;
+    if (i.h.branch || ["doing", "done", "verified"].includes(i.h.status)) return false;
+    c.renaming = PREFIX[c.type];
+    return true;
+  }
+  const renamingBit = i => i.h.renaming ? `<span class="xwait">${claudeOn() ? `Claude is giving it a ${esc(i.h.renaming)} ID` : `It gets a ${esc(i.h.renaming)} ID when a Claude session connects`}</span>` : "";
   async function later(i) { await change(i.h.id, { status: "later" }, "you kept it for later (a possible future task)"); }
   async function dismiss(i) { const c = { status: "dismissed" }; SUGGEST.forEach(k => c[k] = null); await change(i.h.id, c, "you dismissed it"); }
   async function merge(i, into) {
@@ -1112,7 +1123,7 @@
         <label>Priority${sel("priority", ["", "high", "medium", "low"], i.h.priority || i.h.suggest_priority)}</label>
         <label>Effort${sel("effort", ["", "S", "M", "L"], i.h.effort)}</label></div>
       <label>Links <small>milestones ${esc(ms)} · requirements like R2.2</small><input data-f="links" value="${esc(i.h.links || i.h.suggest_links || "")}" placeholder="M1, R2.2"></label>
-      <div class="efb"><button class="btn primary">${compact ? "Save & plan" : "Save"}</button><button type="button" class="btn" data-cancel>Cancel</button></div></form>`;
+      <div class="efb"><button class="btn primary">Save</button>${compact ? `<button class="btn" data-plan title="Save, and move it to planned">Save &amp; plan</button>` : ""}<button type="button" class="btn" data-cancel>Cancel</button></div></form>`;
   }
   /* Claude's own calls and lessons (TASK-017): proposed decisions wait in Needs you until you OK them */
   const proposedDecs = () => D.filter(d => d.h.status === "proposed");
@@ -1159,7 +1170,7 @@
     return out + `<div class="tcard">
       <div class="tch"><span class="foot" style="margin:0">${k + 1} of ${inbox.length}${i.h.source ? ` · from ${esc(i.h.source === "claude-test" ? "a failing test run" : i.h.source)}` : ""}${i.h.found_during ? ` · found while working on ${esc(i.h.found_during)}` : ""}${i.h.created ? ` · ${esc(i.h.created)}` : ""}</span><span class="sp"></span>
         <button class="mini" data-tnav="-1" ${k === 0 ? "disabled" : ""}>←</button><button class="mini" data-tnav="1" ${k === inbox.length - 1 ? "disabled" : ""}>→</button></div>
-      <div class="ih"><span class="iid ${typeOf(i)}">${esc(i.h.id)}</span><h2>${esc(i.h.title)}</h2></div>
+      <div class="ih"><span class="iid ${typeOf(i)}">${esc(i.h.id)}</span><h2>${esc(i.h.title)}</h2>${renamingBit(i)}</div>
       ${i.body.replace(/^##\s+History[\s\S]*$/mi, "").trim() ? `<div class="md">${bodyHtml(i, i.body.replace(/^##\s+History[\s\S]*$/mi, ""))}</div>` : ""}
       ${UI.editing === i.h.id ? editForm(i, true) : dropExcerpt(i) + suggestBox(i) + explainBox(i) + workBox(i) + chatBox(i) + `
       <div class="tact" style="margin-top:14px"><button class="btn primary" data-tri="accept" data-id="${esc(i.h.id)}">${i.h.suggest_links || i.h.suggest_priority ? "Accept" : "Plan it"}</button>
@@ -1421,11 +1432,15 @@
       ${hist ? `<details class="dhist"><summary>History</summary><div class="md">${mdLite(hist.text)}</div></details>` : ""}`;
   }
   function itemPage(id) {
-    const i = I.find(x => x.h.id === id);
+    let i = I.find(x => x.h.id === id);
+    if (!i) {                                                          /* BUG-024: renamed (was: <old ID>): follow it */
+      const n = I.find(x => (x.h.was || "").split(",").map(s => s.trim()).includes(id));
+      if (n) { UI.item = n.h.id; saveUI(); return itemPage(n.h.id); }
+    }
     if (!i) return `<button class="back" data-back>← Back</button><p class="none">No item ${esc(id)}.</p>`;
     const keys = Object.keys(i.h).filter(k => !["id", "title", "seed"].includes(k) && !SUGGEST.includes(k));
     return `<button class="back" data-back>← Back</button>
-      <div class="ipage"><div class="ih"><span class="iid ${typeOf(i)}">${esc(i.h.id)}</span><h2>${esc(i.h.title)}</h2>${isHead(i) ? `<span class="st ${headState(i).st}">${esc(headState(i).label)}</span>` : `<span class="st ${esc(i.h.status)}">${esc(i.h.status === "done" ? "review" : i.h.status)}</span>`}
+      <div class="ipage"><div class="ih"><span class="iid ${typeOf(i)}">${esc(i.h.id)}</span><h2>${esc(i.h.title)}</h2>${renamingBit(i) + (isHead(i) ? `<span class="st ${headState(i).st}">${esc(headState(i).label)}</span>` : `<span class="st ${esc(i.h.status)}">${esc(i.h.status === "done" ? "review" : i.h.status)}</span>`)}
         ${UI.editing === i.h.id ? "" : startBtn(i, "more") + `<button class="btn" data-tri="edit" data-id="${esc(i.h.id)}">Edit</button>`}</div>
         ${UI.editing === i.h.id ? editForm(i, false) : i.h.status === "done" ? "" : `<div class="kv">${keys.map(k => `<span>${esc(k)}</span><span>${esc(i.h[k])}</span>`).join("")}</div>`}
         ${isHead(i) ? `<div class="ftasks"><h4 style="margin:0 0 4px;font-size:14px">Its tasks</h4><p class="foot" style="margin:0 0 6px">This feature was split into tasks: you start and verify each task. The feature closes by itself when you verify the last one.</p>${tasksOf(i).map(t => `<div class="rrr">${itemRow(t)}${startBtn(t, "more")}</div>`).join("")}</div>` : ""}
@@ -2048,12 +2063,17 @@
     const v = {}; f.querySelectorAll("[data-f]").forEach(el => v[el.dataset.f] = el.value.trim());
     const c = {};
     for (const [k, val] of Object.entries(v)) if ((i.h[k] || "") !== val) c[k] = val || null;
-    const triage = !f.querySelector('[data-f="status"]');           /* the triage card's “Save & plan” */
-    if (triage) { c.status = "planned"; SUGGEST.forEach(k => c[k] = null); }
+    const triage = !f.querySelector('[data-f="status"]');           /* the triage card's form */
+    const plan = triage && e.submitter && "plan" in e.submitter.dataset;   /* BUG-024: “Save & plan”; plain “Save” keeps it in the inbox */
+    if (triage && !plan)                                              /* Claude's suggestion shown in the form isn't your choice until you plan it */
+      for (const k of ["links", "priority"]) if (!i.h[k] && c[k] === (i.h["suggest_" + k] || null)) delete c[k];
+    if (plan) { c.status = "planned"; SUGGEST.forEach(k => c[k] = null); }
     if (!c.title && v.title === "") delete c.title;                  /* never blank the title */
+    const re = retyping(i, c);
     UI.editing = null; saveUI();
     if (!Object.keys(c).length) return render();
-    run(() => change(i.h.id, c), `${i.h.id} saved`);
+    run(async () => { await change(i.h.id, c); if (re) await askClaude("retype", i.h.id); },
+      re ? `${i.h.id} saved; Claude is giving it a ${PREFIX[c.type]} ID` : `${i.h.id} ${plan ? "planned" : "saved"}`);
   });
   /* Ask Claude tab (FEAT-009): older messages, and "Make it an item" → the Tracker's quick-add box */
   app.addEventListener("click", e => {

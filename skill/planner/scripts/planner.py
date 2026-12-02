@@ -224,6 +224,103 @@ def add_history(text, line):
     return text.rstrip("\n") + f"\n- {line}\n"
 
 
+def drop_field(text, key):
+    """Remove a header field (no-op when it isn't there)."""
+    m = re.match(r"^(---\r?\n)(.*?)(\r?\n---)", text, re.S)
+    if not m:
+        return text
+    head = re.sub(rf"^{re.escape(key)}:.*(\r?\n|$)", "", m.group(2), count=1, flags=re.M).rstrip("\r\n")
+    return m.group(1) + head + m.group(3) + text[m.end():]
+
+
+# BUG-024: files kept per item, by ID (a file <ID>.<ext>, or a folder <ID>/)
+ITEM_FILES = ["items/{}.md", "chat/{}.md", "explain/{}.md", "review/{}.md", "status/steps/{}.json", "shots/{}"]
+REF_FIELDS = ["related", "part_of", "tasks", "suggest_dup", "merged_into", "base"]
+
+
+def retype(args):
+    """BUG-024: an item whose type changed gets the next ID of its new type (BUG-023 -> FEAT-015). Moves its files,
+    sets `was:` and a history line, and points other items' fields and text, open plan changes and queued events at
+    the new ID. History lines stay as written. An item with a branch, or doing / done / verified, keeps its ID."""
+    repo = os.path.abspath(args.repo)
+    root = os.path.join(repo, ".planner")
+    old = args.item
+    path = os.path.join(root, "items", f"{old}.md")
+    if not os.path.isfile(path):
+        sys.exit(f"no item {old}")
+    h, _ = read_doc(path)
+    with open(path, encoding="utf-8") as fh:
+        text = fh.read()
+    text = drop_field(text, "renaming")
+    pre = PREFIX.get(h.get("type", ""))
+    if not pre or old.startswith(pre + "-"):
+        with open(path, "w", encoding="utf-8") as fh:
+            fh.write(text)
+        print(f"{old}: its ID already matches its type ({h.get('type')}); nothing to rename")
+        return 0
+    if h.get("branch") or h.get("status") in ("doing", "done", "verified"):
+        text = add_history(text, f"{datetime.now().strftime('%Y-%m-%d %H:%M')} kept its ID: it has a branch or work under way (type is {h.get('type')})")
+        with open(path, "w", encoding="utf-8") as fh:
+            fh.write(text)
+        print(f"{old}: kept its ID (it has a branch or is {h.get('status')})")
+        return 0
+    used = [int(m.group(1)) for n in os.listdir(os.path.join(root, "items"))
+            for m in [re.match(rf"^{pre}-(\d+)\.md$", n)] if m]
+    num = max(used + [0]) + 1
+    new = f"{pre}-{num:03d}"
+    while os.path.exists(os.path.join(root, "items", f"{new}.md")):
+        num += 1
+        new = f"{pre}-{num:03d}"
+    text = set_field(text, "id", new)
+    text = set_field(text, "was", old if not h.get("was") else f"{h['was']}, {old}")
+    text = add_history(text, f"{datetime.now().strftime('%Y-%m-%d %H:%M')} renamed from {old} (type -> {h.get('type')})")
+    with open(path, "w", encoding="utf-8") as fh:
+        fh.write(text)
+    moved = []
+    for pat in ITEM_FILES:
+        a, b = os.path.join(root, pat.format(old)), os.path.join(root, pat.format(new))
+        if os.path.exists(a):
+            os.replace(a, b)
+            moved.append(pat.format(new))
+    chat = os.path.join(root, "chat", f"{new}.md")
+    if os.path.isfile(chat):
+        with open(chat, encoding="utf-8") as fh:
+            c = fh.read()
+        with open(chat, "w", encoding="utf-8") as fh:
+            fh.write(set_field(c, "id", new))
+    word = re.compile(rf"(?<![\w-]){re.escape(old)}(?![\w-]|-discover)")
+    def swap(t):
+        """the old ID -> the new one, outside ## History (what happened then stays as written)"""
+        m = re.search(r"^##\s+History\s*$", t, re.M)
+        return word.sub(new, t[:m.start()]) + t[m.start():] if m else word.sub(new, t)
+    touched = []
+    for sub_dir in ("items", "plan-changes", "queue"):
+        d = os.path.join(root, sub_dir)
+        if not os.path.isdir(d):
+            continue
+        for n in sorted(os.listdir(d)):
+            p = os.path.join(d, n)
+            if not os.path.isfile(p) or n in ("CHANGELOG.md", f"{new}.md") or not n.endswith((".md", ".json")):
+                continue
+            with open(p, encoding="utf-8") as fh:
+                t = fh.read()
+            if sub_dir == "plan-changes":
+                ph, _ = read_doc(p)
+                if not ph or ph.get("status") != "proposed":
+                    continue
+            u = swap(t)
+            if u != t:
+                with open(p, "w", encoding="utf-8") as fh:
+                    fh.write(u)
+                touched.append(f"{sub_dir}/{n}")
+    print(f"{old} -> {new}")
+    for m in moved:
+        print(f"  moved    {m}")
+    for t in touched:
+        print(f"  updated  {t}")
+    return 0
+
+
 def heading(h, ids):
     """BUG-018: a feature split into tasks (status split, or an older feature whose `tasks:` exist) is only their
     heading: never started, not counted in a milestone; it closes with its last task."""
@@ -1394,6 +1491,9 @@ def main():
     pcx.add_argument("--repo", default=".")
     pcx.add_argument("--apply", required=True, metavar="PC-NNN")
     pcx.add_argument("--force", action="store_true", help="apply even if its status is not approved")
+    rt = sub.add_parser("retype", help="an item whose type changed gets the next ID of its new type (moves its files, keeps was:)")
+    rt.add_argument("--repo", default=".")
+    rt.add_argument("--item", required=True)
     lr = sub.add_parser("log-round", help="a sent round's answers -> accepted decisions (safe to rerun)")
     lr.add_argument("--repo", required=True)
     lr.add_argument("--feedback", required=True, nargs="+", help="the round's feedback .md file(s)")
@@ -1404,7 +1504,7 @@ def main():
     if not os.path.isfile(PAGE):
         sys.exit(f"missing {PAGE}")
     return {"init": init, "seed": seed, "session-start": session_start, "hook": hook, "review": review, "failure": failure, "worktree": worktree,
-            "attention": attention, "decide": decide, "log-round": log_round_cmd, "usage": usage, "plan-change": plan_change}[args.cmd](args)
+            "attention": attention, "decide": decide, "log-round": log_round_cmd, "usage": usage, "plan-change": plan_change, "retype": retype}[args.cmd](args)
 
 
 if __name__ == "__main__":
