@@ -2,7 +2,7 @@
 id: FEAT-012
 type: feature
 title: show both usage values (weekly and 5 hour)
-status: planned
+status: done
 source: you
 created: 2026-12-01
 round: FEAT-012-discover-4.html
@@ -14,6 +14,9 @@ links: T6
 tasks: TASK-029
 rank: 2
 ---
+
+## Summary
+Built as TASK-029, which you verified and which is merged into main: the strip shows 5h and weekly usage as two small bars, plus a third bar for context, with Wrap up next to it. Nothing else to build here. Press Verify to close the feature.
 
 ## History
 - 2026-12-01 17:11 created by you (quick-add)
@@ -31,3 +34,4 @@ rank: 2
 - 2026-12-01 20:14 you pressed Start
 - 2026-12-01 20:14 you pressed Start
 - 2026-12-01 20:15 Claude didn't start anything again: TASK-029 is already merged (answered in the chat)
+- 2026-12-01 20:22 Claude moved it to review: its only task TASK-029 is verified and merged, so you can Verify it (the planned feature had no Verify button)
