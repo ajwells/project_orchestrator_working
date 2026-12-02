@@ -1,0 +1,28 @@
+{
+  "pb": {},
+  "pbfix": {},
+  "a": {
+    "q2": "can the tracker use the build page so they are the same?"
+  },
+  "chips": {
+    "q1": [
+      "live"
+    ],
+    "q3": [
+      "all"
+    ],
+    "q4": [
+      "Opening FEAT-017's plan page shows it as merged",
+      "A round page of an item being built shows its current step",
+      "Project rounds (not about one item) are unchanged",
+      "The link opens the item in the Tracker"
+    ]
+  },
+  "next": "ask",
+  "flag": {},
+  "fnote": {},
+  "rank": {},
+  "pairs": {},
+  "explain": {},
+  "xpending": {}
+}
