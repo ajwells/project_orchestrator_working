@@ -48,7 +48,14 @@
   .mini.on.n { background: var(--bad); color: #fff; border-color: var(--bad); }
   .pbfix { width: 100%; margin-top: 8px; font: 14px var(--ui); padding: 7px 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--soft); color: var(--ink); }
   .conf { margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--line); font-size: 13.5px; color: var(--muted); }
-  .conf.nx { margin: 2px 0 12px; padding-top: 0; border-top: 0; }   /* BUG-020: in "What next?", right above the choices */
+  .conf.nx { margin: 2px 0 12px; padding-top: 0; border-top: 0; }
+  /* BUG-023: what pressing the plan option does, exactly (it is the approval) */
+  .ifacc { border: 1px solid color-mix(in srgb, #3fa46a 50%, transparent); border-left: 4px solid #3fa46a; background: color-mix(in srgb, #3fa46a 8%, transparent);
+    border-radius: 10px; padding: 10px 14px; margin: 0 0 12px; font-size: 13.5px; }
+  .ifacc .ifh { color: #3fa46a; font-size: 11.5px; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; margin-bottom: 4px; }
+  .ifacc ul { margin: 4px 0; padding-left: 20px; } .ifacc li { margin: 2px 0; }
+  .ifacc pre { margin: 6px 0 0; padding: 8px 10px; border-radius: 8px; background: var(--card); font-size: 12px; overflow-x: auto; white-space: pre-wrap; }
+  .ifacc pre .add { color: #3fa46a; } .ifacc pre .del { color: #d9534f; }   /* BUG-020: in "What next?", right above the choices */
   .meter { display: inline-block; width: 120px; height: 6px; border-radius: 3px; background: var(--line); vertical-align: middle; margin: 0 8px; overflow: hidden; }
   .meter i { display: block; height: 100%; background: var(--accent); border-radius: 3px; }
 
@@ -376,6 +383,15 @@
   const NEXT = ROUND.nextOptions || [["ask", "Keep asking", "Another round of questions, based on these answers."],
                                      ["plan", "I'm ready: draft the plan", "Move on to requirements and a plan with what you know."]];
   const save = () => { localStorage.setItem(KEY, JSON.stringify(S)); summary(); };
+  /* BUG-023: ROUND.ifAccept = { title?, lines: [...], diff?: "unified diff text" } is what the plan option does, exactly:
+     for a one-piece feature, the item planned with its checklist; for a split or a new milestone, the milestone diff too */
+  const IA = ROUND.ifAccept || null;
+  function ifAcceptHtml() {
+    if (!IA) return "";
+    const pk = (NEXT.find(([k]) => k === "plan") || [])[1] || "the plan option";
+    const diff = IA.diff ? `<pre>${String(IA.diff).split("\n").map(l => `<span class="${/^\+(?!\+\+)/.test(l) ? "add" : /^-(?!--)/.test(l) ? "del" : ""}">${esc(l)}</span>`).join("\n")}</pre>` : "";
+    return `<div class="ifacc"><div class="ifh">${esc(IA.title || `If you accept (${pk})`)}</div>${(IA.lines || []).length ? `<ul>${IA.lines.map(l => `<li>${esc(l)}</li>`).join("")}</ul>` : ""}${diff}</div>`;
+  }
   document.title = `${ROUND.project} · ${ROUND.label}`;
 
 
@@ -470,6 +486,7 @@
       <div class="card"><h2>${esc(ROUND.missed)}</h2><textarea data-a="missed" placeholder="Optional">${esc(S.a.missed || "")}</textarea></div>
       <div class="card"><h2>What next?</h2><p class="why">${esc(ROUND.nextWhy || "I'll tell you when I think I understand enough to plan, but you decide when that happens.")}</p>
         ${typeof P.confidence === "number" ? `<div class="conf nx">How well I understand the project: <span class="meter"><i style="width:${P.confidence}%"></i></span>${P.confidence < 50 ? "not enough to plan yet" : P.confidence < 80 ? "getting there" : "I think I could suggest a plan"}${P.gaps ? `<br>${esc(P.gaps)}` : ""}</div>` : ""}
+        ${ifAcceptHtml()}
         <div class="next" style="grid-template-columns:repeat(${NEXT.length},1fr)">${NEXT.map(([k, t, s]) =>
           `<button class="opt ${S.next === k ? "sel" : ""}" data-next="${k}"><b>${esc(t)}</b><small>${esc(s)}</small></button>`).join("")}
         </div></div>
@@ -532,6 +549,7 @@
       fl.forEach(k => L.push(`- ${PL[k] || k}${(S.fnote[k] || "").trim() ? `\n    change: ${S.fnote[k].trim()}` : ""}`));
       L.push(""); }
     if (T("missed")) L.push(`## You should also ask about`, T("missed"), "");
+    if (IA) { L.push("## If you accept (as shown on the page)"); (IA.lines || []).forEach(l => L.push(`- ${l}`)); if (IA.diff) L.push("```diff", String(IA.diff).trim(), "```"); L.push(""); }
     const nx = NEXT.find(([k]) => k === S.next);
     L.push(`## Next step: ${nx ? `${nx[1].toUpperCase()}: ${nx[2]}` : "(not chosen; ask the user before doing anything big)"}`);
     return L.join("\n");

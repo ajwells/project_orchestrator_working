@@ -863,7 +863,7 @@
         : `<span class="doff">Round ready: <code>${esc(r)}</code>. Open it from the server (the pages are in <code>${esc(pages)}/</code>)</span>`;
       return link + state;
     }
-    return i.h.type === "feature" && ["inbox", "planned"].includes(i.h.status) ? `<button class="rbtn" data-discover="${esc(id)}" title="Claude asks you a short round of questions about this feature, then proposes a change to the plan for you to approve">Run a discovery round</button>` : "";
+    return i.h.type === "feature" && ["inbox", "planned"].includes(i.h.status) ? `<button class="rbtn" data-discover="${esc(id)}" title="Claude asks you a short round of questions about this feature. The round shows what accepting it does; Make the plan there plans it">Run a discovery round</button>` : "";
   }
   function workBox(i) {
     if (["doing", "dismissed", "merged"].includes(i.h.status)) return "";
@@ -1494,7 +1494,7 @@
           <button class="rbtn">Turn down</button><button type="button" class="rbtn" data-pcnocancel>Cancel</button></form>` : ""}</div>`;
     };
     return `<div class="card2"><h3>Plan changes</h3>
-        ${open.length ? open.map(one).join("") : `<p class="none">No plan changes waiting. A feature's <b>Run a discovery round</b> ends in one, shown here as a diff of the milestones for you to approve.</p>`}
+        ${open.length ? open.map(one).join("") : `<p class="none">No plan changes waiting. A discovery round now shows what accepting it does, and <b>Make the plan</b> there is the approval: a small feature is planned straight away, and a big one's milestone change is applied and logged below.</p>`}
         <h4 class="ch4">Change log</h4>
         ${log.length ? `<ul class="pclog">${log.map(l => `<li>${idLinks(esc(l))}</li>`).join("")}</ul>` : `<p class="none">Nothing changed in the plan yet. Approved changes are listed here, newest first (<code>.planner/plan-changes/CHANGELOG.md</code>).</p>`}</div>`;
   }

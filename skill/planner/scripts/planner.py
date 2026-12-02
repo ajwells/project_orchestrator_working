@@ -321,6 +321,52 @@ def retype(args):
     return 0
 
 
+def plan_feature(args):
+    """BUG-023: a one-piece feature whose discovery round you ended with Make the plan: planned straight away, linked to
+    (and counted in) its milestone, with the round's build lines as its `## What gets built` checklist. No milestone
+    edit and no plan change: those are for a feature that splits into tasks, or a new milestone. Safe to rerun."""
+    repo = os.path.abspath(args.repo)
+    root = os.path.join(repo, ".planner")
+    fp = os.path.join(root, "items", f"{args.item}.md")
+    if not os.path.isfile(fp):
+        sys.exit(f"no item {args.item}")
+    if not os.path.isfile(os.path.join(root, "milestones", f"{args.milestone}.md")):
+        sys.exit(f"no milestone {args.milestone}")
+    fh, _ = read_doc(fp)
+    with open(fp, encoding="utf-8") as f:
+        ft = f.read()
+    before = ft
+    stamp = datetime.now().strftime("%Y-%m-%d %H:%M")
+    links = ", ".join(dict.fromkeys([l.strip() for l in (fh.get("links") or "").split(",") if l.strip()] + [args.milestone]))
+    ft = set_field(ft, "links", links)
+    if fh.get("status") in ("inbox", "later"):
+        ft = set_field(ft, "status", "planned")
+        if "rank" not in fh:
+            ranks = []
+            for fn in os.listdir(os.path.join(root, "items")):
+                if fn.endswith(".md"):
+                    h, _ = read_doc(os.path.join(root, "items", fn))
+                    if h and h.get("status") == "planned" and str(h.get("rank", "")).isdigit():
+                        ranks.append(int(h["rank"]))
+            ft = set_field(ft, "rank", str(max(ranks + [0]) + 1))
+    for k in ("suggest_links", "suggest_priority", "suggest_type", "suggest_dup", "suggest_why"):
+        ft = drop_field(ft, k)
+    lines = [" ".join(b.split()) for b in (args.build or []) if b.strip()]
+    if lines and not re.search(r"^## What gets built\s*$", ft, re.M):
+        block = f"## What gets built\nFrom round {args.round}:\n" if args.round else "## What gets built\n"
+        block += "".join(f"- [ ] {l}\n" for l in lines) + "\n"
+        ft = ft.replace("\n## History", "\n" + block + "## History", 1) if "\n## History" in ft else ft.rstrip("\n") + "\n\n" + block
+    if ft != before:
+        ft = add_history(ft, f"{stamp} planned through {('round ' + args.round) if args.round else 'its discovery round'} (you pressed Make the plan): "
+                             f"links {links}" + (f", {len(lines)} build line(s) as its checklist" if lines else "") + "; no milestone change")
+        with open(fp, "w", encoding="utf-8", newline="\n") as f:
+            f.write(ft)
+        print(f"  updated  {fp}")
+    else:
+        print(f"  kept     {args.item} is already planned like this")
+    return 0
+
+
 def heading(h, ids):
     """BUG-018: a feature split into tasks (status split, or an older feature whose `tasks:` exist) is only their
     heading: never started, not counted in a milestone; it closes with its last task."""
@@ -1494,6 +1540,12 @@ def main():
     rt = sub.add_parser("retype", help="an item whose type changed gets the next ID of its new type (moves its files, keeps was:)")
     rt.add_argument("--repo", default=".")
     rt.add_argument("--item", required=True)
+    pf = sub.add_parser("plan-feature", help="a one-piece feature's round ended in Make the plan: plan it now (no milestone edit, no plan change)")
+    pf.add_argument("--repo", default=".")
+    pf.add_argument("--item", required=True)
+    pf.add_argument("--milestone", required=True, help="the milestone it's linked to and counted in")
+    pf.add_argument("--build", action="append", help="a line of its 'What gets built' checklist (repeatable)")
+    pf.add_argument("--round", help="the round it came from, for the history line")
     lr = sub.add_parser("log-round", help="a sent round's answers -> accepted decisions (safe to rerun)")
     lr.add_argument("--repo", required=True)
     lr.add_argument("--feedback", required=True, nargs="+", help="the round's feedback .md file(s)")
@@ -1504,7 +1556,7 @@ def main():
     if not os.path.isfile(PAGE):
         sys.exit(f"missing {PAGE}")
     return {"init": init, "seed": seed, "session-start": session_start, "hook": hook, "review": review, "failure": failure, "worktree": worktree,
-            "attention": attention, "decide": decide, "log-round": log_round_cmd, "usage": usage, "plan-change": plan_change, "retype": retype}[args.cmd](args)
+            "attention": attention, "decide": decide, "log-round": log_round_cmd, "usage": usage, "plan-change": plan_change, "plan-feature": plan_feature, "retype": retype}[args.cmd](args)
 
 
 if __name__ == "__main__":
