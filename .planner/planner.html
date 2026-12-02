@@ -854,16 +854,19 @@
       const board = r.replace(/\.html?$/i, ""), src = "round:" + board.toLowerCase() + "#";
       const made = D.filter(d => String(d.h.source || "").trim().toLowerCase().startsWith(src)).map(d => String(d.h.made || "")).filter(Boolean).sort()[0];
       const today = stampNow().slice(0, 10), when = made && (made.slice(0, 10) === today ? made.slice(11, 16) : made);
-      const state = made ? `<span class="dstate ans">answered at ${esc(when)}</span>` : `<span class="dstate">waiting for your answers</span>`;
+      const isPlan = /-plan(-\d+)?$/i.test(board);                     /* BUG-023: the plan page after discovery */
+      const state = isPlan ? `<span class="dstate${i.h.status === "inbox" ? "" : " ans"}">${i.h.status === "inbox" ? "waiting for you to approve the plan" : "plan approved"}</span>`
+        : made ? `<span class="dstate ans">answered at ${esc(when)}</span>` : `<span class="dstate">waiting for your answers</span>`;
+      const open = isPlan ? "Open the plan →" : "Open the discovery round →";
       const pages = String((P && P.h.pages) || "").trim().replace(/\\/g, "/").replace(/^\.\//, "").replace(/\/+$/, "");
       const inPlanner = !pages || /^\.planner(\/|$)/.test(pages);
       const link = FS && FS.kind === "server"
-        ? `<a class="rbtn dround" href="/${encodeURIComponent(r)}" target="_blank" rel="noopener" title="${esc(r)}">Open the discovery round →</a>`
-        : inPlanner ? `<button class="rbtn dround" data-roundopen="${esc(id)}" title="${esc(r)}">Open the discovery round →</button>`
+        ? `<a class="rbtn dround" href="/${encodeURIComponent(r)}" target="_blank" rel="noopener" title="${esc(r)}">${open}</a>`
+        : inPlanner ? `<button class="rbtn dround" data-roundopen="${esc(id)}" title="${esc(r)}">${open}</button>`
         : `<span class="doff">Round ready: <code>${esc(r)}</code>. Open it from the server (the pages are in <code>${esc(pages)}/</code>)</span>`;
       return link + state;
     }
-    return i.h.type === "feature" && ["inbox", "planned"].includes(i.h.status) ? `<button class="rbtn" data-discover="${esc(id)}" title="Claude asks you a short round of questions about this feature, then proposes a change to the plan for you to approve">Run a discovery round</button>` : "";
+    return i.h.type === "feature" && ["inbox", "planned"].includes(i.h.status) ? `<button class="rbtn" data-discover="${esc(id)}" title="Claude asks you a short round of questions about this feature. When you choose Propose the plan, a plan page shows exactly what will be written, and Approve the plan there plans it">Run a discovery round</button>` : "";
   }
   function workBox(i) {
     if (["doing", "dismissed", "merged"].includes(i.h.status)) return "";
@@ -1494,7 +1497,7 @@
           <button class="rbtn">Turn down</button><button type="button" class="rbtn" data-pcnocancel>Cancel</button></form>` : ""}</div>`;
     };
     return `<div class="card2"><h3>Plan changes</h3>
-        ${open.length ? open.map(one).join("") : `<p class="none">No plan changes waiting. A feature's <b>Run a discovery round</b> ends in one, shown here as a diff of the milestones for you to approve.</p>`}
+        ${open.length ? open.map(one).join("") : `<p class="none">No plan changes waiting. A discovery round ends in a plan page, and <b>Approve the plan</b> there is the approval: a small feature is planned straight away, and a big one's milestone change is applied and logged below.</p>`}
         <h4 class="ch4">Change log</h4>
         ${log.length ? `<ul class="pclog">${log.map(l => `<li>${idLinks(esc(l))}</li>`).join("")}</ul>` : `<p class="none">Nothing changed in the plan yet. Approved changes are listed here, newest first (<code>.planner/plan-changes/CHANGELOG.md</code>).</p>`}</div>`;
   }
