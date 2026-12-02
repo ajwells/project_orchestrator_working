@@ -56,3 +56,40 @@ Whatever you pick, two things matter more than the name:
 2. **A rename touches a lot:** the skill folder (`skill/planner/`), the `.planner/` folder in every project, the session-start hook path in `.claude/settings.local.json`, `planner.py`, and `planner.html`. A middle way is to rename the skill (what you call it) but keep the `.planner/` folder name, so existing projects keep working.
 
 If you want to go ahead, **Make it an item** from your message so it goes through triage.
+
+## you · 2026-12-01 22:13
+based on the how milestones are being used is there a better way of planning milestones?
+
+## Claude · 2026-12-01 22:15
+Yes. Looking at how T0–T6 are being used, they do two different jobs at once:
+
+- **A build phase** with an end. Each has a "Done when", all seven are closed, and they were the order of the first build.
+- **An area of the product** that keeps getting work. FEAT-013 went into T3 (Bugs and proof), BUG-023 into T5 (Features + the rest), BUG-024 is suggested for T1. Each of these reopens a "finished" milestone, and the names ("Features + the rest") are already turning into catch-alls.
+
+A cleaner model splits those two jobs:
+
+```html
+<svg viewBox="0 0 640 210" width="100%" font-size="12.5" fill="currentColor">
+  <defs><marker id="pm1" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z"/></marker></defs>
+  <g fill="none" stroke="currentColor">
+    <rect x="10" y="10" width="290" height="190" rx="10"/><rect x="340" y="10" width="290" height="190" rx="10"/>
+    <rect x="30" y="50" width="250" height="26" rx="6"/><rect x="30" y="84" width="250" height="26" rx="6"/><rect x="30" y="118" width="250" height="26" rx="6"/>
+    <rect x="360" y="50" width="250" height="40" rx="6"/><rect x="360" y="100" width="250" height="40" rx="6" stroke-dasharray="4 3"/>
+    <path d="M300,150 C320,150 330,125 356,120" marker-end="url(#pm1)"/></g>
+  <text x="155" y="33" text-anchor="middle" font-weight="700">Areas (never close)</text>
+  <text x="155" y="68" text-anchor="middle">Triage · Needs you</text><text x="155" y="102" text-anchor="middle">Bugs and proof</text><text x="155" y="136" text-anchor="middle">Discovery · Plan</text>
+  <text x="155" y="180" text-anchor="middle" font-size="11">small work links here: counts, no plan change</text>
+  <text x="485" y="33" text-anchor="middle" font-weight="700">Milestones (close once)</text>
+  <text x="485" y="68" text-anchor="middle">M1 First build (T0–T6) ✓</text><text x="485" y="83" text-anchor="middle" font-size="11">closed, kept as the record</text>
+  <text x="485" y="118" text-anchor="middle">M2 Plans after the first build</text><text x="485" y="133" text-anchor="middle" font-size="11">a goal + Done when; big work only</text>
+  <text x="485" y="180" text-anchor="middle" font-size="11">a big feature or a phase → plan change</text>
+</svg>
+```
+
+- **Areas** are the stable parts of the product: roughly today's T0–T6 names, tidied up. Every item links to one, and they never close. The roadmap shows each area's open work and its recent closes, with no "5/6" that keeps reopening.
+- **Milestones** are goals with an end: a short name, a "Done when", and only the big features or tasks that serve that goal. They close and stay closed, as the record of what each phase delivered. The first build (T0–T6 as it is now) becomes one closed milestone.
+- **Plan changes** only happen at milestone level (a new milestone, or a big feature splitting into one), which is exactly the rule you set in BUG-023.
+
+This is a step further than BUG-023's round. There you chose that small work links to a milestone and counts in it (Q1), and that new milestones come for later phases (Q2). That works with today's model, but it keeps reopening closed milestones, which is the friction you're seeing.
+
+If you want this, I'd suggest **Make it an item** from your message. It's a bigger change (the roadmap, triage's links, and the seed and plan-change commands), and it deserves its own discovery round: what the areas are, and whether T0–T6 become one closed milestone or stay as they are. It doesn't block BUG-023: what BUG-023 builds would carry over.
