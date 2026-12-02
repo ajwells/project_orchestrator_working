@@ -5,6 +5,7 @@ title: update the triage displays with sections similar to claude suggests but d
 status: inbox
 source: you
 created: 2026-12-01
+round: FEAT-013-discover.html
 suggest_links: T3
 suggest_priority: low
 suggest_type: feature
@@ -14,3 +15,4 @@ suggest_why: On an inbox item, Claude's answers to Investigate, Propose a fix an
 ## History
 - 2026-12-01 20:29 created by you (quick-add)
 - 2026-12-01 20:58 Claude suggested triage: T3, low
+- 2026-12-01 21:12 Claude made discovery round FEAT-013-discover (4 questions: look, colours, several of a kind, where)
