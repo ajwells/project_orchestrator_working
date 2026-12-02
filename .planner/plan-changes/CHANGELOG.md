@@ -3,3 +3,4 @@
 - 2026-12-01 · PC-002 · FEAT-012 · Usage and context as three bars in the T6 status strip → TASK-029
 - 2026-12-01 · PC-003 · FEAT-013 · Claude's answers as coloured boxes in T3 → FEAT-014
 - 2026-12-01 · PC-004 · BUG-023 · Small features skip the plan change; the round shows what accepting does (T5)
+- 2026-12-02 · PC-005 · BUG-023 · BUG-023 reworked: discovery asks, a plan page you approve (T5)
