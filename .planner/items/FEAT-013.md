@@ -1,0 +1,16 @@
+---
+id: FEAT-013
+type: feature
+title: update the triage displays with sections similar to claude suggests but different color for each type of query (investigate, propose a fix, etc.)
+status: inbox
+source: you
+created: 2026-12-01
+suggest_links: T3
+suggest_priority: low
+suggest_type: feature
+suggest_why: On an inbox item, Claude's answers to Investigate, Propose a fix and Gather evidence (the `## Findings`, `## Proposed fix` and `## Evidence gathered` sections) show as plain text in the item body. Only the triage suggestion has its own box ("Claude suggests", suggestBox in tracker.html ~1027). That's T3 (Investigate, Propose a fix, Gather evidence). It matters more as items collect several answers: BUG-018 now has two proposals and a chat, and BUG-019 has findings, and they're hard to tell apart. Low: it's about readability, and nothing is wrong or missing. It's a page-only change and could go with BUG-019's fix, which touches the same item page.
+---
+
+## History
+- 2026-12-01 20:29 created by you (quick-add)
+- 2026-12-01 20:58 Claude suggested triage: T3, low
