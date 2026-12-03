@@ -1,4 +1,4 @@
-# The Tracker: .planner files and Claude's part
+# The Tracker: .orchestrator files and Claude's part
 
 Contents
 1. Layout
@@ -11,9 +11,9 @@ Contents
 ## 1. Layout
 
 ```
-<repo>/.planner/
+<repo>/.orchestrator/
   project.md        name, plan (address of the plan page)
-  planner.html      copy of the Tracker; works from disk in Chrome / Edge (pick the folder)
+  orchestrator.html      copy of the Tracker; works from disk in Chrome / Edge (pick the folder)
   areas/            bugs.md …  id (a short word), name, order; "## What's in it". Areas never close: every item has one
   items/            BUG-014.md FEAT-018.md TASK-004.md; a big feature is a parent item (status: split) and its
                     tasks are child items (part_of: FEAT-018)
@@ -21,7 +21,7 @@ Contents
   chat/             BUG-001.md: a conversation about an item ("## you · time" / "## Claude · time" sections)
   explain/          TASK-011.md: Claude's saved explanations of an item, one section per Explain press: "## On <answer> · Level N · time" for one answer, "## Level N · time" for the whole item
   drops/            <DROP>.json: a log or capture the user dropped on the page; <DROP>.md: what Claude drafted from it
-  review/           TASK-011.md: the item branch's changes against main (written by `planner.py review`)
+  review/           TASK-011.md: the item branch's changes against main (written by `orchestrator.py review`)
   queue/            requests made while no Claude session was listening; the next `wait` runs them first
   status/           claude.json: Claude's heartbeat and current step   (git-ignored)
   events/           requests from a folder-mode page                    (git-ignored)
@@ -101,9 +101,9 @@ tasks: TASK-040, TASK-041
 ## 3. Setting up a project
 
 ```
-py <skill>/scripts/planner.py init --repo . --name "Project"
-py <skill>/scripts/planner.py seed --repo . --plan plan.json   # the first plan's big pieces -> parent items with their tasks, TODO/FIXME -> inbox
-py <skill>/scripts/planner.py hook --repo .      # hooks in .claude/settings.local.json: session start, plus each open permission prompt shown on the page (PermissionRequest adds it by its tool call, only that call's PostToolUse / PermissionDenied removes it, a new session clears them; Notification is the fallback for older Claude Code), plus the usage status line
+py <skill>/scripts/orchestrator.py init --repo . --name "Project"
+py <skill>/scripts/orchestrator.py seed --repo . --plan plan.json   # the first plan's big pieces -> parent items with their tasks, TODO/FIXME -> inbox
+py <skill>/scripts/orchestrator.py hook --repo .      # hooks in .claude/settings.local.json: session start, plus each open permission prompt shown on the page (PermissionRequest adds it by its tool call, only that call's PostToolUse / PermissionDenied removes it, a new session clears them; Notification is the fallback for older Claude Code), plus the usage status line
 ```
 
 `plan.json` holds the approved first plan's big pieces of work (the plan page's `pieces`):
@@ -119,15 +119,15 @@ piece as a **parent item** (`status: split`, `tasks:`, its `## Done when`) in it
 planned **child task** (`part_of:` the parent, the same area, a rank). A piece with no tasks is one piece of work: a
 planned feature. An area seed doesn't know becomes `other` (when `areas/other.md` exists). No milestone is written.
 Add `plan: /<plan page>.html` to `project.md` (and `pages:` / `feedback:` if the round pages don't live in
-`.planner/rounds` and `.planner/feedback`).
+`.orchestrator/rounds` and `.orchestrator/feedback`).
 
 **An older project** made before areas (with milestones `T0`, `T1`, …) can run
-`py <skill>/scripts/planner.py areas-migrate --repo . [--dry-run]` once: it gives every item an area and folds the
+`py <skill>/scripts/orchestrator.py areas-migrate --repo . [--dry-run]` once: it gives every item an area and folds the
 T milestones into one closed `M1` kept as history (files in `milestones/archive/`). New projects never need it.
 
-The hook also sets the project's `statusLine` to `planner.py usage`. Claude Code hands a status line
+The hook also sets the project's `statusLine` to `orchestrator.py usage`. Claude Code hands a status line
 the usage after each reply (`rate_limits`: the 5-hour and weekly `used_percentage` and `resets_at`,
-only when it knows them); `usage` saves them to `.planner/status/usage.json` and prints
+only when it knows them); `usage` saves them to `.orchestrator/status/usage.json` and prints
 `5h 62% · week 31%`. A status line the user already had is kept: it runs after the saving step on
 the same input, and its output is what the terminal shows. The page shows the higher percentage at
 the right of the status strip (amber with the reset time from 80%). It treats the limit as reached
@@ -143,7 +143,7 @@ session is connected, the strip shows it after the usage %: grey, amber "wrap up
 "wrap up now" from 85%. From 75% a small **Wrap up** button (`data-wrapup`) sits next to it; its tip
 says it's a good moment when nothing is running, and otherwise that running tasks finish first.
 
-The hook runs `planner.py session-start` when a Claude session starts in the repo, so a new
+The hook runs `orchestrator.py session-start` when a Claude session starts in the repo, so a new
 session picks up where the last one stopped. It prints the commands to start the server and
 waiter, and any requests queued while no session was connected (when it shows those, start the
 waiter right away: it hands them over first, oldest first). Then come five sections, in the
@@ -169,11 +169,11 @@ Seeding is safe to rerun. After seeding, triage the inbox items (section 5).
 Both run as background tasks and stay up:
 
 ```
-py <skill>/scripts/serve_board.py serve --dir <pages> --out <feedback> --planner <repo>/.planner
-py <skill>/scripts/serve_board.py wait  --out <feedback> --planner <repo>/.planner
+py <skill>/scripts/serve_board.py serve --dir <pages> --out <feedback> --orchestrator <repo>/.orchestrator
+py <skill>/scripts/serve_board.py wait  --out <feedback> --orchestrator <repo>/.orchestrator
 ```
 
-The Tracker is at `http://127.0.0.1:<port>/planner`. `wait` writes Claude's heartbeat every
+The Tracker is at `http://127.0.0.1:<port>/orchestrator`. `wait` writes Claude's heartbeat every
 5 s (the strip shows "connected"); it exits on each event, which wakes you. **Restart `wait`
 after handling every event**, or the page shows Claude as not connected.
 
@@ -186,7 +186,7 @@ after handling every event**, or the page shows Claude as not connected.
 | `feedback-<board>` | a round was sent: see SKILL.md, "Handling a sent round" |
 | `explain-<board>-<qid>` | write the explanation HTML to `answer_file` (visuals welcome) |
 | `planner-triage-<ID>` | read `items/<ID>.md`; write `suggest_area` (one of `areas/*.md`, by its id), `suggest_links`, `suggest_priority`, optionally `suggest_type`, `suggest_dup`, `suggest_why`. Look at the areas, open parent items (a task may belong under one: say so in `suggest_why`), other items (duplicates), and the code. `suggest_why` says why this area, these links and this priority (what it affects, how often, where it fits the plan), not what to build or how to fix it. Keep `status: inbox`: the user decides. |
-| `planner-retype-<ID>` | the user changed an item's type (an edit, or ✓ Accept with a suggested type), and the item carries `renaming: <prefix>`. Run `py <skill>/scripts/planner.py retype --repo . --item <ID>`: it gives the item the next ID of its new type (BUG-023 → FEAT-015), moves its files (`items/`, `chat/`, `explain/`, `review/`, `status/steps/`, `shots/`), sets `was: <old ID>` and a history line, drops `renaming:`, and points other items' fields and text (and any old open plan change) and `queue/` at the new ID (History lines stay as written). It keeps the ID of an item with a branch or work under way. Commit. If the item is still in the inbox, triage it again under its new ID. A sent round named after the old ID (`<old>-discover`) belongs to the item whose `was:` has that ID. |
+| `planner-retype-<ID>` | the user changed an item's type (an edit, or ✓ Accept with a suggested type), and the item carries `renaming: <prefix>`. Run `py <skill>/scripts/orchestrator.py retype --repo . --item <ID>`: it gives the item the next ID of its new type (BUG-023 → FEAT-015), moves its files (`items/`, `chat/`, `explain/`, `review/`, `status/steps/`, `shots/`), sets `was: <old ID>` and a history line, drops `renaming:`, and points other items' fields and text (and any old open plan change) and `queue/` at the new ID (History lines stay as written). It keeps the ID of an item with a branch or work under way. Commit. If the item is still in the inbox, triage it again under its new ID. A sent round named after the old ID (`<old>-discover`) belongs to the item whose `was:` has that ID. |
 | `planner-explain-<ID>` | the user pressed an Explain button. Append a section to `explain/<ID>.md` (create it with a `---` header holding `id: <ID>` and `updated:`; bump `updated:`). Never rewrite earlier sections: they are kept and shown every time. Diagrams go in a fenced `html` block holding an `<svg viewBox=…>` (one `marker-end` path per arrow, text `fill="currentColor"`). Two kinds:<br>**One answer** (FEAT-014), `note` is `answer: <answer>; level N`. `<answer>` names which of your answers it is about: the heading of a `## Findings · <time>`, `## Proposed fix · <time>` or `## Evidence gathered · <time>` section of the item (e.g. `Proposed fix · 2026-12-01 20:28`), `Claude · <time>` for one of your replies in `chat/<ID>.md`, `suggest` for your triage (the `suggest_*` fields: Claude suggests), or `Summary` for a done item's `## Summary` + `## Evidence`. Write `## On <answer> · Level N · YYYY-MM-DD HH:MM` with `<answer>` copied exactly from the note, then Markdown that explains *that answer*, not the whole item: level 1 says in plain words what it means, why you said it and what it rests on (files, runs, decisions); each higher level goes one step deeper on the same answer (the details, the files and code paths, edge cases, what you're unsure of), never repeating earlier levels of that answer (read them first). The page shows it inside that answer's box (or under that chat reply), under the answer.<br>**The whole item**, `note` is `level N` (Explain more, on planned and later items only, until they start. Not on inbox items: there, Claude suggests has its own Explain, BUG-030). Write `## Level N · YYYY-MM-DD HH:MM`, then Markdown. Level 1: what it is, why it matters (cite their rounds and decisions), how it'll work, what's still open. No fix or code sketch there: that belongs to Propose a fix. (An inbox item is explained through its Claude suggests box instead: `answer: suggest`, which covers what it would take, where it fits the plan, and whether you'd plan, merge or dismiss it.) Each higher level goes deeper (design details, files, edge cases), never repeating earlier levels. Once the item starts, these whole-item sections show folded under "Earlier explanation". |
 | `planner-chat-<ID>` | the user wrote on an item's chat; `note` is their message, already saved in `chat/<ID>.md`. Read the item, its explanation and the whole thread, then **append** `## Claude · YYYY-MM-DD HH:MM` and your reply in Markdown (short, conversational, diagrams in a fenced `html` block if they help). Never rewrite earlier messages. If the talk changes your triage view, update the `suggest_*` fields too and say so in the reply. Decisions stay the user's: don't change status or links from a chat. |
 | `planner-chat-project` | the user wrote in the **Ask Claude** tab: one running conversation about the project as a whole, saved in `chat/project.md` (same format as an item chat; `project` is never an item ID). Answer from the whole plan: `project.md` and the plan page, the areas and parent items (roadmap), what's in progress (`doing`, `status/`) and queued (`planned` by rank, `queue/`), the decisions and recent activity (the items' History). Then **append** `## Claude · YYYY-MM-DD HH:MM` and a short Markdown reply. Write item and decision IDs plainly (`TASK-016`, `D-007`): the page turns them into links. Never create or change items or decisions, and never touch code from this chat. If the user asks for a change, answer and suggest making it an item: each of their messages has a **Make it an item** button that puts the text in the quick-add box, so it goes through triage. |
@@ -201,7 +201,7 @@ after handling every event**, or the page shows Claude as not connected.
 | `planner-drop-<DROP>` | the user dropped a log or capture on Needs you; `note` is the file name. Read `drops/<DROP>.json`: `name`, `size`, `kind` (`text` with `parts: [{from, text}]`, where `from` is the first line number of each part, and `cut` when the middle of a big file was left out; or `binary` with `base64`). Draft one **inbox** item per distinct problem (group repeats of the same error into one, skip noise), each with `source: drop`, `drop: <DROP>`, `lines: 120-134, 300` (the real line numbers it points at), `suggest_*` triage, and a `## From the log` section: what happens, how often, and why you think it's a problem. For binary captures, point at offsets or frames in the text instead of `lines:`. Check existing items first and use `suggest_dup` rather than drafting a duplicate. Then write `drops/<DROP>.md` (`id: <DROP>`, `name:`, `items: BUG-004, BUG-005`) with a few lines on what you found and what you skipped: the page shows it next to the file. |
 | `planner-cancel-<ID>` | the user pressed **■ Stop** on the item in doing. Stop at a safe point: commit whatever is on the branch as `wip: <ID> stopped (<what was in progress>)` (even if tests fail), switch back to `main` (for a worktree item, leave the worktree), set `status: planned`, keep `branch:` (and `base:`/`worktree:`), update `## Progress` so a later start can resume, add a history line, and `progress --item <ID> --done`. Never merge, reset or delete anything. Then start the next queued item as usual. A later `start` on it: switch to its existing branch and carry on from the Progress note. |
 | `planner-decision-<ID>` | the user turned down a proposed decision (`decisions/<ID>.md` is now `status: rejected`); `note` says why. Read the decision and the note. Answer in the decision's `## History`, or write a new proposed decision that `supersedes: <ID>`, and adapt your work to it (undo or change what the call led to). If the note is empty, ask on a round page what's wrong. |
-| `planner-merge-<ID>` | the user verified an item that has a `branch:`. `git switch main`, `git merge --no-ff <branch>`, delete the branch (after `planner.py worktree --remove` if the item has a `worktree:`), add a history line. On a conflict, stop and explain it in the item's chat. |
+| `planner-merge-<ID>` | the user verified an item that has a `branch:`. `git switch main`, `git merge --no-ff <branch>`, delete the branch (after `orchestrator.py worktree --remove` if the item has a `worktree:`), add a history line. On a conflict, stop and explain it in the item's chat. |
 | `planner-reopen-<ID>` | the user sent a done item back (status is now `doing`); `note` says what isn't right. Read the item, fix it, and mark it done again with new `## Evidence`. If the note is empty, ask on a round page what's wrong. |
 
 ### A feature's discovery round
@@ -271,13 +271,13 @@ A new feature gets its own short round of questions before it's planned (BUG-023
    `CHANGE SOMETHING`, or nothing picked, means a revised plan page from the note (or ask in the item's chat if
    there's no note). On approve, run `plan-feature` with the lines the page showed, word for word:
    - **Always (FEAT-019), whatever the shape:** save what the approved page showed for the Plan tab:
-     `py <skill>/scripts/planner.py save-plan --repo . --item <ID> --page <pages>/<plan page>.html`. It writes
+     `py <skill>/scripts/orchestrator.py save-plan --repo . --item <ID> --page <pages>/<plan page>.html`. It writes
      `plans/<ID>.json` (decisions, the result, the lines, the tickets); the Plan tab shows it under the item's area,
      newest open, and keeps it after the item is built. A revised and approved page saves again over it.
      The project's own plan page, once approved, is saved the same way with `--project` instead of `--item`
      (vision, defaults, risks, requirements → `plans/project.json`, the top of the Plan tab).
    - **One piece:**
-     `py <skill>/scripts/planner.py plan-feature --repo . --item <ID> --area <area> --build "…" [--build "…"] --round <plan page id>`.
+     `py <skill>/scripts/orchestrator.py plan-feature --repo . --item <ID> --area <area> --build "…" [--build "…"] --round <plan page id>`.
      It plans the feature (status `planned`, a rank, `area:`, the build lines as its `## What gets built` checklist,
      the triage suggestions cleared).
    - **A big feature (a parent with its tasks):** the same command with **`--split`**, one `--build` line per task
@@ -296,7 +296,7 @@ A new feature gets its own short round of questions before it's planned (BUG-023
 
 The user wants a clean context: you get the session to a point where nothing is lost, then they type `/clear`.
 A web page can't type `/clear` and a session can't clear itself, so the page shows each stage and the user does
-the last step. Report the stages with `py <skill>/scripts/serve_board.py wrapup --planner .planner --state <stage> --message "…"`:
+the last step. Report the stages with `py <skill>/scripts/serve_board.py wrapup --orchestrator .orchestrator --state <stage> --message "…"`:
 
 1. **`finishing`**: no new task starts from now on. A `start` that arrives now gets `queued: after wrap-up` on the
    item (a history line says it waits for the next session); leave the existing queue as it is. Let the tasks in
@@ -305,8 +305,8 @@ the last step. Report the stages with `py <skill>/scripts/serve_board.py wrapup 
    ("finishing TASK-028 first").
 2. **`notes`**: write a `## Progress` note (Now / Next / Blocked on) on every item still in flight. That means
    anything in doing, and anything stopped or queued with work already on a branch. Also note the state of any
-   open round or unanswered chat in its item's history. Commit the `.planner` changes.
-3. **`ready`**: stop the waiter (so new presses wait in `.planner/queue/` for the next session), set
+   open round or unanswered chat in its item's history. Commit the `.orchestrator` changes.
+3. **`ready`**: stop the waiter (so new presses wait in `.orchestrator/queue/` for the next session), set
    `--state ready`, and tell the user in one line that it's safe to type `/clear`. The page then says
    "Ready for /clear".
 4. **The next session** starts with the SessionStart hook: `session-start` clears the wrap-up, says the last
@@ -321,12 +321,12 @@ the last step. Report the stages with `py <skill>/scripts/serve_board.py wrapup 
 4. Keep a `## Progress` section on the item as you go: `- **Now:** …`, `- **Next:** …` and `- **Blocked on:** …` (write "nothing" when it isn't blocked), a line each. A new session reads it to pick up where you stopped, and the task's live panel shows Next and Blocked on from it.
 5. Report each step with `serve_board.py progress --item <ID> --step "…"` (below), so the strip shows `Claude · <ID> · <step>`. Every step is also kept in `status/steps/<ID>.json`: the task page's live panel shows them as a timeline with times, the roadmap shows the current one under the task, and a finished task keeps them as "How it went". So report each real step (a few words, the way you'd tell the user), and end with `--done`. After 15 minutes without a step the panel turns grey ("no update").
    **Screenshots you check** (headless renders of a page, a plot, a UI): save each one into the task with
-   `serve_board.py shot --planner .planner --item <ID> --file x.png --caption "what this shows"`. It's copied to
-   `.planner/shots/<ID>/` (git-ignored) and appears in the live panel under the step you were on, so the user sees
+   `serve_board.py shot --orchestrator .orchestrator --item <ID> --file x.png --caption "what this shows"`. It's copied to
+   `.orchestrator/shots/<ID>/` (git-ignored) and appears in the live panel under the step you were on, so the user sees
    the check as it happens. In `## Evidence`, put the picture right in the point it proves, on its own indented
    line: `  ![caption](shots/<ID>/<file>.png)` (the path `shot` printed). The review then shows it inline.
    **Pictures from the user** are part of the report. The user can paste or drop a PNG or JPEG (up to 5 MB) into
-   quick add or a chat; the page saves it as `.planner/shots/<ID>/you-<time>.png` (through `POST /__fs/upload` in
+   quick add or a chat; the page saves it as `.orchestrator/shots/<ID>/you-<time>.png` (through `POST /__fs/upload` in
    server mode) and links it as `![your screenshot](shots/<ID>/…)` under the item's `## From you` section or in the
    chat message. Open and look at every one of these pictures (read the file) when you triage, investigate or
    answer: it often shows the bug better than the words do.
@@ -338,7 +338,7 @@ the last step. Report the stages with `py <skill>/scripts/serve_board.py wrapup 
      Editing a bullet's text clears its tick, so after a reopen rewrite only the points that changed.
      Lines that aren't bullets (such as **To check:**) show under the list.
 
-   Then save the diff for the page: `py <skill>/scripts/planner.py review --repo . --item <ID>` (writes
+   Then save the diff for the page: `py <skill>/scripts/orchestrator.py review --repo . --item <ID>` (writes
    `review/<ID>.md`; run it again after any later commit on the branch). It waits in To review, where
    the button reads **Merge & done**. That sends `planner-merge-<ID>`, and Reopen sends
    `planner-reopen-<ID>`: continue on the same branch.
@@ -359,14 +359,14 @@ names it (or names an item that's no longer doing). Don't rely on the order of e
 When X is done but not merged and the next queued item starts, it builds on X's unmerged code:
 
 - Branch from X's branch and write `base: item/X-…` on the new item. Its page says "Builds on X, not
-  merged yet", and `planner.py review` compares it with X's branch, so the review shows only its own
+  merged yet", and `orchestrator.py review` compares it with X's branch, so the review shows only its own
   changes.
 - **Merging goes oldest first.** Merge & done on a stacked item verifies the items it builds on too,
   and sends their `planner-merge-<ID>` events first (`note: before <ID>`), then its own
   (`note: after X`). Merge them in that order. After X is merged, the later item's diff against
   `main` is just its own.
 - **Reopen of an earlier item:** fix it on its own branch, commit, then `git merge` that branch into
-  each item stacked on it (oldest first), so they build on the fixed code, and rerun `planner.py review`
+  each item stacked on it (oldest first), so they build on the fixed code, and rerun `orchestrator.py review`
   for each. Finish the item you're on first unless the user stops it. On a conflict, stop and explain
   it in the later item's chat.
 - **At most 3 unmerged done items** in a stack (`max_unmerged: 3` in `project.md` changes it). At the
@@ -378,19 +378,19 @@ When the user presses Start while you're busy, the page asks: **Queue after it**
 `note: queue after X`, handled above) or **⇉ Start now, in parallel** (`note: parallel with X`).
 For a parallel start:
 
-1. `py <skill>/scripts/planner.py worktree --repo . --item <ID>` makes a git worktree at
+1. `py <skill>/scripts/orchestrator.py worktree --repo . --item <ID>` makes a git worktree at
    `<repo>-worktrees/<ID>` on a new `item/<ID>-<slug>` branch from main, and writes `branch:` and
    `worktree:` on the item. Set `status: doing` and add a history line, as for any start.
 2. Hand the work to a background helper (the Agent tool) and keep the waiter running yourself. Tell
    the helper: work and commit only inside the worktree path; report steps with
-   `serve_board.py progress --planner <repo>/.planner --item <ID> --step …`; when finished, write
-   `## Summary` and `## Evidence` on the item, run `planner.py review`, set `status: done`, and
+   `serve_board.py progress --orchestrator <repo>/.orchestrator --item <ID> --step …`; when finished, write
+   `## Summary` and `## Evidence` on the item, run `orchestrator.py review`, set `status: done`, and
    `progress --item <ID> --done`. If there's no helper to hand it to, alternate between the two
    items, reporting progress for each.
-3. **The `.planner` that counts is the main repo's.** The worktree has its own checked-out copy;
-   never edit or commit `.planner` files there, or the merge will conflict with the page's writes.
+3. **The `.orchestrator` that counts is the main repo's.** The worktree has its own checked-out copy;
+   never edit or commit `.orchestrator` files there, or the merge will conflict with the page's writes.
 4. On `planner-merge-<ID>`: merge from the main repo as usual, then
-   `planner.py worktree --repo . --item <ID> --remove` and delete the branch.
+   `orchestrator.py worktree --repo . --item <ID> --remove` and delete the branch.
 
 `progress` keeps one step per item, so the strip shows "Claude on 2 tasks · TASK-022: … · BUG-002: …".
 `progress --item <ID> --done` ends just that item; without `--item` it clears everything.
@@ -402,7 +402,7 @@ When a test run you make while working on an item fails on something that item d
 don't drop it. File it:
 
 ```
-py <skill>/scripts/planner.py failure --repo . --during <ID> --command "<command as run>" --exit <code> --output run.log \
+py <skill>/scripts/orchestrator.py failure --repo . --during <ID> --command "<command as run>" --exit <code> --output run.log \
    --note "fails on main too" --area <area> --priority <p> --why "<one sentence>"
 ```
 
@@ -416,8 +416,8 @@ To show progress while working on an item, report each step (the strip shows
 `Claude · BUG-014 · running tests (3/5)`), and say when you're finished:
 
 ```
-py <skill>/scripts/serve_board.py progress --planner .planner --item BUG-014 --step "running tests (3/5)"
-py <skill>/scripts/serve_board.py progress --planner .planner --done
+py <skill>/scripts/serve_board.py progress --orchestrator .orchestrator --item BUG-014 --step "running tests (3/5)"
+py <skill>/scripts/serve_board.py progress --orchestrator .orchestrator --done
 ```
 
 `wait` keeps a reported step for 15 minutes instead of resetting it to "listening", so
@@ -437,7 +437,7 @@ decisions are `accepted` right away; your own calls and lessons start as `propos
 Write one with:
 
 ```
-py <skill>/scripts/planner.py decide --repo . --title "<one line>" --area <area> --why "<reason>" \
+py <skill>/scripts/orchestrator.py decide --repo . --title "<one line>" --area <area> --why "<reason>" \
    --decision "<a sentence or two>" --alternative "<not chosen>" --alternative "<…>" \
    [--status proposed --source claude] [--kind lesson] [--supersedes D-004]
 ```
@@ -445,14 +445,14 @@ py <skill>/scripts/planner.py decide --repo . --title "<one line>" --area <area>
 It prints the new ID. With `--supersedes D-004`, the old file gets `superseded_by`,
 `status: superseded` and a History line. Never edit an old decision's text to change it: supersede it.
 
-**Round answers are logged for you.** When a round is sent to a server started with `--planner`, each
+**Round answers are logged for you.** When a round is sent to a server started with `--orchestrator`, each
 answered question becomes an accepted decision (`source: round:<board>#<n>`; the card's other
 choices are its alternatives, the answer and note are quoted under Why), and the event lists the new
 IDs under `decisions`. Skipped questions and playback checks aren't logged, except a playback item
 marked WRONG with an "actually:" correction. Without the server (or for older rounds), run it yourself:
 
 ```
-py <skill>/scripts/planner.py log-round --repo . --feedback .planner/feedback/<board>-<time>.md [...]
+py <skill>/scripts/orchestrator.py log-round --repo . --feedback .orchestrator/feedback/<board>-<time>.md [...]
 ```
 
 It's safe to rerun: a round file already logged, or the same answer sent again, adds nothing. A
@@ -467,4 +467,4 @@ changed answer to the same question supersedes the earlier decision.
 - `later` means a possible future task the user kept but didn't plan: never start one, and don't count it in its area's open work. If an inbox item looks like one, say so in `suggest_why`; the user presses Later.
 - Item files are the source of truth; the page re-reads them every 2 s.
 
-When you make a call on your own or learn a lesson, write a proposed decision. Whenever you choose something the user didn't (a library, a default, a file layout, a trade-off), write a decision file with `status: proposed` and `source: claude`, leaving `kind:` out. When you learn a lesson worth keeping (a gotcha, a rule that would have saved time), write one with `kind: lesson`. Use `planner.py decide ... --status proposed` (see Decisions above), or write the file in the decision format by hand. Then carry on with your work: don't wait. The decision waits in the page's Needs you under **Decisions to OK**, and only counts once the user OKs it (`status: accepted`). If they turn it down, you get `planner-decision-<ID>`.
+When you make a call on your own or learn a lesson, write a proposed decision. Whenever you choose something the user didn't (a library, a default, a file layout, a trade-off), write a decision file with `status: proposed` and `source: claude`, leaving `kind:` out. When you learn a lesson worth keeping (a gotcha, a rule that would have saved time), write one with `kind: lesson`. Use `orchestrator.py decide ... --status proposed` (see Decisions above), or write the file in the decision format by hand. Then carry on with your work: don't wait. The decision waits in the page's Needs you under **Decisions to OK**, and only counts once the user OKs it (`status: accepted`). If they turn it down, you get `planner-decision-<ID>`.

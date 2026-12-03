@@ -19,7 +19,7 @@ Contents
 ```js
 const ROUND = {
   id: "track-d3",                       // unique; also the localStorage key and the feedback file name
-  project: "Planner · tracking work in progress",
+  project: "Project Orchestrator · tracking work in progress",
   label: "Stage 1 · Discover · round 3: triage, proof and staying informed",
   timeline: { … },                      // section 6
   carryFrom: "track-d2",                // optional: reuse "Explain more" answers from that round
@@ -110,7 +110,7 @@ plan: {
 ```
 
 When the plan is approved, write the `pieces` as `seed --plan` JSON (`title` = name, `area`, `done`, `tasks`) and run
-`planner.py seed --repo . --plan <file>`: each piece is a parent item (`status: split`) in its area with its tasks as
+`orchestrator.py seed --repo . --plan <file>`: each piece is a parent item (`status: split`) in its area with its tasks as
 child items (`part_of:`). There are no milestones. An old page with `milestones:` still renders.
 
 Tags: `ok` confirmed (cite the round), `dv` follows from scope, `as` assumption, `op` open decision (cite `Qn`).
@@ -141,7 +141,7 @@ The timeline ends at Plan: there's no Build stage. Building happens in the Track
 
 A round the user skipped questions in gets `skipped: true`.
 
-Older rounds pick up newer ones from the server (BUG-031). A round page of an item (`<ID>-discover…`, `<ID>-plan…`) opened through the planner server asks `GET /__rounds?item=<ID>` which round pages exist now, adds the ones its timeline doesn't list (as links, in the right stage), keeps its own "Round N of M", and says "There's a newer round →" when it isn't the newest. Opened as a file, or for project rounds (no item ID), it shows only what was written into it. This lives in `assets/round.html`, so a page gets it when it is built (or rebuilt) with that template.
+Older rounds pick up newer ones from the server (BUG-031). A round page of an item (`<ID>-discover…`, `<ID>-plan…`) opened through the Project Orchestrator server asks `GET /__rounds?item=<ID>` which round pages exist now, adds the ones its timeline doesn't list (as links, in the right stage), keeps its own "Round N of M", and says "There's a newer round →" when it isn't the newest. Opened as a file, or for project rounds (no item ID), it shows only what was written into it. This lives in `assets/round.html`, so a page gets it when it is built (or rebuilt) with that template.
 
 A plan page (an item's `<ID>-plan`) also carries `thePlan`: the design decisions, one final example, the tickets (drawn as a tree and a board) and the folded diff. See `references/tracker.md`, "A feature's discovery round", step 2.
 

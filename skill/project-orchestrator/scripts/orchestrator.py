@@ -1,25 +1,25 @@
 #!/usr/bin/env python3
-"""Set up and inspect a repo's .planner folder (standard library only).
+"""Set up and inspect a repo's .orchestrator folder (standard library only).
 
-  py planner.py init --repo PATH --name "Project name"
-  py planner.py seed --repo PATH [--plan FILE]   the first plan's big pieces -> parent items with their tasks,
+  py orchestrator.py init --repo PATH --name "Project name"
+  py orchestrator.py seed --repo PATH [--plan FILE]   the first plan's big pieces -> parent items with their tasks,
                                       TODO / FIXME -> inbox (safe to rerun)
-  py planner.py session-start --repo PATH   what a new Claude session should know (used by the hook)
-  py planner.py hook --repo PATH      install that as a SessionStart hook in <repo>/.claude/settings.local.json
+  py orchestrator.py session-start --repo PATH   what a new Claude session should know (used by the hook)
+  py orchestrator.py hook --repo PATH      install that as a SessionStart hook in <repo>/.claude/settings.local.json
                                       (plus a status line that saves the usage % for the page, and the
                                       hooks that show open permission prompts on it: `attention`)
-  py planner.py decide --repo PATH --title "..." [--area A --why W --alternative X --supersedes D-004]
-  py planner.py log-round --repo PATH --feedback .planner/feedback/<board>-<time>.md   answers -> decisions
-  py planner.py usage --repo PATH     the status line: saves rate_limits and the context % to .planner/status/usage.json
-  py planner.py plan-feature --repo PATH --item FEAT-020 --area bugs --build "..." [--split]   an approved plan:
+  py orchestrator.py decide --repo PATH --title "..." [--area A --why W --alternative X --supersedes D-004]
+  py orchestrator.py log-round --repo PATH --feedback .orchestrator/feedback/<board>-<time>.md   answers -> decisions
+  py orchestrator.py usage --repo PATH     the status line: saves rate_limits and the context % to .orchestrator/status/usage.json
+  py orchestrator.py plan-feature --repo PATH --item FEAT-020 --area bugs --build "..." [--split]   an approved plan:
                                       one piece -> the feature planned; --split -> a parent with its tasks
-  py planner.py areas-migrate --repo PATH [--dry-run]   one-off: T0..T6 -> closed M1, an area on every item
+  py orchestrator.py areas-migrate --repo PATH [--dry-run]   one-off: T0..T6 -> closed M1, an area on every item
 
 Creates (never overwrites existing files):
 
-  .planner/
+  .orchestrator/
     project.md          name of the project
-    planner.html        the Tracker page; open it in Chrome / Edge and pick
+    orchestrator.html        the Tracker page; open it in Chrome / Edge and pick
                         this folder to use it without any server
     areas/              one file per area (bugs.md …): areas never close, every item names one (area: bugs)
     items/              one file per bug / feature / task (BUG-014.md …); a big feature is a parent
@@ -70,18 +70,18 @@ def write_new(path, text):
 
 
 def init(args):
-    root = os.path.join(os.path.abspath(args.repo), ".planner")
+    root = os.path.join(os.path.abspath(args.repo), ".orchestrator")
     os.makedirs(root, exist_ok=True)
     for d in DIRS:
         os.makedirs(os.path.join(root, d), exist_ok=True)
     write_new(os.path.join(root, "project.md"), header({"name": args.name}))
     # The page is a copy so the folder works on its own; refresh it on every init.
-    shutil.copyfile(PAGE, os.path.join(root, "planner.html"))
-    print(f"  updated  {os.path.join(root, 'planner.html')}")
+    shutil.copyfile(PAGE, os.path.join(root, "orchestrator.html"))
+    print(f"  updated  {os.path.join(root, 'orchestrator.html')}")
     gi = os.path.join(root, ".gitignore")
     write_new(gi, "# live state, not history\nstatus/\nevents/\nworktrees/\nfeedback/events/\nfeedback/status/\n")
-    print(f"\nOpen the Tracker:\n  with the server: py serve_board.py serve --dir <pages> --out <feedback> --planner \"{root}\"  then /planner"
-          f"\n  without a server: open {os.path.join(root, 'planner.html')} in Chrome or Edge and pick the .planner folder")
+    print(f"\nOpen the Tracker:\n  with the server: py serve_board.py serve --dir <pages> --out <feedback> --orchestrator \"{root}\"  then /orchestrator"
+          f"\n  without a server: open {os.path.join(root, 'orchestrator.html')} in Chrome or Edge and pick the .orchestrator folder")
 
 
 # ---------- seed: the first plan's big pieces -> parent items with tasks, TODO / FIXME comments -> inbox ----------
@@ -131,10 +131,10 @@ def repo_files(repo):
 
 def seed(args):
     repo = os.path.abspath(args.repo)
-    root = os.path.join(repo, ".planner")
+    root = os.path.join(repo, ".orchestrator")
     items_dir = os.path.join(root, "items")
     if not os.path.isdir(items_dir):
-        sys.exit("no .planner/items here: run init first")
+        sys.exit("no .orchestrator/items here: run init first")
     existing, used, planned, by_key = set(), {}, 0, {}
     for f in os.listdir(items_dir):
         if f.endswith(".md"):
@@ -207,7 +207,7 @@ def seed(args):
                 f.write(set_field(ft, "tasks", ", ".join(kids)))
     if not args.no_todos:
         for rel in repo_files(repo):
-            if rel.startswith(".planner/") or os.path.splitext(rel)[1].lower() not in CODE_EXT:
+            if rel.startswith(".orchestrator/") or os.path.splitext(rel)[1].lower() not in CODE_EXT:
                 continue
             try:
                 with open(os.path.join(repo, rel), encoding="utf-8") as f:
@@ -259,7 +259,7 @@ def retype(args):
     sets `was:` and a history line, and points other items' fields and text, open plan changes and queued events at
     the new ID. History lines stay as written. An item with a branch, or doing / done / verified, keeps its ID."""
     repo = os.path.abspath(args.repo)
-    root = os.path.join(repo, ".planner")
+    root = os.path.join(repo, ".orchestrator")
     old = args.item
     path = os.path.join(root, "items", f"{old}.md")
     if not os.path.isfile(path):
@@ -342,7 +342,7 @@ def split_list(v):
 
 
 def read_headers(root, sub):
-    """[header] of the .md files directly in .planner/<sub> (not its subfolders), by order then id."""
+    """[header] of the .md files directly in .orchestrator/<sub> (not its subfolders), by order then id."""
     d = os.path.join(root, sub)
     out = []
     for f in sorted(os.listdir(d)) if os.path.isdir(d) else []:
@@ -380,7 +380,7 @@ def plan_feature(args):
       it closes when its last task is verified.
     No milestone and no plan change (D-125): those are retired."""
     repo = os.path.abspath(args.repo)
-    root = os.path.join(repo, ".planner")
+    root = os.path.join(repo, ".orchestrator")
     items_dir = os.path.join(root, "items")
     fp = os.path.join(items_dir, f"{args.item}.md")
     if not os.path.isfile(fp):
@@ -552,7 +552,7 @@ def save_plan(args):
     (decisions, the result, the lines, the tickets); --project saves the project's own plan (vision, defaults,
     risks, requirements) to plans/project.json. Safe to rerun: the newest approved page wins."""
     repo = os.path.abspath(args.repo)
-    root = os.path.join(repo, ".planner")
+    root = os.path.join(repo, ".orchestrator")
     R = round_data(args.page)
     os.makedirs(os.path.join(root, "plans"), exist_ok=True)
     stamp = args.approved or datetime.now().strftime("%Y-%m-%d %H:%M")
@@ -598,7 +598,7 @@ def plan_change(args):
     """Retired (D-125): plan changes (PC-NNN, a diff of the milestone files) are gone with the milestones. A big
     feature's approved plan is `plan-feature --split`: a parent item with its tasks. Old plan changes stay as history."""
     sys.exit("plan-change is retired: milestones are gone (D-125). Plan a big feature with "
-             "`planner.py plan-feature --item <ID> --area <area> --split --build \"...\"` (a parent with its tasks).")
+             "`orchestrator.py plan-feature --item <ID> --area <area> --split --build \"...\"` (a parent with its tasks).")
 
 
 # ---------- areas-migrate (old projects only): the first build's T0–T6 become one closed milestone M1, every item gets an area ----------
@@ -650,13 +650,13 @@ def areas_migrate(args):
     except Exception:
         pass
     repo = os.path.abspath(args.repo)
-    root = os.path.join(repo, ".planner")
+    root = os.path.join(repo, ".orchestrator")
     md, arch =os.path.join(root, "milestones"), os.path.join(root, "milestones", "archive")
     if not os.path.isdir(md):
         sys.exit(f"no {md}")
     known = areas_of(root)
     if not known:
-        sys.exit("no areas yet (.planner/areas/*.md): add the area files first")
+        sys.exit("no areas yet (.orchestrator/areas/*.md): add the area files first")
     dry, into = args.dry_run, args.into
     stamp = datetime.now().strftime("%Y-%m-%d %H:%M")
     rx = re.compile(args.fold)
@@ -818,7 +818,7 @@ STATUS_LOCK_STALE = 5.0  # s: a lock older than this was left by a crashed write
 
 
 def _status_lock(lock):
-    """Take <planner>/status/claude.lock (created exclusively). True when taken; False if it couldn't
+    """Take <orchestrator>/status/claude.lock (created exclusively). True when taken; False if it couldn't
     be had within ~10 s (the update then goes ahead without it rather than block forever)."""
     end = time.time() + 2 * STATUS_LOCK_STALE
     while True:
@@ -844,7 +844,7 @@ def _status_lock(lock):
 
 
 def update_status(planner, change):
-    """BUG-016: the one way every writer updates <planner>/status/claude.json (as in serve_board.py).
+    """BUG-016: the one way every writer updates <orchestrator>/status/claude.json (as in serve_board.py).
     Under a short lock (status/claude.lock): read the file, `change(st)` it in place (return False to
     leave it as it was), write it to a unique temp file and replace, retrying while Windows says it's
     in use. Returns the new status. Raises only if the replace still fails after the retries."""
@@ -886,9 +886,9 @@ def carry_changes(st, before, after):
 
 def session_start(args):
     repo = os.path.abspath(args.repo)
-    root = os.path.join(repo, ".planner")
+    root = os.path.join(repo, ".orchestrator")
     if not os.path.isdir(root):
-        return 0  # not a planner project: say nothing
+        return 0  # not a Project Orchestrator project: say nothing
     # BUG-012: a new session has no permission prompt open; a cancelled one (Esc, the session
     # closed) never got its finish or refusal, so clear the list
     # TASK-027: the previous session wrapped up for /clear: say so once, and clear it so the strip
@@ -922,14 +922,14 @@ def session_start(args):
     title = {h["id"]: h.get("title", "") for h, _ in its}
     here = os.path.dirname(os.path.abspath(__file__))
     py = f'"{sys.executable}"'
-    pages = (proj or {}).get("pages", ".planner/rounds")       # project.md may say where its round pages live
-    fb = (proj or {}).get("feedback", ".planner/feedback")
-    L = [f"# Planner project: {(proj or {}).get('name', os.path.basename(repo))}",
-         "This repo tracks its plan and work in `.planner/` with the planner skill. The user works in the Tracker page "
+    pages = (proj or {}).get("pages", ".orchestrator/rounds")       # project.md may say where its round pages live
+    fb = (proj or {}).get("feedback", ".orchestrator/feedback")
+    L = [f"# Project Orchestrator project: {(proj or {}).get('name', os.path.basename(repo))}",
+         "This repo tracks its plan and work in `.orchestrator/` with the project-orchestrator skill. The user works in the Tracker page "
          "and presses buttons there; start the server and the waiter (as background tasks) so those reach you:",
-         f"    {py} \"{os.path.join(here, 'serve_board.py')}\" serve --dir {pages} --out {fb} --planner .planner",
-         f"    {py} \"{os.path.join(here, 'serve_board.py')}\" wait --out {fb} --planner .planner",
-         "Read the planner skill's references/tracker.md for how to handle each event.", ""]
+         f"    {py} \"{os.path.join(here, 'serve_board.py')}\" serve --dir {pages} --out {fb} --orchestrator .orchestrator",
+         f"    {py} \"{os.path.join(here, 'serve_board.py')}\" wait --out {fb} --orchestrator .orchestrator",
+         "Read the project-orchestrator skill's references/tracker.md for how to handle each event.", ""]
     if isinstance(wrapped, dict):
         at = datetime.fromtimestamp(int(wrapped.get("at", 0)) / 1000).strftime("%Y-%m-%d %H:%M") if wrapped.get("at") else "?"
         L.append(f"## The last session wrapped up for /clear ({wrapped.get('state', '?')} at {at})")
@@ -1004,8 +1004,8 @@ def session_start(args):
         ok = [d for d in decs if d.get("status") == "accepted" and not d.get("superseded_by")]
         ok.sort(key=lambda d: (d.get("made", ""), d["id"]), reverse=True)
         out = [f"- {d['id']} {d.get('title', '')} ({d.get('area') or 'general'}, {(d.get('made') or '?').split(' ')[0]})" for d in ok[:10]]
-        more = f" (newest first; {len(ok) - 10} older in .planner/decisions/)" if len(ok) > 10 else " (newest first)"
-        return "## Recent decisions" + (more if ok else ""), out or ["- none recorded yet (.planner/decisions/)"]
+        more = f" (newest first; {len(ok) - 10} older in .orchestrator/decisions/)" if len(ok) > 10 else " (newest first)"
+        return "## Recent decisions" + (more if ok else ""), out or ["- none recorded yet (.orchestrator/decisions/)"]
 
     def s_plan():
         """D-125 / D-131: the areas (they never close) with their open work, and each open parent with its progress.
@@ -1066,7 +1066,7 @@ def hook(args):
     # settings.local.json: the command holds this machine's paths, so it stays out of git
     path = os.path.join(repo, ".claude", "settings.local.json")
     base = f'"{sys.executable}" "{os.path.abspath(__file__)}"'
-    want = {  # event -> (the planner.py subcommand it runs, the full command)
+    want = {  # event -> (the orchestrator.py subcommand it runs, the full command)
         "SessionStart": ("session-start", f'{base} session-start --repo "{repo}"'),
         # BUG-008: a permission prompt shows on the page, and clears once Claude moves on
         "Notification": ("attention", f'{base} attention --repo "{repo}"'),
@@ -1083,7 +1083,7 @@ def hook(args):
         groups = cfg.setdefault("hooks", {}).setdefault(event, [])
         for g in groups:
             for h in g.get("hooks", []):
-                if "planner.py" in h.get("command", "") and sub in h.get("command", ""):
+                if "orchestrator.py" in h.get("command", "") and sub in h.get("command", ""):
                     h["command"] = cmd
                     break
             else:
@@ -1096,7 +1096,7 @@ def hook(args):
     # user's own is kept: `usage --then` runs it after saving and prints its output instead.
     sl = cfg.get("statusLine") if isinstance(cfg.get("statusLine"), dict) else {}
     old = str(sl.get("command", "") or "")
-    if "planner.py" in old and " usage " in old:
+    if "orchestrator.py" in old and " usage " in old:
         m = re.search(r"--then (\S+)", old)
         theirs = m.group(1) if m else ""
     else:
@@ -1115,7 +1115,7 @@ def hook(args):
 def usage(args):
     """Claude Code status line (BUG-011), its JSON on stdin. Saves `rate_limits` (the 5-hour and weekly
     usage, only there when Claude Code knows them) and the context % (TASK-028: `context_window`, as
-    `context`) to .planner/status/usage.json for the Tracker and
+    `context`) to .orchestrator/status/usage.json for the Tracker and
     prints a short line for the terminal. With --then, runs the user's own status line (base64) on the
     same input and prints its output instead. Never fails: exit 0 whatever the input."""
     raw = b""
@@ -1159,7 +1159,7 @@ def usage(args):
                 out["context"] = {"pct": round(cp, 1)}
                 parts.append(f"context {round(cp)}%")
         line = " · ".join(parts)
-        pl = os.path.join(os.path.abspath(args.repo), ".planner")
+        pl = os.path.join(os.path.abspath(args.repo), ".orchestrator")
         if out and os.path.isdir(pl):
             out["at"] = int(datetime.now().timestamp() * 1000)
             p = os.path.join(pl, "status", "usage.json")
@@ -1209,7 +1209,7 @@ def prompt_what(data):
 
 def attention(args):
     """Claude Code hook, JSON on stdin. Keeps the permission prompts open in the terminal in
-    `waiting` in .planner/status/claude.json so the Tracker shows them (BUG-008, BUG-012):
+    `waiting` in .orchestrator/status/claude.json so the Tracker shows them (BUG-008, BUG-012):
 
       waiting: {kind, message, item, at,          <- the oldest prompt (what older pages read)
                 prompts: [{id, tool, what, item, at}, ...]}
@@ -1228,7 +1228,7 @@ def attention(args):
     try:
         if not isinstance(data, dict):
             return 0
-        p = os.path.join(os.path.abspath(args.repo), ".planner", "status", "claude.json")
+        p = os.path.join(os.path.abspath(args.repo), ".orchestrator", "status", "claude.json")
         if not os.path.isdir(os.path.dirname(p)):
             return 0
         if data.get("hook_event_name") in ("PostToolUse", "PostToolUseFailure", "PermissionDenied"):
@@ -1290,10 +1290,10 @@ def git(repo, *a):
 
 
 def review(args):
-    """Write .planner/review/<ID>.md: the item branch's changes against main (stat + diff,
-    leaving out .planner itself), which the item page shows under Claude's summary."""
+    """Write .orchestrator/review/<ID>.md: the item branch's changes against main (stat + diff,
+    leaving out .orchestrator itself), which the item page shows under Claude's summary."""
     repo = os.path.abspath(args.repo)
-    root = os.path.join(repo, ".planner")
+    root = os.path.join(repo, ".orchestrator")
     it = next((h for h, _ in items(root) if h.get("id") == args.item), None)
     if not it:
         sys.exit(f"no item {args.item}")
@@ -1310,7 +1310,7 @@ def review(args):
         if has and not merged:
             base = stacked
     rng = f"{base}...{branch}"
-    excl = ["--", ".", ":(exclude).planner"]
+    excl = ["--", ".", ":(exclude).orchestrator"]
     stat = git(repo, "diff", "--stat=100", rng, *excl).rstrip()
     log = git(repo, "log", "--format=%h %s", f"{base}..{branch}").rstrip()
     diff = git(repo, "diff", "--no-color", rng, *excl)
@@ -1323,7 +1323,7 @@ def review(args):
     out = os.path.join(root, "review", args.item + ".md")
     fence = "````" if "```" in diff else "```"
     text = (f"---\nid: {args.item}\nbranch: {branch}\nbase: {base}\nmade: {datetime.now():%Y-%m-%d %H:%M}\n---\n\n"
-            f"## Commits\n{log or '(none)'}\n\n## Stat\n{stat or '(no changes outside .planner)'}\n\n"
+            f"## Commits\n{log or '(none)'}\n\n## Stat\n{stat or '(no changes outside .orchestrator)'}\n\n"
             f"## Diff\n{fence}diff\n{diff}{fence}\n{cut}")
     with open(out, "w", encoding="utf-8", newline="\n") as fh:
         fh.write(text)
@@ -1341,7 +1341,7 @@ def failure(args):
     The same failure again (same command, same first error line once numbers, addresses and
     quoted values are stripped) adds a "seen again" line to the open item instead of a new one."""
     repo = os.path.abspath(args.repo)
-    root = os.path.join(repo, ".planner")
+    root = os.path.join(repo, ".orchestrator")
     out = sys.stdin.read() if args.output == "-" else open(args.output, encoding="utf-8", errors="replace").read()
     lines = out.rstrip("\n").split("\n")
     first = next((l.strip() for rx in ERR_RES for l in lines if rx.search(l)), lines[-1].strip() if lines else "")
@@ -1391,7 +1391,7 @@ def worktree(args):
     """Parallel work: give an item its own git worktree (next to the repo) on its own branch,
     and record it on the item (worktree:, branch:). --remove takes it away after the merge."""
     repo = os.path.abspath(args.repo)
-    root = os.path.join(repo, ".planner")
+    root = os.path.join(repo, ".orchestrator")
     it = next((h for h, _ in items(root) if h.get("id") == args.item), None)
     if not it:
         sys.exit(f"no item {args.item}")
@@ -1425,7 +1425,7 @@ def worktree(args):
     print(path)
 
 
-# ---------- decisions (T4): one file per decision in .planner/decisions/D-NNN.md ----------
+# ---------- decisions (T4): one file per decision in .orchestrator/decisions/D-NNN.md ----------
 DEC_KEYS = ["id", "title", "area", "status", "source", "made", "supersedes", "superseded_by", "kind"]
 
 
@@ -1499,7 +1499,7 @@ def mark_superseded(root, old, new, when):
 
 
 def decide(args):
-    root = os.path.join(os.path.abspath(args.repo), ".planner")
+    root = os.path.join(os.path.abspath(args.repo), ".orchestrator")
     if args.supersedes and not os.path.isfile(os.path.join(root, "decisions", args.supersedes + ".md")):
         sys.exit(f"no decision {args.supersedes}")
     iid = write_decision(root, args.title, args.decision or args.title, args.why or "", args.alternative or [],
@@ -1649,7 +1649,7 @@ def log_round(root, feedback, pages=None, area=None, quiet=False):
     if pages is None:
         proj = os.path.join(root, "project.md")
         ph = read_doc(proj)[0] if os.path.isfile(proj) else None
-        pages = os.path.join(os.path.dirname(root), (ph or {}).get("pages") or ".planner/rounds")
+        pages = os.path.join(os.path.dirname(root), (ph or {}).get("pages") or ".orchestrator/rounds")
     pqs, round_area = page_questions(find_page(pages, board))
     existing = decisions(root)
     made_ids = []
@@ -1728,7 +1728,7 @@ def log_round_cmd(args):
         sys.stdout.reconfigure(encoding="utf-8", errors="replace")  # like session-start: titles hold → etc.
     except Exception:
         pass
-    root = os.path.join(os.path.abspath(args.repo), ".planner")
+    root = os.path.join(os.path.abspath(args.repo), ".orchestrator")
     total = 0
     for fb in args.feedback:
         ids = log_round(root, fb, pages=args.pages, area=args.area)
@@ -1772,12 +1772,12 @@ def main():
     wt.add_argument("--item", required=True)
     wt.add_argument("--base", help="branch to start from (default main)")
     wt.add_argument("--remove", action="store_true")
-    rv = sub.add_parser("review", help="write .planner/review/<ID>.md (the item branch's diff) for the item page")
+    rv = sub.add_parser("review", help="write .orchestrator/review/<ID>.md (the item branch's diff) for the item page")
     rv.add_argument("--repo", required=True)
     rv.add_argument("--item", required=True)
     rv.add_argument("--base", help="branch to compare with (default main)")
     rv.add_argument("--max", type=int, default=400000, help="cut the diff at this many characters")
-    dc = sub.add_parser("decide", help="write a decision file (.planner/decisions/D-NNN.md); prints its ID")
+    dc = sub.add_parser("decide", help="write a decision file (.orchestrator/decisions/D-NNN.md); prints its ID")
     dc.add_argument("--repo", required=True)
     dc.add_argument("--title", required=True, help="one line: what was decided")
     dc.add_argument("--area", default="planning", help="short: protocol, ui, build, planning, tracker, testing …")
@@ -1818,7 +1818,7 @@ def main():
     lr.add_argument("--repo", required=True)
     lr.add_argument("--feedback", required=True, nargs="+", help="the round's feedback .md file(s)")
     lr.add_argument("--pages", help="folder with the round pages, for the other choices on each card "
-                                    "(default: project.md's pages:, else .planner/rounds)")
+                                    "(default: project.md's pages:, else .orchestrator/rounds)")
     lr.add_argument("--area", help="use this area for every decision instead of guessing")
     args = ap.parse_args()
     if not os.path.isfile(PAGE):

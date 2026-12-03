@@ -1,13 +1,13 @@
 ---
-name: planner
-description: Visual, discovery-first planning and project tracking in local web pages instead of terminal text. Use this whenever the user wants to plan software (a new project, a feature, a redesign), asks for a plan or design, enters or mentions plan mode, wants requirements or a roadmap, or wants to track bugs, features, issues or tasks for a project in progress, even if they don't say "planner". Claude asks in short visual rounds (playback ✓/✕, 2–4 questions, examples and sketches), the user answers in the browser and presses Send, and nothing gets built until the user approves the plan.
+name: project-orchestrator
+description: Visual, discovery-first planning and project tracking in local web pages instead of terminal text. Use this whenever the user wants to plan software (a new project, a feature, a redesign), asks for a plan or design, enters or mentions plan mode, wants requirements or a roadmap, or wants to track bugs, features, issues or tasks for a project in progress, even if they don't name it (e.g. "start project orchestrator"). Claude asks in short visual rounds (playback ✓/✕, 2–4 questions, examples and sketches), the user answers in the browser and presses Send, and nothing gets built until the user approves the plan.
 ---
 
-# Planner
+# Project Orchestrator
 
 Planning happens in the browser, not the terminal. You ask in small rounds on local HTML
 pages; the user answers there and presses **Send**, which wakes you. The project's plan,
-decisions and tracked work live as files in the repo (`.planner/`), and the **Tracker**
+decisions and tracked work live as files in the repo (`.orchestrator/`), and the **Tracker**
 page shows them.
 
 Why it works this way: users find a dictated plan ("this is how it works") premature, and
@@ -41,31 +41,31 @@ risks, open decisions; every item flaggable). Then it's built and tracked in the
 `<skill>` is this skill's folder. In the user's repo:
 
 ```
-py <skill>/scripts/planner.py init --repo . --name "<project>"
+py <skill>/scripts/orchestrator.py init --repo . --name "<project>"
 ```
 
 Then start both as background tasks (they stay up across rounds):
 
 ```
-py <skill>/scripts/serve_board.py serve --dir .planner/rounds --out .planner/feedback --planner .planner
-py <skill>/scripts/serve_board.py wait  --out .planner/feedback --planner .planner
+py <skill>/scripts/serve_board.py serve --dir .orchestrator/rounds --out .orchestrator/feedback --orchestrator .orchestrator
+py <skill>/scripts/serve_board.py wait  --out .orchestrator/feedback --orchestrator .orchestrator
 ```
 
 `serve` prints the address (a stable port per folder). Round pages are at
-`/<id>.html`, the Tracker at `/planner`. Use `python3` or `py` as the system has it.
+`/<id>.html`, the Tracker at `/orchestrator`. Use `python3` or `py` as the system has it.
 
-Offer `py <skill>/scripts/planner.py hook --repo .` once the project has a Tracker: every new
+Offer `py <skill>/scripts/orchestrator.py hook --repo .` once the project has a Tracker: every new
 session then starts knowing what's queued and in progress, and a permission prompt in the
 terminal turns the page's status red until it's answered. It also adds a status line that saves
 the usage percentage (5-hour and weekly) for the page, which warns from 80% and shows when the
 usage limit is reached; a status line the user already has is kept and still runs. Buttons pressed
-while no session is listening wait in `.planner/queue/`; when a session starts, start the waiter right away.
+while no session is listening wait in `.orchestrator/queue/`; when a session starts, start the waiter right away.
 
 ## A round, start to finish
 
 1. Write the round data to a `.js` file (see `references/rounds.md` for every field and
    question type) and build the page:
-   `py <skill>/scripts/build_round.py --data r.js --out .planner/rounds/<id>.html`
+   `py <skill>/scripts/build_round.py --data r.js --out .orchestrator/rounds/<id>.html`
 2. Check it: render it headless if you can (Edge / Chrome `--headless --screenshot`) and
    look for overflowing code or cramped sketches.
 3. Tell the user in one or two lines what's on the page, with its address. For the very
@@ -75,15 +75,15 @@ while no session is listening wait in `.planner/queue/`; when a session starts, 
 
 ### Handling a sent round (`feedback-<board>` event)
 
-The event names `.planner/feedback/<board>-<time>.md`: playback checks, answers,
+The event names `.orchestrator/feedback/<board>-<time>.md`: playback checks, answers,
 notes, flagged plan items and the "next step". The page shows a live "Claude is
 thinking" panel; report what you're doing so it isn't a black box:
 
 ```
-py <skill>/scripts/serve_board.py status --out .planner/feedback --board <board> --message "Read your answers: …"
+py <skill>/scripts/serve_board.py status --out .orchestrator/feedback --board <board> --message "Read your answers: …"
 ```
 
-With `--planner`, the server has already logged each answer as a decision in `.planner/decisions/` (the event's `decisions` list; otherwise run `planner.py log-round`, see `references/tracker.md`).
+With `--orchestrator`, the server has already logged each answer as a decision in `.orchestrator/decisions/` (the event's `decisions` list; otherwise run `orchestrator.py log-round`, see `references/tracker.md`).
 
 Then do what the user chose:
 - **Keep asking** → next round: playback of this round's answers, the questions that
@@ -92,7 +92,7 @@ Then do what the user chose:
 - **Draft the plan** → a plan page (`plan` block); unanswered questions become open
   decisions that use your pick.
 - **Approve** → set up the Tracker from the plan (`references/tracker.md`): each big piece
-  of work becomes a parent item in its area with its tasks under it (`planner.py seed --plan`),
+  of work becomes a parent item in its area with its tasks under it (`orchestrator.py seed --plan`),
   then start the first task. There are no milestones: work is grouped by area.
 
 Finish with `--state ready --next <page>.html` (the page opens the next one by itself)
@@ -107,7 +107,7 @@ suggestion. It appears in the card without losing their answers.
 
 ## The Tracker (projects in progress)
 
-Read `references/tracker.md` before working with `.planner/`. In short: items are
+Read `references/tracker.md` before working with `.orchestrator/`. In short: items are
 Markdown files with a small header, the page shows a roadmap, "Needs you" (reviews
 and triage), requirements and activity. You propose: triage suggestions
 (`suggest_*` fields), done with evidence, reorders. The user decides: planned,
@@ -117,12 +117,12 @@ The page's buttons arrive as `planner-<event>-<ID>` events (details in the refer
 - `triage`: the user quick-added an item. Fill in your `suggest_*` fields.
 - `explain`: append a saved section to `explain/<ID>.md`, going deeper each time. `note: answer: <answer>; level N` is about one of your answers (a Findings / Proposed fix / Evidence gathered section, a chat reply, your triage, a done item's Summary): explain that answer only, as `## On <answer> · Level N · time`.
 - `chat`: a message on an item. Append your reply to `chat/<ID>.md`. Item `project` is the Ask Claude tab (`chat/project.md`): answer from the whole plan, and never create items or change code from it.
-- `start`: ▶ Start on a planned item. Make a branch, move it to doing, keep a progress note, then mark it done with a summary and evidence, and save its diff (`planner.py review`). `note: parallel with X` means its own worktree (`planner.py worktree`) and a background helper; see the reference.
+- `start`: ▶ Start on a planned item. Make a branch, move it to doing, keep a progress note, then mark it done with a summary and evidence, and save its diff (`orchestrator.py review`). `note: parallel with X` means its own worktree (`orchestrator.py worktree`) and a background helper; see the reference.
 - `investigate`, `propose`, `evidence`: look into an item without changing code. Add a `## Findings`, `## Proposed fix` or `## Evidence gathered` section; an approved proposal arrives as `start`.
 - `drop`: the user dropped a log or capture. Draft inbox items from `drops/<id>.json`, each pointing at its lines, then a `drops/<id>.md` note.
 - `cancel`: ■ Stop on the item in doing. Commit the work as wip on its branch, move it back to planned (keep the branch), then take the next in the queue.
 - `reopen`: a done item came back with a note. Fix it on the same branch and mark it done again.
-- A test run failing on something outside your item: don't fix it there, file it with `planner.py failure` (see the reference).
+- A test run failing on something outside your item: don't fix it there, file it with `orchestrator.py failure` (see the reference).
 - `merge`: the user verified an item that has a branch. Merge it into `main`.
 - `wrapup`: the user pressed **Wrap up** to get ready for `/clear`: let running tasks finish, write Progress notes, stop the waiter, then say it's safe (`serve_board.py wrapup` shows each stage; see the reference).
 
@@ -132,8 +132,11 @@ Fixes are only written when the user asks (Propose a fix or the chat).
 
 - `scripts/serve_board.py`: page server (Send, Explain, live status, Tracker files) and the event waiter.
 - `scripts/build_round.py`: ROUND data → page.
-- `scripts/planner.py`: `init`, `seed`, `session-start`, `hook`, `review` (an item branch's diff for its page), `failure` (a test failure outside your item → inbox), `worktree` (parallel work), `plan-feature` (an approved feature plan → planned in its area; `--split`: a big feature becomes a parent item with its tasks as child items) and `areas-migrate` (old projects only). `plan-change` is retired, and `save-plan` (an approved plan page → `plans/<ID>.json`, or `--project` → `plans/project.json`, for the Plan tab's living plan).
+<!-- keep -->
+- `scripts/migrate_folder.py --repo .`: a project from before the rename (a `.planner/` folder and no `.orchestrator/`) is moved once: the folder, its Tracker copy, the hooks and status line in `.claude/settings*.json` and the repo's `.gitignore`. Run it when you find a `.planner/` folder, with the server stopped, then commit.
+<!-- /keep -->
+- `scripts/orchestrator.py`: `init`, `seed`, `session-start`, `hook`, `review` (an item branch's diff for its page), `failure` (a test failure outside your item → inbox), `worktree` (parallel work), `plan-feature` (an approved feature plan → planned in its area; `--split`: a big feature becomes a parent item with its tasks as child items) and `areas-migrate` (old projects only). `plan-change` is retired, and `save-plan` (an approved plan page → `plans/<ID>.json`, or `--project` → `plans/project.json`, for the Plan tab's living plan).
 - `assets/round.html`: the one renderer behind every round, explore and plan page.
 - `assets/tracker.html`: the Tracker.
 - `references/rounds.md`: ROUND fields, question types, sketches, plan pages.
-- `references/tracker.md`: `.planner` file format, events, and the rules for what Claude may change.
+- `references/tracker.md`: `.orchestrator` file format, events, and the rules for what Claude may change.

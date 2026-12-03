@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Planner board server + event waiter (standard library only, Python 3.8+).
+"""Project Orchestrator board server + event waiter (standard library only, Python 3.8+).
 
 Two commands, both run by Claude as background tasks:
 
@@ -8,8 +8,8 @@ Two commands, both run by Claude as background tasks:
          to it with:
            GET  /__ping                    -> {"ok": true, "live": true}
            POST /__feedback  {board, text, state}
-                writes <out>/<board>-<ts>.md + .json and an event file; with --planner it also
-                logs the answers as decisions in <planner>/decisions (planner.py log-round)
+                writes <out>/<board>-<ts>.md + .json and an event file; with --orchestrator it also
+                logs the answers as decisions in <orchestrator>/decisions (orchestrator.py log-round)
            POST /__explain   {board, qid, question, level, state}
                 writes an event file and returns {"ok": true, "id": ...};
                 Claude answers by writing <out>/explain/<id>.html
@@ -19,16 +19,16 @@ Two commands, both run by Claude as background tasks:
            GET  /__rounds?item=<ID>        -> BUG-031: the item's round pages in --dir (<ID>-discover[-N].html,
                 <ID>-plan[-N].html), in round order, so an older round can link to newer ones:
                 {"rounds": [{page, id, stage: "Discover"|"Plan", label}]}  (read-only)
-         With --planner <repo>/.planner it also serves the Tracker:
-           GET  /planner                   -> the Tracker page (assets/tracker.html)
+         With --orchestrator <repo>/.orchestrator it also serves the Tracker:
+           GET  /orchestrator                   -> the Tracker page (assets/tracker.html)
            GET  /__fs/list?dir=items       -> {"files": [{name, mtime}]}  (.md / .json only)
            GET  /__fs/read?path=items/X.md -> {"ok": true, "text": "..."}
            POST /__fs/upload?path=shots/<ID>/<name>.png  (body: the image bytes) -> FEAT-008: a picture the
-                user pasted or dropped; PNG or JPEG only, into .planner/shots/<ID>/ only, up to 5 MB
-           POST /__fs/write {path, text}   -> writes inside .planner only
+                user pasted or dropped; PNG or JPEG only, into .orchestrator/shots/<ID>/ only, up to 5 MB
+           POST /__fs/write {path, text}   -> writes inside .orchestrator only
            POST /__planner_event {event, item, note} -> an event that wakes Claude, or, when no session
-                is listening, a request in <planner>/queue that the next session's `wait` runs first
-                (folder-mode pages write <planner>/events/*.json instead; wait --planner picks those up)
+                is listening, a request in <orchestrator>/queue that the next session's `wait` runs first
+                (folder-mode pages write <orchestrator>/events/*.json instead; wait --orchestrator picks those up)
 
   wait   Blocks until new event files appear in <out>/events, moves them to
          <out>/events/handled/, prints their paths, and exits 0. Exiting is what
@@ -69,8 +69,8 @@ from urllib.parse import parse_qs, urlparse
 MAX_BODY = 5 * 1024 * 1024
 SAFE = re.compile(r"[^A-Za-z0-9_.-]")
 PAGE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "assets", "tracker.html")
-FS_EXT = (".md", ".json")  # the only files the page may list, read or write inside .planner
-IMG_EXT = (".png", ".jpg", ".jpeg")  # FEAT-006: screenshots in .planner/shots/ (listed and read, never written by the page)
+FS_EXT = (".md", ".json")  # the only files the page may list, read or write inside .orchestrator
+IMG_EXT = (".png", ".jpg", ".jpeg")  # FEAT-006: screenshots in .orchestrator/shots/ (listed and read, never written by the page)
 ITEM_ID = re.compile(r"^[A-Z]+-\d+$")  # BUG-031: an item ID, e.g. FEAT-018
 ROUND_LABEL = re.compile(r'["\']?label["\']?\s*:\s*"((?:[^"\\]|\\.)*)"')  # the label in the page's ROUND data
 
@@ -81,7 +81,7 @@ FS_SYNC_SKIP = ("shots", "events", "worktrees")
 
 def fs_changes(planner, since):
     """BUG-034: what the Tracker needs each poll, in one reply. `files` is every .md / .json file in the
-    .planner folder (path and time, so deleted ones drop out), `texts` the contents of those changed after
+    .orchestrator folder (path and time, so deleted ones drop out), `texts` the contents of those changed after
     `since` (ms; 0 = everything). `now` is the server's clock: the page sends it back next time."""
     now = int(time.time() * 1000)
     files, texts = [], {}
@@ -186,7 +186,7 @@ STATUS_LOCK_STALE = 5.0  # s: a lock older than this was left by a crashed write
 
 
 def _status_lock(lock):
-    """Take <planner>/status/claude.lock (created exclusively). True when taken; False if it couldn't
+    """Take <orchestrator>/status/claude.lock (created exclusively). True when taken; False if it couldn't
     be had within ~10 s (the update then goes ahead without it rather than block forever)."""
     end = time.time() + 2 * STATUS_LOCK_STALE
     while True:
@@ -212,7 +212,7 @@ def _status_lock(lock):
 
 
 def update_status(planner, change):
-    """BUG-016: the one way every writer updates <planner>/status/claude.json. Under a short lock
+    """BUG-016: the one way every writer updates <orchestrator>/status/claude.json. Under a short lock
     (status/claude.lock): read the file, `change(st)` it in place (return False to leave it as it
     was), write it to a unique temp file and replace, retrying while Windows says it's in use.
     Returns the new status. Raises only if the replace still fails after the retries."""
@@ -260,7 +260,7 @@ def set_status(out, board, message, state, nxt=None, reset=False):
 
 
 def log_answers(planner, feedback_md, pages):
-    """T4: log a sent round's answers as decisions in <planner>/decisions (planner.py log_round).
+    """T4: log a sent round's answers as decisions in <orchestrator>/decisions (orchestrator.py log_round).
     Never lets a problem here break the send: returns the new IDs, or [] on any error."""
     if not planner:
         return []
@@ -268,7 +268,7 @@ def log_answers(planner, feedback_md, pages):
         here = os.path.dirname(os.path.abspath(__file__))
         if here not in sys.path:
             sys.path.insert(0, here)
-        import planner as planner_py
+        import orchestrator as planner_py
         return planner_py.log_round(planner, feedback_md, pages=pages, quiet=True)
     except Exception as e:  # noqa: BLE001
         try:
@@ -287,7 +287,7 @@ def serve(args):
         os.makedirs(d, exist_ok=True)
     planner = os.path.realpath(args.planner) if args.planner else None
     if planner and not os.path.isdir(planner):
-        sys.exit(f"--planner {planner} is not a folder (run planner.py init first)")
+        sys.exit(f"--orchestrator {planner} is not a folder (run orchestrator.py init first)")
 
     def event(kind, name, payload):
         write_atomic(os.path.join(events, f"{stamp()}-{kind}-{SAFE.sub('_', name)}.json"),
@@ -322,14 +322,14 @@ def serve(args):
             return json.loads(self.rfile.read(n).decode("utf-8"))
 
         def _fs_path(self, rel):
-            """Resolve a path inside the .planner folder, or None if it escapes it."""
+            """Resolve a path inside the .orchestrator folder, or None if it escapes it."""
             if not planner or not rel or rel.startswith(("/", "\\")) or ".." in rel.replace("\\", "/").split("/"):
                 return None
             p = os.path.realpath(os.path.join(planner, rel))
             return p if p == planner or p.startswith(planner + os.sep) else None
 
         def _upload(self):
-            """FEAT-008: a picture from the page, written to .planner/shots/<ID>/ and nowhere else."""
+            """FEAT-008: a picture from the page, written to .orchestrator/shots/<ID>/ and nowhere else."""
             n = int(self.headers.get("Content-Length") or 0)
             if n > MAX_BODY:
                 if n <= 4 * MAX_BODY:   # read it, so the page gets the answer instead of a reset
@@ -358,7 +358,7 @@ def serve(args):
             q = parse_qs(u.query)
             if u.path == "/__ping":
                 return self._json(200, {"ok": True, "live": True, "waiting": True, "planner": bool(planner)})
-            if u.path in ("/planner", "/planner/"):
+            if u.path in ("/orchestrator", "/orchestrator/", "/planner", "/planner/"):
                 with open(PAGE, "rb") as f:
                     body = f.read()
                 self.send_response(200)
@@ -388,7 +388,7 @@ def serve(args):
                 except ValueError:
                     since = 0
                 return self._json(200, fs_changes(planner, since))
-            if u.path == "/__fs/raw":   # FEAT-006: screenshots, read-only, only from .planner/shots/
+            if u.path == "/__fs/raw":   # FEAT-006: screenshots, read-only, only from .orchestrator/shots/
                 rel = (q.get("path") or [""])[0]
                 p = self._fs_path(rel)
                 if not p or not rel.replace("\\", "/").startswith("shots/") or not rel.lower().endswith(IMG_EXT) or not os.path.isfile(p):
@@ -502,7 +502,7 @@ def serve(args):
 
 
 def claude_status(planner, **fields):
-    """Write <planner>/status/claude.json so the Tracker can show whether Claude is listening."""
+    """Write <orchestrator>/status/claude.json so the Tracker can show whether Claude is listening."""
     if not planner:
         return
     update_status(planner, lambda st: st.update(fields, heartbeat=int(time.time() * 1000)))
@@ -552,8 +552,8 @@ def wait(args):
             else:
                 waiter_status(planner, state="listening", step="", item="")
             beat = time.time()
-        # folder-mode pages (no server) drop their events into <planner>/events; requests made while
-        # no session was listening wait in <planner>/queue. Both are handed to Claude here, oldest first.
+        # folder-mode pages (no server) drop their events into <orchestrator>/events; requests made while
+        # no session was listening wait in <orchestrator>/queue. Both are handed to Claude here, oldest first.
         for sub in ("queue", "events"):
             src = os.path.join(planner, sub) if planner else None
             if src and os.path.isdir(src):
@@ -585,7 +585,7 @@ def wait(args):
 def progress_change(st, args, now):
     """`progress`: change claude.json (`st`, in place) to say what Claude is working on."""
     # BUG-012: a step no longer clears `waiting`: with tasks in parallel it may come from another
-    # task; the prompt's own tool call clears it (planner.py attention)
+    # task; the prompt's own tool call clears it (orchestrator.py attention)
     its = {k: v for k, v in (st.get("items") or {}).items() if now - int(v.get("at", 0)) < 15 * 60e3}
     if args.done:
         its.pop(args.item or st.get("item") or "", None)
@@ -612,11 +612,11 @@ def main():
     s.add_argument("--open", help="board page to open in the browser")
     s.add_argument("--port", type=int, default=None)
     s.add_argument("--timeout", type=int, default=12 * 3600)
-    s.add_argument("--planner", help="a repo's .planner folder: serves the Tracker at /planner and its files at /__fs/*")
+    s.add_argument("--orchestrator", "--planner", dest="planner", help="a repo's .orchestrator folder: serves the Tracker at /orchestrator and its files at /__fs/*")
     w = sub.add_parser("wait")
     w.add_argument("--out", required=True)
     w.add_argument("--timeout", type=int, default=12 * 3600)
-    w.add_argument("--planner", help="a repo's .planner folder: write Claude's heartbeat to status/claude.json")
+    w.add_argument("--orchestrator", "--planner", dest="planner", help="a repo's .orchestrator folder: write Claude's heartbeat to status/claude.json")
     t = sub.add_parser("status")
     t.add_argument("--out", required=True)
     t.add_argument("--board", required=True)
@@ -624,17 +624,17 @@ def main():
     t.add_argument("--state", default="thinking", choices=["sent", "thinking", "ready", "done"])
     t.add_argument("--next", default=None, help="page to open when ready, e.g. track-d3.html")
     sh = sub.add_parser("shot", help="save a screenshot Claude checked into the task (shown live in its panel)")
-    sh.add_argument("--planner", required=True)
+    sh.add_argument("--orchestrator", "--planner", dest="planner", required=True)
     sh.add_argument("--item", required=True)
     sh.add_argument("--file", required=True, help="the .png / .jpg to save")
     sh.add_argument("--caption", default="", help="what this screenshot shows")
     g = sub.add_parser("progress", help="tell the Tracker what Claude is working on (shown in the strip)")
-    g.add_argument("--planner", required=True)
+    g.add_argument("--orchestrator", "--planner", dest="planner", required=True)
     g.add_argument("--item", help="the item being worked on, e.g. BUG-014")
     g.add_argument("--step", help='e.g. "running tests (3/5)"')
     g.add_argument("--done", action="store_true", help="finished with --item (or with everything): back to listening")
     wu = sub.add_parser("wrapup", help="TASK-027: show the Wrap up stages on the Tracker (finishing, notes, ready for /clear, off)")
-    wu.add_argument("--planner", required=True)
+    wu.add_argument("--orchestrator", "--planner", dest="planner", required=True)
     wu.add_argument("--state", required=True, choices=["finishing", "notes", "ready", "off"])
     wu.add_argument("--message", default="", help='e.g. "finishing TASK-028 first"')
     args = ap.parse_args()
