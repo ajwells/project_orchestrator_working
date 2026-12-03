@@ -9,6 +9,7 @@ suggest_area: features
 suggest_priority: high
 suggest_type: feature
 suggest_why: It changes the planning model (planner.py, the Tracker, the plan page, the docs), which is the features area. High: FEAT-019 (the Plan tab) waits for it.
+round: FEAT-022-plan.html
 ---
 
 ## What it is
@@ -29,3 +30,4 @@ FEAT-019 (the Plan tab) builds on this one.
 
 ## History
 - 2026-12-02 20:39 made from your answer in FEAT-019's round 3 ("two items"); in the inbox
+- 2026-12-02 20:57 you pressed Propose a fix on this feature; as you decided in BUG-032 (features get a plan), Claude drafted the plan page FEAT-022-plan straight away, no questions
