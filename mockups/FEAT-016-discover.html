@@ -466,8 +466,13 @@ const ROUND = {
     document.querySelectorAll(".xt").forEach(el => { const s = Math.round((Date.now() - +el.dataset.since) / 1000); el.textContent = `(${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")})`; });
   }, 2000);
   const rankOf = q => S.rank[q.id] || q.options;
-  const NEXT = ROUND.nextOptions || [["ask", "Keep asking", "Another round of questions, based on these answers."],
-                                     ["plan", "I'm ready: draft the plan", "Move on to requirements and a plan with what you know."]];
+  /* BUG-033: the "What next?" buttons always come in one order, whatever order the data lists them in:
+     staying or going back on the left, moving forward on the right. Unknown keys sit in the middle, as written. */
+  const NEXT_ORDER = ["ask", "revisit", "change", "revise", "back", "explore", "next", "plan", "approve"];
+  const nextRank = k => { const n = NEXT_ORDER.indexOf(k); return n < 0 ? 5.5 : n; };
+  const NEXT = [...(ROUND.nextOptions || [["ask", "Keep asking", "Another round of questions, based on these answers."],
+                                          ["plan", "I'm ready: draft the plan", "Move on to requirements and a plan with what you know."]])]
+    .sort((a, b) => nextRank(a[0]) - nextRank(b[0]));
   const save = () => { localStorage.setItem(KEY, JSON.stringify(S)); summary(); };
   /* BUG-023: a plan page (after a discovery round's Propose the plan) carries ROUND.thePlan = { title?, lines: [...],
      diff?: "unified diff text" }: exactly what Approve the plan writes. For a one-piece feature, the item planned with

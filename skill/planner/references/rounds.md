@@ -28,7 +28,8 @@ const ROUND = {
   nextOptions: [["ask", "Keep asking", "Another small round."],
                 ["explore", "Explore designs", "Compare concrete designs side by side."],
                 ["plan", "Draft the plan", "Requirements and a build plan, open decisions listed."]],
-  nextWhy: "optional line above the next options",
+  nextWhy: "optional line above the next options",   // the page orders the buttons itself (BUG-033):
+                                        // stay or go back on the left (ask, revisit, change, revise), forward on the right (explore, next, plan, approve)
   missed: "Anything about X I haven't asked about?",
   plan: { … }                           // plan pages only; section 5
 };
@@ -115,7 +116,7 @@ Every item gets a ✎ flag the user can use; flagged items arrive in the feedbac
 For one new feature on the Tracker (the user pressed **Run a discovery round** on it): the same
 round page, kept short. `id: "<ID>-discover"`, `label` naming the item, playback of what the item
 says so far, 2–4 questions about the feature only, and `nextOptions` that fit: usually
-`[["plan", "Propose the plan change", "A diff of the milestones for you to approve."], ["ask", "Keep asking", "Another small round."]]`.
+`[["ask", "Keep asking", "Another small round."], ["plan", "Propose the plan", "A plan page for you to approve."]]`.
 An answer like "look into it later" goes in the plan change's `## Later` (a backlog feature), not into the milestone.
 The answers become a plan change, not a plan page: see `references/tracker.md`,
 "A feature's discovery round".
