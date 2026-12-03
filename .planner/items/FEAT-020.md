@@ -67,3 +67,4 @@ base: main
 - 2026-12-02 20:34 Claude started it (you approved the fix) on item/FEAT-020-strip-one-task-link, built on FEAT-018 (not merged yet)
 - 2026-12-02 20:38 Claude built it; done, waiting for your review
 - 2026-12-02 20:43 you verified it
+- 2026-12-02 20:43 merged to main by Claude (you pressed Merge & done)
