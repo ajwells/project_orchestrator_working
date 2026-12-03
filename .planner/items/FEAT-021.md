@@ -9,7 +9,7 @@ suggest_area: other
 suggest_priority: medium
 suggest_type: feature
 suggest_why: It's packaging, not part of the Tracker or the rounds, so it goes in other. Medium: nothing is broken, but it's what lets anyone else use the skill.
-round: FEAT-021-plan.html
+round: FEAT-021-plan-2.html
 ---
 
 ## What it is
@@ -34,3 +34,4 @@ Note: there's no git remote yet, so publishing needs one (you'd create it; I won
 - 2026-12-02 20:50 you answered round 1 (separate repo, all 7 README parts, 4 done-when lines; D-132..D-135) and asked for a new name; Claude made round 2 (FEAT-021-discover-2)
 - 2026-12-02 20:54 you answered round 2: rename everything with a move for old projects (D-139), and suggested 'Claude Code Project Orchestrator'; Claude made round 3 (FEAT-021-discover-3)
 - 2026-12-02 20:56 you answered round 3 (project-orchestrator, D-142) and chose Propose the plan; Claude made the plan page FEAT-021-plan
+- 2026-12-02 20:59 you asked on the plan page how the marketplace finds the skill; Claude answered it on a revised plan page (FEAT-021-plan-2), plan unchanged
