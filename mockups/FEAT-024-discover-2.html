@@ -399,11 +399,9 @@ const ROUND = {
       why: "Today and This week stay short; Earlier keeps growing.",
       options: [
         { key: "month", title: "Split by month (December, November…), each folded except the newest", rec: true,
-          mock: T("Today (2)  This week (14)
-▸ November (69)"), pros: ["Stays scannable as it grows"], cons: ["One more click for old months"] },
+          mock: T("Today (2)  This week (14)\n▸ November (69)"), pros: ["Stays scannable as it grows"], cons: ["One more click for old months"] },
         { key: "one", title: "One folded \"Earlier\" list",
-          mock: T("Today (2)  This week (14)
-▸ Earlier (69)"), pros: ["Simplest"], cons: ["A long list once it's open"] }
+          mock: T("Today (2)  This week (14)\n▸ Earlier (69)"), pros: ["Simplest"], cons: ["A long list once it's open"] }
       ] }
   ],
   nextOptions: [["ask", "Ask me more", "Another round if something's still unclear."], ["plan", "Propose the plan", "A plan page showing exactly what will be built, for you to approve."]],
