@@ -273,6 +273,12 @@ project's shape: built in the first long discovery, and after that it only chang
    (the sent text repeats it under `## The plan (as shown on the page)`, with its decisions and tickets). The tickets'
    checklists are the `--build` lines, word for word. `CHANGE SOMETHING`, or nothing picked,
    means a revised plan page from the note (or ask in the item's chat if there's no note). On approve:
+   - **Always (FEAT-019), whatever the shape:** save what the approved page showed for the Plan tab:
+     `py <skill>/scripts/planner.py save-plan --repo . --item <ID> --page <pages>/<plan page>.html`. It writes
+     `plans/<ID>.json` (decisions, the result, the lines, the tickets); the Plan tab shows it under the item's area,
+     newest open, and keeps it after the item is built. A revised and approved page saves again over it.
+     The project's own plan page, once approved, is saved the same way with `--project` instead of `--item`
+     (vision, defaults, risks, requirements → `plans/project.json`, the top of the Plan tab).
    - **One piece, an existing milestone** (no split, no new milestone): run
      `py <skill>/scripts/planner.py plan-feature --repo . --item <ID> --area bugs [--milestone M2] --build "…" [--build "…"] --round <plan page id>`.
      It plans the feature (status `planned`, a rank, `area:`, the milestone in `links:` if given, the build lines as its
