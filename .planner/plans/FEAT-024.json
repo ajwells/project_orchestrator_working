@@ -1,0 +1,66 @@
+{
+ "kind": "feature",
+ "id": "FEAT-024",
+ "title": "Add a location where all completed and verified bugs, features, etc. reside",
+ "area": "other",
+ "approved": "2026-12-03 08:28",
+ "page": "FEAT-024-plan.html",
+ "label": "The plan · FEAT-024: a Done view for finished work",
+ "heard": [
+  "A Done view beside the roadmap, newest first: Today, This week, then months (only the newest open).",
+  "Verified and dropped items only; review items stay in Needs you.",
+  "Rows show ID, type, title, area and when; search covers the item's text too; filters by type."
+ ],
+ "decisions": [
+  {
+   "text": "A Done view beside the roadmap",
+   "ref": "D-144"
+  },
+  {
+   "text": "Grouped by when it was verified, newest first",
+   "ref": "D-145"
+  },
+  {
+   "text": "Earlier split by month, each folded except the newest",
+   "ref": "D-150"
+  },
+  {
+   "text": "Verified and dropped only; review stays in Needs you",
+   "ref": "D-148"
+  },
+  {
+   "text": "Rows: ID, type, title, area, when; search and type filters",
+   "ref": "D-146"
+  },
+  {
+   "text": "Search covers ID, title and the item's text",
+   "ref": "D-149"
+  },
+  {
+   "text": "Done when: the four lines you picked",
+   "ref": "D-147"
+  }
+ ],
+ "example": {
+  "title": "The result: the Done view",
+  "html": "<div style=\"font:13px system-ui\"><div style=\"opacity:.7;font-size:12px;margin-bottom:6px\">Roadmap · Needs you · <b style=\"border-bottom:2px solid #7c8cff\">Done 86</b> · Requirements · Activity</div><div style=\"display:flex;gap:8px;margin-bottom:8px\"><span style=\"border:1px solid #555;border-radius:8px;padding:2px 10px;flex:1;opacity:.7\">🔍 search ID, title or text…</span><span style=\"opacity:.7\">All · Bugs · Features · Tasks</span></div><div style=\"font-weight:600;font-size:11px;opacity:.7;margin-top:6px\">TODAY · 4</div><div style=\"display:flex;gap:8px;font-size:12px;padding:3px 0;border-bottom:1px solid rgba(128,128,128,.25);\"><b style=\"font-family:monospace;color:#3fa46a\">FEAT-023</b><span style=\"flex:1\">A settings menu at the top right</span><span style=\"opacity:.6\">other</span><span style=\"opacity:.6;width:70px;text-align:right\">07:47</span></div><div style=\"display:flex;gap:8px;font-size:12px;padding:3px 0;border-bottom:1px solid rgba(128,128,128,.25);\"><b style=\"font-family:monospace;color:#3fa46a\">BUG-034</b><span style=\"flex:1\">Server says offline frequently</span><span style=\"opacity:.6\">other</span><span style=\"opacity:.6;width:70px;text-align:right\">06:05</span></div><div style=\"font-weight:600;font-size:11px;opacity:.7;margin-top:8px\">THIS WEEK · 14</div><div style=\"display:flex;gap:8px;font-size:12px;padding:3px 0;border-bottom:1px solid rgba(128,128,128,.25);\"><b style=\"font-family:monospace;color:#3fa46a\">FEAT-019</b><span style=\"flex:1\">The Plan tab shows one living plan</span><span style=\"opacity:.6\">features</span><span style=\"opacity:.6;width:70px;text-align:right\">2 Dec</span></div><div style=\"display:flex;gap:8px;font-size:12px;padding:3px 0;border-bottom:1px solid rgba(128,128,128,.25);opacity:.55;text-decoration:line-through\"><b style=\"font-family:monospace;color:#3fa46a\">TASK-028</b><span style=\"flex:1\">An old idea</span><span style=\"opacity:.6\">—</span><span style=\"opacity:.6;width:70px;text-align:right\">1 Dec</span></div><div style=\"font-size:12px;opacity:.7;margin-top:8px\">▸ November · 68</div></div>"
+ },
+ "lines": [
+  "FEAT-024 becomes planned in the Everything else area, with the checklist below."
+ ],
+ "tickets": [
+  {
+   "id": "FEAT-024",
+   "title": "A Done view for everything finished",
+   "area": "other",
+   "checklist": [
+    "A Done view beside the roadmap (Roadmap · Needs you · Done · Requirements · Activity), with its count",
+    "It holds every verified item, and dismissed ones marked as dropped; items waiting for your review stay in Needs you",
+    "Grouped by when it was verified, newest first: Today, This week, then one group per month, each month folded except the newest",
+    "Each row: ID, type, title, its area and when it was verified; clicking opens the item page",
+    "A search box (ID, title and the item's text: summary, evidence, findings) and bug / feature / task filters",
+    "Done when: every verified item is in it and nothing open is; verifying an item moves it there at once; searching finds an old item by ID or a word in its text; the roadmap still shows only open work"
+   ]
+  }
+ ]
+}
