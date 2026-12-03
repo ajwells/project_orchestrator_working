@@ -2,14 +2,13 @@
 id: TASK-033
 type: task
 title: remove the board page its not currently useful
-status: done
+status: verified
 source: you
 created: 2026-12-02
 suggest_area: other
 suggest_priority: low
 suggest_why: The Board is one of the five views beside the roadmap (Roadmap, Needs you, Board, Requirements, Activity); removing it is a small cleanup of the Tracker and nothing else depends on it, so it's low. It overlaps FEAT-022, which is reworking the roadmap right now, so it's best done after FEAT-022 merges.
 approved: Proposed fix · 2026-12-02 21:08
-rank: 1
 branch: item/TASK-033-remove-board
 ---
 
@@ -38,3 +37,4 @@ branch: item/TASK-033-remove-board
 - 2026-12-02 21:08 you approved Claude's fix (Proposed fix · 2026-12-02 21:08) and it's queued after FEAT-019, FEAT-021, FEAT-022
 - 2026-12-03 05:54 Claude started it (approved fix) on item/TASK-033-remove-board, from main (FEAT-019 and FEAT-022 merged; FEAT-021 doesn't touch the Board)
 - 2026-12-03 05:55 Claude built it; done, waiting for your review
+- 2026-12-03 05:55 you verified it
