@@ -38,3 +38,4 @@ branch: item/TASK-033-remove-board
 - 2026-12-03 05:54 Claude started it (approved fix) on item/TASK-033-remove-board, from main (FEAT-019 and FEAT-022 merged; FEAT-021 doesn't touch the Board)
 - 2026-12-03 05:55 Claude built it; done, waiting for your review
 - 2026-12-03 05:55 you verified it
+- 2026-12-03 05:56 merged to main by Claude (you pressed Merge & done)
