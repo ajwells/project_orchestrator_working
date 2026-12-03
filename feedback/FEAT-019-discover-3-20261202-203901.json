@@ -1,0 +1,27 @@
+{
+  "pb": {},
+  "pbfix": {},
+  "a": {},
+  "chips": {
+    "q1": [
+      "two"
+    ],
+    "q2": [
+      "parent"
+    ],
+    "q3": [
+      "No planning command asks for or writes a milestone",
+      "The Tracker shows areas; M1/M2 only under History",
+      "The docs and SKILL.md describe areas and parent items only",
+      "A big feature's plan approves into a parent item with tasks",
+      "A new project's first build works without milestones"
+    ]
+  },
+  "next": "ask",
+  "flag": {},
+  "fnote": {},
+  "rank": {},
+  "pairs": {},
+  "explain": {},
+  "xpending": {}
+}
