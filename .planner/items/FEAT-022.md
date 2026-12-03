@@ -2,14 +2,12 @@
 id: FEAT-022
 type: feature
 title: Drop milestones: work is grouped by area, big features become parent items
-status: inbox
+status: planned
 source: you
 created: 2026-12-02
-suggest_area: features
-suggest_priority: high
-suggest_type: feature
-suggest_why: It changes the planning model (planner.py, the Tracker, the plan page, the docs), which is the features area. High: FEAT-019 (the Plan tab) waits for it.
 round: FEAT-022-plan.html
+area: features
+rank: 2
 ---
 
 ## What it is
@@ -28,6 +26,16 @@ Remove milestones from the planner. You decided this in FEAT-019's discovery rou
 
 FEAT-019 (the Plan tab) builds on this one.
 
+## What gets built
+From round FEAT-022-plan.html:
+- [ ] planner.py: plan-feature writes a big feature as a parent (status: split) with its tasks as child items (part_of:), in its area; no command asks for or writes a milestone (seed, plan-feature, the session summary); plan-change is retired
+- [ ] A new project's first plan (seed) writes parent items per big piece of work instead of milestones T0…
+- [ ] The Tracker: the roadmap shows areas, each parent with its progress and its tasks folded under it (D-131); milestones M1/M2 and old plan changes only under History; the item's Links field no longer offers milestones
+- [ ] The plan page (round.html): tickets show a parent with its tasks; the milestone-file diff is gone
+- [ ] The docs (SKILL.md, tracker.md, rounds.md) describe areas and parent items only
+- [ ] Done when: no planning command asks for or writes a milestone; the Tracker shows areas with M1/M2 only under History; the docs describe areas and parent items only; a big feature's plan approves into a parent with tasks; a new project's first build works without milestones
+
 ## History
 - 2026-12-02 20:39 made from your answer in FEAT-019's round 3 ("two items"); in the inbox
 - 2026-12-02 20:57 you pressed Propose a fix on this feature; as you decided in BUG-032 (features get a plan), Claude drafted the plan page FEAT-022-plan straight away, no questions
+- 2026-12-02 21:02 planned through round FEAT-022-plan.html (you approved the plan): area features, 6 build line(s) as its checklist; no milestone change
