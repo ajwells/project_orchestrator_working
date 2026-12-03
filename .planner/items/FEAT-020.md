@@ -2,7 +2,7 @@
 id: FEAT-020
 type: feature
 title: current task is unselectable in claude status bar if only one task is occuring
-status: doing
+status: done
 source: you
 created: 2026-12-02
 suggest_area: triage
@@ -41,6 +41,24 @@ base: main
 +      return `<div class="strip live">…<b>Claude</b>&nbsp;${c.item ? `<button class="lnk" data-item="${esc(c.item)}" title="Open ${esc(c.item)}">${esc(c.item)}</button> · ` : ""}${esc(c.step || "working")}…
 ```
 
+## Summary
+- When Claude is on one task, the item ID in the strip ("Claude **FEAT-018** · rebuilding the round pages") is now a link. Clicking it opens that item, like the rows in the 2+ task list.
+- If the ID isn't an item in the Tracker, it stays plain text, so a click can't open an empty page.
+- The step text stays plain, and the 2+ task list is unchanged.
+- One line in `skill/planner/assets/tracker.html` (`strip()`), copied to `.planner/planner.html`.
+
+## Evidence
+- **Headless test** on scratch copies of the Tracker: main as the baseline, then this branch. Doing items were set aside in memory so the strip had exactly one task.
+
+| Case | main | this branch |
+|---|---|---|
+| One task (FEAT-018) | plain text, nothing to click | FEAT-018 is a link; clicking it opened the FEAT-018 item page |
+| Two tasks | "on 2 tasks · ▾ all 2" | same, unchanged |
+| An ID that isn't an item (NOPE-999) | plain text | plain text, no link |
+| Script errors | 0 | 0 |
+
+**To check:** next time I'm on just one task, click the item ID in the strip at the top of the Tracker. It should open that item.
+
 ## History
 - 2026-12-02 18:34 created by you (quick-add)
 - 2026-12-02 18:34 Claude triaged it (cause found; no fix made)
@@ -48,3 +66,4 @@ base: main
 - 2026-12-02 18:36 Claude proposed a fix (you pressed Propose a fix); waiting for Approve & start
 - 2026-12-02 20:33 you approved Claude's fix (Proposed fix · 2026-12-02 18:36)
 - 2026-12-02 20:34 Claude started it (you approved the fix) on item/FEAT-020-strip-one-task-link, built on FEAT-018 (not merged yet)
+- 2026-12-02 20:38 Claude built it; done, waiting for your review
