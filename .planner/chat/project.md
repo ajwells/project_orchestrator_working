@@ -185,3 +185,19 @@ what are requirements for?
 **Where they'd earn their place:** a new project built against a spec, where "did we cover everything we said?" matters. They help less for ongoing work, which is what this project does now.
 
 You've just chosen to drop milestones (FEAT-019, round 2), so requirements raise the same question. They could stay as an optional tool for spec-driven projects, or go along with milestones. If you'd like, I can add it to FEAT-019's round 3 as a question, or make it a separate item. Say which here.
+
+## you · 2026-12-02 20:41
+when creating a project plan are requirements generated from there?
+
+## Claude · 2026-12-02 20:42
+**Partly. The plan page makes them, but nothing saves them.**
+
+- **What happens today:** when a project's plan is drafted ("Draft the plan" after discovery), the plan page has a **requirement tree** in it. Each line is tagged as confirmed (with the round it came from), following from the scope, an assumption, or an open decision. This project's own plan page, `track-plan-2`, has one: 6 groups (R1 Items and files … R6 Tracking ↔ the plan) with 32 requirements.
+- **What's missing:** approving the plan writes milestones and items (`planner.py seed`), but it never writes that tree to `.planner/requirements/`. No command does: `planner.py` doesn't mention requirements at all. Items never get `links: R2.2` either. So the Requirements view stays empty, and its empty message says to "ask Claude to write them", which nothing in the flow does.
+- **So here:** the 32 requirements exist only inside the old plan page, and nothing tracks them.
+
+That's a gap in the design: the tree is made, then dropped. It fits with what you're deciding in **FEAT-019's round 4** (the requirements question). There are two ways it could go:
+- **Keep them:** approving a plan saves its tree to `.planner/requirements/`, and the items made from it get their `links:`. The view then fills in by itself.
+- **Drop them:** the plan page shows the tree only as part of the plan, and the Requirements view goes.
+
+If you'd like either one made into an item, or this project's 32 requirements saved now so you can see the view working, say so here.
