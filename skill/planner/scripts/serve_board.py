@@ -75,6 +75,37 @@ ITEM_ID = re.compile(r"^[A-Z]+-\d+$")  # BUG-031: an item ID, e.g. FEAT-018
 ROUND_LABEL = re.compile(r'["\']?label["\']?\s*:\s*"((?:[^"\\]|\\.)*)"')  # the label in the page's ROUND data
 
 
+
+FS_SYNC_SKIP = ("shots", "events", "worktrees")
+
+
+def fs_changes(planner, since):
+    """BUG-034: what the Tracker needs each poll, in one reply. `files` is every .md / .json file in the
+    .planner folder (path and time, so deleted ones drop out), `texts` the contents of those changed after
+    `since` (ms; 0 = everything). `now` is the server's clock: the page sends it back next time."""
+    now = int(time.time() * 1000)
+    files, texts = [], {}
+    if not planner or not os.path.isdir(planner):
+        return {"now": now, "files": files, "texts": texts}
+    for dp, dns, fns in os.walk(planner):
+        rel = os.path.relpath(dp, planner).replace("\\", "/")
+        if rel == ".":
+            rel = ""
+            dns[:] = [d for d in dns if d not in FS_SYNC_SKIP and not d.startswith(".")]
+        for n in fns:
+            if not n.endswith(FS_EXT):
+                continue
+            p, path = os.path.join(dp, n), (rel + "/" + n if rel else n)
+            try:
+                mt = int(os.path.getmtime(p) * 1000)
+                if mt > since:
+                    with open(p, encoding="utf-8") as f:
+                        texts[path] = f.read()
+            except (OSError, UnicodeDecodeError):
+                continue   # moved away or being replaced: the next poll picks it up
+            files.append([path, mt])
+    return {"now": now, "files": files, "texts": texts}
+
 def item_rounds(root, item):
     """BUG-031: an item's discover/plan round pages in the pages folder, in round order
     (Discover before Plan, then by round number; the file time only breaks ties, since a
@@ -263,6 +294,12 @@ def serve(args):
                      json.dumps(payload, indent=2, ensure_ascii=False))
 
     class Handler(SimpleHTTPRequestHandler):
+        # BUG-034: HTTP/1.1 keeps a connection open for the next request (every reply has a Content-Length);
+        # an idle one is closed after 30 s. Before, each request was a new connection, and a busy page ran
+        # Windows out of ports ("server offline").
+        protocol_version = "HTTP/1.1"
+        timeout = 30
+
         def log_message(self, *a):
             pass
 
@@ -335,9 +372,22 @@ def serve(args):
                 d = self._fs_path((q.get("dir") or [""])[0])
                 if not d or not os.path.isdir(d):
                     return self._json(200, {"files": []})
-                files = [{"name": n, "mtime": int(os.path.getmtime(os.path.join(d, n)) * 1000)}
-                         for n in sorted(os.listdir(d)) if (n.endswith(FS_EXT) or (n.lower().endswith(IMG_EXT) and os.path.relpath(d, planner).replace("\\", "/").startswith("shots"))) and os.path.isfile(os.path.join(d, n))]
+                files = []
+                for n in sorted(os.listdir(d)):
+                    if not (n.endswith(FS_EXT) or (n.lower().endswith(IMG_EXT) and os.path.relpath(d, planner).replace("\\", "/").startswith("shots"))):
+                        continue
+                    try:   # BUG-034: a file moved away mid-listing (the waiter's queue) is skipped, not a crash
+                        if os.path.isfile(os.path.join(d, n)):
+                            files.append({"name": n, "mtime": int(os.path.getmtime(os.path.join(d, n)) * 1000)})
+                    except OSError:
+                        pass
                 return self._json(200, {"files": files})
+            if u.path == "/__fs/changes":   # BUG-034: one request per poll: every file's time, and the text of what changed
+                try:
+                    since = int((q.get("since") or ["0"])[0])
+                except ValueError:
+                    since = 0
+                return self._json(200, fs_changes(planner, since))
             if u.path == "/__fs/raw":   # FEAT-006: screenshots, read-only, only from .planner/shots/
                 rel = (q.get("path") or [""])[0]
                 p = self._fs_path(rel)
@@ -355,8 +405,12 @@ def serve(args):
                 p = self._fs_path((q.get("path") or [""])[0])
                 if not p or not os.path.isfile(p):
                     return self._json(404, {"ok": False})
-                with open(p, encoding="utf-8") as f:
-                    return self._json(200, {"ok": True, "text": f.read()})
+                try:   # BUG-034: gone or being replaced between the check and the read: "not found", not a crash
+                    with open(p, encoding="utf-8") as f:
+                        text = f.read()
+                except OSError:
+                    return self._json(404, {"ok": False})
+                return self._json(200, {"ok": True, "text": text})
             if u.path == "/__explain":
                 xid = SAFE.sub("_", (parse_qs(u.query).get("id") or [""])[0])
                 p = os.path.join(explain_dir, xid + ".html")
@@ -381,6 +435,7 @@ def serve(args):
             try:
                 data = self._body()
             except Exception:
+                self.close_connection = True   # BUG-034: the body may be unread; don't reuse this connection
                 return self._json(400, {"ok": False, "error": "bad request"})
             if self.path == "/__fs/write":
                 rel = str(data.get("path", ""))

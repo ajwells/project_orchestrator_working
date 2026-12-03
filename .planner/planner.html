@@ -470,8 +470,36 @@
   /* ---------- file layer: the server, or a folder picked in the browser ---------- */
   const HttpFS = {
     kind: "server",
-    async list(dir) { const r = await fetch("/__fs/list?dir=" + encodeURIComponent(dir)); return r.ok ? (await r.json()).files : []; },
+    /* BUG-034: one request per poll. sync() asks the server what changed since the last poll (everything the first
+       time) and keeps a snapshot: list() and read() answer from it, with no request each. Folder mode (DirFS) still
+       reads file by file. Pictures (shots/) aren't in the snapshot and go to the server as before. */
+    snap: null, since: 0,
+    async sync() {
+      const r = await fetch("/__fs/changes?since=" + this.since);
+      if (!r.ok) throw new Error("the server couldn't list the files");
+      const j = await r.json(), old = this.snap || { mt: {}, text: {} }, snap = { mt: {}, text: {} };
+      for (const [p, m] of j.files) {
+        snap.mt[p] = m;
+        if (p in j.texts) snap.text[p] = j.texts[p];
+        else if (p in old.text && old.mt[p] === m) snap.text[p] = old.text[p];
+      }
+      this.snap = snap;
+      this.since = Math.max(0, j.now - 2000);   /* a little overlap, so a file written as the clock ticks isn't missed */
+    },
+    inSnap(p) { return this.snap && !/^(shots|events)\//.test(p); },
+    async list(dir) {
+      if (this.inSnap(dir + "/")) {
+        const pre = dir + "/", out = [];
+        for (const [p, m] of Object.entries(this.snap.mt)) if (p.startsWith(pre) && !p.slice(pre.length).includes("/")) out.push({ name: p.slice(pre.length), mtime: m });
+        return out.sort((a, b) => a.name.localeCompare(b.name));
+      }
+      const r = await fetch("/__fs/list?dir=" + encodeURIComponent(dir)); return r.ok ? (await r.json()).files : [];
+    },
     async read(p) {   /* BUG-019: only "not found" is null; a server error throws, so the page retries instead of skipping the file */
+      if (this.inSnap(p)) {
+        if (!(p in this.snap.mt)) return null;
+        if (p in this.snap.text) return this.snap.text[p];
+      }
       const r = await fetch("/__fs/read?path=" + encodeURIComponent(p));
       if (r.ok) return (await r.json()).text;
       if (r.status === 404) return null;
@@ -481,6 +509,7 @@
     async write(p, text) {
       const r = await fetch("/__fs/write", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ path: p, text }) });
       if (!r.ok) throw new Error("the server refused to write " + p);
+      if (this.inSnap(p)) { this.snap.text[p] = text; this.snap.mt[p] = Date.now(); }   /* BUG-034: seen at once, not only after the next poll */
     },
     async writeBytes(p, blob) {   /* FEAT-008: a picture into shots/<ID>/ (the server takes images only, up to 5 MB) */
       const r = await fetch("/__fs/upload?path=" + encodeURIComponent(p), { method: "POST", headers: { "Content-Type": blob.type || "application/octet-stream" }, body: blob });
@@ -523,6 +552,7 @@
   let flashMsg = "", flashErr = false;
 
   async function load(force) {
+    if (FS.sync) await FS.sync();   /* BUG-034: the server's changes, in one request */
     const [mf, itf, df, xf, cf, rf] = await Promise.all([FS.list("milestones").catch(() => []), FS.list("items"), FS.list("decisions"), FS.list("explain").catch(() => []), FS.list("chat").catch(() => []), FS.list("review").catch(() => [])]);
     const dpf = await FS.list("drops").catch(() => []), rqf = await FS.list("requirements").catch(() => []);
     const af = await FS.list("areas").catch(() => []);   /* TASK-030: areas never close; every item has one */
