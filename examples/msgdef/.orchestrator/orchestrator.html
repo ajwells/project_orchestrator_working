@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Planner</title>
+<title>Project Orchestrator</title>
 <style>
   :root {
     --bg: #f7f7f5; --card: #ffffff; --ink: #1d1d1f; --muted: #6b6b70; --line: #e2e2de; --soft: #f1f1ee;
@@ -44,15 +44,18 @@
   /* Claude status strip */
   .strip { display: flex; align-items: center; gap: 8px; margin: 10px 0 0; padding: 7px 12px; border-radius: 9px; background: var(--soft);
     border: 1px solid var(--line); font-size: 13.5px; color: var(--muted); }
-  /* TASK-028: the context meter, amber "wrap up soon" from 75%, red "wrap up now" from 85%, and its Wrap up suggestion */
-  .strip .ctx { font-size: 12px; color: var(--muted); white-space: nowrap; cursor: help; margin-left: 10px; }
-  .strip .ctx.amber { color: var(--warn); font-weight: 600; } .strip .ctx.red { color: var(--bad); font-weight: 600; }
+  /* TASK-028: the Wrap up suggestion next to the ctx bar, amber from 75%, red from 85% */
   .strip .wsug { font: inherit; font-size: 12px; font-weight: 600; white-space: nowrap; cursor: pointer; margin-left: 6px; padding: 1px 9px;
     border-radius: 999px; border: 1px solid var(--warn); background: var(--warn-soft); color: var(--warn); }
   .strip .wsug.red { border-color: var(--bad); background: var(--bad-soft); color: var(--bad); }
-  /* BUG-011: usage % from the status line, and the usage limit */
-  .strip .use { font-size: 12px; color: var(--muted); white-space: nowrap; cursor: help; margin-left: 10px; }
-  .strip .use.hi { color: var(--warn); font-weight: 600; }
+  /* TASK-029: 5h, wk and ctx as tiny bars; a bar shows its number only once it's amber (the tooltip has it always) */
+  .strip .ubar { display: inline-flex; align-items: center; gap: 4px; font-size: 12px; color: var(--muted); white-space: nowrap; cursor: help; margin-left: 10px; }
+  .strip .ubar .bar { display: inline-block; width: 28px; height: 5px; border-radius: 3px; background: var(--line); overflow: hidden; }
+  .strip .ubar .bar > i { display: block; height: 100%; border-radius: 3px; background: var(--muted); }
+  .strip .ubar.amber { color: var(--warn); font-weight: 600; } .strip .ubar.amber .bar > i { background: var(--warn); }
+  .strip .ubar.red { color: var(--bad); font-weight: 600; } .strip .ubar.red .bar > i { background: var(--bad); }
+  .strip .ubar + .wbtn, .strip .ubar + .wsug { margin-left: 6px; }
+  /* BUG-011: the usage limit */
   .strip.lim { background: var(--warn-soft); border-color: var(--warn); color: var(--ink); } .strip.lim b { color: var(--warn); } .strip.lim .dot { background: var(--warn); }
   .qlim { font-size: 12px; color: var(--warn); font-weight: 600; white-space: nowrap; margin-left: 8px; }
   .strip.live { background: var(--accent-soft); border-color: color-mix(in srgb, var(--accent) 35%, transparent); color: var(--ink); }
@@ -100,7 +103,9 @@
   .st.doing { background: var(--accent-soft); color: var(--accent); }
   .st.done { background: var(--warn-soft); color: var(--warn); }
   .st.verified { background: var(--good-soft); color: var(--good); }
+  .st.split { background: var(--soft); color: var(--accent); border: 1px dashed var(--line); }
   .meta { font-size: 12px; color: var(--muted); flex: none; }
+  .meta.area { border: 1px solid var(--line, #3335); border-radius: 9px; padding: 0 7px; font-size: 11px; }   /* TASK-030 */
   .fold { border: 0; background: none; color: var(--muted); font-size: 12.5px; cursor: pointer; padding: 2px 0; text-align: left; }
   .fold:hover { color: var(--ink); }
   .empty { font-size: 13px; color: var(--muted); margin: 8px 0 0 42px; }
@@ -175,7 +180,7 @@
   .md h4 { margin: 16px 0 4px; font-size: 14px; } .md p, .md ul { margin: 4px 0; font-size: 14px; }
   /* BUG-014: a feature's discovery round: waiting line, then a link to the round and its state */
   a.rbtn.dround, .rbtn.dround { background: var(--accent); border-color: var(--accent); color: #fff; text-decoration: none; display: inline-block; }
-  .dstate { font-size: 12.5px; color: var(--muted); } .dstate.ans { color: var(--good); font-weight: 600; }
+  .dstate { font-size: 12.5px; color: var(--muted); } .dstate.done { color: var(--good); font-weight: 600; }   /* BUG-028: not "ans", the answer boxes' class */
   .doff { font-size: 13px; color: var(--muted); } .doff code { font: 12.5px var(--mono); color: var(--ink); }
   /* TASK-020: plan changes (a feature's discovery round -> a diff of the milestones -> the change log) */
   .pc { border: 1px solid var(--line); border-radius: 12px; padding: 10px 14px 2px; margin: 10px 0; background: var(--card); }
@@ -195,6 +200,18 @@
   button.badge { border: 0; cursor: pointer; }
   /* T1 */
   .sugg { background: var(--accent-soft); border-radius: 10px; padding: 10px 14px; margin: 12px 0; font-size: 13.5px; }
+  /* FEAT-013: each kind of answer from Claude in its own tinted box; the newest of a kind open, older ones folded */
+  .ans, .sugg:not(.none2) { --c: #4f8cc9; border: 1px solid color-mix(in srgb, var(--c) 45%, transparent); border-left: 4px solid var(--c);
+    background: color-mix(in srgb, var(--c) 8%, transparent); border-radius: 10px; margin: 12px 0; font-size: 13.5px; }
+  .ans { padding: 0; } .ans > summary { list-style: none; cursor: pointer; padding: 8px 14px; display: flex; gap: 8px; align-items: baseline; flex-wrap: wrap; }
+  .ans > summary::-webkit-details-marker { display: none; }
+  .ans > summary::before { content: "▸"; color: var(--c); font-size: 11px; } .ans[open] > summary::before { content: "▾"; }
+  .ans .al, .sugg:not(.none2) .sh { color: var(--c); font-size: 11.5px; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; }
+  .ans .a1 { flex-basis: 100%; color: var(--muted); font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding-left: 16px; }
+  .ans[open] .a1 { display: none; }
+  .ans .arep { font-size: 11.5px; color: var(--muted); } .ans .abadge { font-size: 11px; font-weight: 600; border-radius: 999px; padding: 0 8px; background: var(--good-soft); color: var(--good); }
+  .ans > .md { padding: 0 14px 10px; }
+  .ans.find { --c: #4f8cc9; } .ans.prop { --c: #9b6fd0; } .ans.evid { --c: #2aa198; } .sugg:not(.none2) { --c: #c9a227; }
   .sugg.none2 { background: var(--soft); color: var(--muted); display: flex; gap: 10px; align-items: center; justify-content: space-between; }
   .sh { font-size: 11.5px; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; color: var(--accent); margin-bottom: 4px; }
   .kv.sk { border: 0; margin: 0; padding: 0; grid-template-columns: 80px 1fr; }
@@ -216,7 +233,7 @@
   .ef label small { font-size: 11.5px; }
   .ef input { width: 100%; }
   /* review rows: one click to verify or reopen */
-  .rv { display: grid; gap: 6px; }
+  .rv { display: grid; gap: 6px; grid-template-columns: minmax(0, 1fr); }   /* BUG-027: the column never grows past the page */
   .rvr { display: flex; gap: 6px; align-items: center; }
   .rvr .it { flex: 1; min-width: 0; }
   .rbtn { font: 600 13px var(--ui); border-radius: 8px; padding: 7px 12px; cursor: pointer; border: 1px solid var(--line); background: var(--card); color: var(--ink); white-space: nowrap; }
@@ -328,6 +345,10 @@
   .dhist { margin: 14px 0 4px; font-size: 13px; }
   /* roadmap: more info + saved explanations */
   .rr { display: grid; gap: 0; }
+  /* BUG-018: a feature split into tasks is their heading on the roadmap, its tasks indented under it */
+  .rr.head .it { background: none; border-style: dashed; } .rr.head .it .t { font-weight: 600; }
+  .grp { display: grid; gap: inherit; margin-left: 16px; padding-left: 10px; border-left: 2px solid var(--line); }
+  .ftasks { margin: 10px 0 4px; } .ftasks .it { margin: 4px 0; }
   .rrr { display: flex; gap: 6px; align-items: center; } .rrr .it { flex: 1; min-width: 0; }
   .more { font: 600 12.5px var(--ui); border: 1px solid var(--line); background: var(--card); color: var(--muted); border-radius: 8px; padding: 7px 10px; cursor: pointer; white-space: nowrap; }
   .more[data-more] { min-width: 98px; text-align: center; }
@@ -341,6 +362,9 @@
   .xp .xh small { font-weight: 500; text-transform: none; letter-spacing: 0; color: var(--muted); }
   .xp svg { width: 100%; max-width: 620px; height: auto; display: block; margin: 10px 0; }
   .xp table { border-collapse: collapse; font-size: 13px; margin: 6px 0; } .xp td, .xp th { border: 1px solid var(--line); padding: 4px 8px; text-align: left; }
+  .axp { margin: 4px 0 0; } .ans > .axp { padding: 0 14px 10px; } .msg .axp .xask { margin-top: 4px; } .msg .axp .xp { margin: 6px 0 4px; }
+  .sugg .axp .xp, .ans .axp .xp { border-left-color: var(--c); background: color-mix(in srgb, var(--c) 9%, transparent); } .sugg .axp .xh, .ans .axp .xh { color: var(--c); }
+  .xold { margin: 6px 0; } .xold > summary { cursor: pointer; font-size: 13px; color: var(--muted); font-weight: 600; } .xold > summary small { font-weight: 400; margin-left: 6px; }
   .xask { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-top: 8px; }
   .xwait { color: var(--muted); font-size: 13px; display: inline-flex; gap: 8px; align-items: center; }
   .xwait::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--accent); animation: pz 1.2s infinite; }
@@ -353,7 +377,7 @@
   .mdt { border-collapse: collapse; font-size: 13px; width: 100%; }
   .mdt th, .mdt td { text-align: left; vertical-align: top; padding: 6px 9px; border-bottom: 1px solid var(--line); }
   .mdt th { font-size: 12px; color: var(--muted); font-weight: 600; }
-  /* chat about an item: .planner/chat/<ID>.md */
+  /* chat about an item: .orchestrator/chat/<ID>.md */
   .chat { border: 1px solid var(--line); border-radius: 10px; margin: 14px 0 4px; background: var(--soft); }
   .chat.proj .msgs { max-height: 62vh; }
   .chat .askmore { margin: 8px 14px 0; }
@@ -381,6 +405,11 @@
   .st.dismissed, .st.merged { text-decoration: line-through; }
   .st.later { background: var(--soft); color: var(--muted); border: 1px dashed var(--line); }
   .ms.lat { border-style: dashed; } .ms.lat .mid { color: var(--muted); }
+  /* TASK-031: areas below the current milestone */
+  .areash { font-size: 13px; font-weight: 650; color: var(--muted); text-transform: uppercase; letter-spacing: .06em; margin: 22px 0 8px 4px; }
+  .areash span { font-weight: 400; text-transform: none; letter-spacing: 0; margin-left: 8px; }
+  .ms.area { padding: 12px 18px; } .ms.area .mid { color: var(--muted); min-width: 64px; } .ms.area.noarea { border-style: dashed; }
+  .msdone { margin-top: 22px; } .msin { margin: 10px 0 0; } .msin .ms { margin-bottom: 8px; }
   /* connect */
   .connect { max-width: 560px; margin: 90px auto; background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: 28px 30px; }
   .connect h1 { font-size: 22px; margin: 0 0 8px; letter-spacing: -.01em; }
@@ -425,7 +454,12 @@
   const HttpFS = {
     kind: "server",
     async list(dir) { const r = await fetch("/__fs/list?dir=" + encodeURIComponent(dir)); return r.ok ? (await r.json()).files : []; },
-    async read(p) { const r = await fetch("/__fs/read?path=" + encodeURIComponent(p)); return r.ok ? (await r.json()).text : null; },
+    async read(p) {   /* BUG-019: only "not found" is null; a server error throws, so the page retries instead of skipping the file */
+      const r = await fetch("/__fs/read?path=" + encodeURIComponent(p));
+      if (r.ok) return (await r.json()).text;
+      if (r.status === 404) return null;
+      throw new Error("the server couldn't read " + p);
+    },
     async url(p) { return "/__fs/raw?path=" + encodeURIComponent(p); },
     async write(p, text) {
       const r = await fetch("/__fs/write", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ path: p, text }) });
@@ -449,7 +483,10 @@
           return out;
         } catch { return []; }
       },
-      async read(p) { try { const [d, n] = split(p); return await (await (await (await dir(d, false)).getFileHandle(n)).getFile()).text(); } catch { return null; } },
+      async read(p) {   /* BUG-019: a missing file is null; any other failure throws, so the page retries */
+        try { const [d, n] = split(p); return await (await (await (await dir(d, false)).getFileHandle(n)).getFile()).text(); }
+        catch (e) { if (e && e.name === "NotFoundError") return null; throw e; }
+      },
       async url(p) { try { const [d, n] = split(p); return URL.createObjectURL(await (await (await dir(d, false)).getFileHandle(n)).getFile()); } catch { return null; } },
       async write(p, text) { const [d, n] = split(p); const fh = await (await dir(d, true)).getFileHandle(n, { create: true }); const w = await fh.createWritable(); await w.write(text); await w.close(); },
       async writeBytes(p, blob) { await this.write(p, blob); }   /* createWritable takes a Blob too */
@@ -461,18 +498,19 @@
   const idbSet = async (k, v) => { const db = await idb(); return new Promise(res => { const t = db.transaction("h", "readwrite"); t.objectStore("h").put(v, k); t.oncomplete = res; t.onerror = res; }); };
 
   /* ---------- state ---------- */
-  let FS = null, M = [], I = [], D = [], X = {}, C = {}, R = {}, Q = [], DR = {}, DROPS = [], DCACHE = {}, ST = {}, RQ = [], P = null, bad = [], claude = null, sig = "", busy = false, offline = false;
+  let FS = null, M = [], A = [], I = [], D = [], X = {}, C = {}, R = {}, Q = [], DR = {}, DROPS = [], DCACHE = {}, ST = {}, RQ = [], P = null, bad = [], claude = null, sig = "", busy = false, offline = false;
   let PC = [], CL = "";   /* TASK-020: plan-changes/PC-*.md and plan-changes/CHANGELOG.md */
   const UI = JSON.parse(localStorage.getItem("planner-ui") || "{}");
-  UI.view = UI.view || "roadmap"; UI.tab = UI.tab || "tracker"; UI.open = UI.open || {}; UI.more = UI.more || {}; UI.pending = UI.pending || {}; UI.starting = UI.starting || {}; UI.asking = UI.asking || {}; UI.stopping = UI.stopping || {};
+  UI.view = UI.view || "roadmap"; UI.tab = UI.tab || "tracker"; UI.open = UI.open || {}; UI.more = UI.more || {}; UI.pending = UI.pending || {}; UI.xpend = UI.xpend || {}; UI.starting = UI.starting || {}; UI.asking = UI.asking || {}; UI.stopping = UI.stopping || {};
   const saveUI = () => localStorage.setItem("planner-ui", JSON.stringify(UI));
   let flashMsg = "", flashErr = false;
 
   async function load(force) {
     const [mf, itf, df, xf, cf, rf] = await Promise.all([FS.list("milestones"), FS.list("items"), FS.list("decisions"), FS.list("explain").catch(() => []), FS.list("chat").catch(() => []), FS.list("review").catch(() => [])]);
     const dpf = await FS.list("drops").catch(() => []), rqf = await FS.list("requirements").catch(() => []);
+    const af = await FS.list("areas").catch(() => []);   /* TASK-030: areas never close; every item has one */
     const pcf = (await FS.list("plan-changes").catch(() => [])).filter(f => f.name.endsWith(".md"));
-    const s = JSON.stringify([mf, itf, df, xf, cf, rf, rqf].map(a => a.filter(f => f.name.endsWith(".md")).map(f => f.name + ":" + f.mtime).sort()).concat([dpf.map(f => f.name + ":" + f.mtime).sort(), pcf.map(f => f.name + ":" + f.mtime).sort()]));
+    const s = JSON.stringify([mf, itf, df, xf, cf, rf, rqf, af].map(a => a.filter(f => f.name.endsWith(".md")).map(f => f.name + ":" + f.mtime).sort()).concat([dpf.map(f => f.name + ":" + f.mtime).sort(), pcf.map(f => f.name + ":" + f.mtime).sort()]));
     const st = await FS.read("status/claude.json");
     let c = null; try { c = st ? JSON.parse(st) : null; } catch { c = null; }
     const qf = (await FS.list("queue").catch(() => [])).filter(f => f.name.endsWith(".json")).sort((a, b) => a.name.localeCompare(b.name));
@@ -491,7 +529,7 @@
       c = c || {};
     }
     if (c) c.__s = ssig;
-    /* BUG-011: the usage % saved by the status line (planner.py usage). A new number only redraws the strip;
+    /* BUG-011: the usage % saved by the status line (orchestrator.py usage). A new number only redraws the strip;
        the limit being reached or not (__lim) redraws the page: Up next and the title show it */
     const ut = await FS.read("status/usage.json").catch(() => null);
     if (ut !== load.ut) { load.ut = ut; try { U = ut ? JSON.parse(ut) : null; } catch { U = null; } }
@@ -506,13 +544,14 @@
        A new step in a task's log (__s) is a full redraw: the live panel and roadmap line show it. */
     const cKind = !cChanged ? false : old.state === nw.state && old.item === nw.item && old.__q === nw.__q && old.__s === nw.__s && old.__lim === nw.__lim && JSON.stringify(old.waiting) === JSON.stringify(nw.waiting) && wasOn === claudeOn() ? "status" : true;
     if (s === sig && !force) return cKind;
-    sig = s; bad = [];
+    bad = [];   /* BUG-019: the new signature is stored at the end, once every file has been read */
     const readAll = async (dir, files) => (await Promise.all(files.filter(f => f.name.endsWith(".md")).map(async f => {
       const p = dir + "/" + f.name, t = await FS.read(p), d = t != null && parseDoc(t);
       if (!d || !d.h.id) { bad.push(p); return null; }
       d.file = p; return d;
     }))).filter(Boolean);
     M = (await readAll("milestones", mf)).sort((a, b) => (+a.h.order || 0) - (+b.h.order || 0) || a.h.id.localeCompare(b.h.id));
+    A = (await readAll("areas", af)).sort((a, b) => (+a.h.order || 0) - (+b.h.order || 0) || a.h.id.localeCompare(b.h.id));
     I = (await readAll("items", itf)).sort((a, b) => a.h.id.localeCompare(b.h.id, undefined, { numeric: true }));
     D = (await readAll("decisions", df)).sort((a, b) => a.h.id.localeCompare(b.h.id, undefined, { numeric: true }));
     RQ = (await readAll("requirements", rqf)).sort((a, b) => a.h.id.localeCompare(b.h.id, undefined, { numeric: true }));
@@ -525,10 +564,13 @@
     const pj = await FS.read("project.md"); P = pj && parseDoc(pj);
     PC = (await readAll("plan-changes", pcf.filter(f => f.name !== "CHANGELOG.md"))).sort((a, b) => a.h.id.localeCompare(b.h.id, undefined, { numeric: true }));
     CL = pcf.some(f => f.name === "CHANGELOG.md") ? (await FS.read("plan-changes/CHANGELOG.md")) || "" : "";
+    sig = s;   /* BUG-019: only now: if a read above failed (a server blip), the next poll reads everything again */
     return true;
   }
   async function refresh(force) {
-    if (busy || !FS) return; busy = true;
+    if (!FS) return;
+    if (busy) { if (force) refresh.again = true; return; }   /* BUG-019: a forced refresh (after Send) runs right after the poll in progress */
+    busy = true;
     try {
       const changed = await load(force);
       if (offline) { offline = false; render(); }
@@ -537,7 +579,7 @@
     } catch (e) {
       /* server gone (restart, reboot): say so and keep polling; it recovers by itself */
       if (!offline) { offline = true; render(); }
-    } finally { busy = false; }
+    } finally { busy = false; if (refresh.again) { refresh.again = false; refresh(true); } }
   }
 
   /* ---------- quick add ---------- */
@@ -647,7 +689,8 @@
 
 
   /* ---------- changing items (T1): every change is written to the file and its history ---------- */
-  const SUGGEST = ["suggest_links", "suggest_priority", "suggest_type", "suggest_dup", "suggest_why"];
+  const SUGGEST = ["suggest_area", "suggest_links", "suggest_priority", "suggest_type", "suggest_dup", "suggest_why"];
+  const areaName = id => { const a = A.find(x => x.h.id === id); return a ? a.h.name || a.h.id : id; };
   function stampNow() {
     const now = new Date(), p2 = n => String(n).padStart(2, "0");
     return `${now.getFullYear()}-${p2(now.getMonth() + 1)}-${p2(now.getDate())} ${p2(now.getHours())}:${p2(now.getMinutes())}`;
@@ -663,14 +706,14 @@
     await FS.write(i.file, writeDoc(h, line ? withHistory(i.body, line) : i.body));
   }
   const nextRank = () => Math.max(0, ...I.filter(i => i.h.status === "planned").map(i => +i.h.rank || 0)) + 1;
-  const describe = c => Object.entries(c).filter(([k, v]) => v !== undefined && !SUGGEST.includes(k) && k !== "rank").map(([k, v]) => `${k} ${v === null || v === "" ? "cleared" : "→ " + v}`).join(", ");
+  const describe = c => Object.entries(c).filter(([k, v]) => v !== undefined && !SUGGEST.includes(k) && k !== "rank" && k !== "renaming").map(([k, v]) => `${k} ${v === null || v === "" ? "cleared" : "→ " + v}`).join(", ");
   async function change(id, c, why) {
     const i = I.find(x => x.h.id === id); if (!i) return;
     if (c.status === "planned" && i.h.status !== "planned" && !c.rank) c.rank = nextRank();
     if (c.status && c.status !== "planned") c.rank = null;
     await saveItem(i, c, why || `you changed ${describe(c)}`);
   }
-  /* ask Claude for something; it wakes Claude's waiter (server) or lands in .planner/events (folder) */
+  /* ask Claude for something; it wakes Claude's waiter (server) or lands in .orchestrator/events (folder) */
   async function askClaude(event, item, note) {
     try {
       if (FS.kind === "server") await fetch("/__planner_event", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ event, item, note: note || "" }) });
@@ -683,12 +726,24 @@
   /* triage actions */
   async function accept(i) {
     const c = { status: "planned" };
+    if (i.h.suggest_area) c.area = i.h.suggest_area;
     if (i.h.suggest_links) c.links = i.h.suggest_links;
     if (i.h.suggest_priority) c.priority = i.h.suggest_priority;
     if (i.h.suggest_type && i.h.suggest_type in PREFIX) c.type = i.h.suggest_type;
     SUGGEST.forEach(k => c[k] = null);
-    await change(i.h.id, c, i.h.suggest_links || i.h.suggest_priority ? `you accepted Claude's triage: ${describe({ links: c.links, priority: c.priority })}` : "you planned it");
+    const re = retyping(i, c);
+    await change(i.h.id, c, i.h.suggest_area || i.h.suggest_links || i.h.suggest_priority ? `you accepted Claude's triage: ${describe({ area: c.area, links: c.links, priority: c.priority })}` : "you planned it");
+    if (re) await askClaude("retype", i.h.id);
   }
+  /* BUG-024: a new type means a new ID (BUG-023 -> FEAT-015). The page can't move files, so Claude renames it
+     (orchestrator.py retype); until then the item carries renaming: <prefix>. Not for an item with a branch or work under way. */
+  function retyping(i, c) {
+    if (!c.type || c.type === i.h.type || !(c.type in PREFIX) || i.h.id.startsWith(PREFIX[c.type] + "-")) return false;
+    if (i.h.branch || ["doing", "done", "verified"].includes(i.h.status)) return false;
+    c.renaming = PREFIX[c.type];
+    return true;
+  }
+  const renamingBit = i => i.h.renaming ? `<span class="xwait">${claudeOn() ? `Claude is giving it a ${esc(i.h.renaming)} ID` : `It gets a ${esc(i.h.renaming)} ID when a Claude session connects`}</span>` : "";
   async function later(i) { await change(i.h.id, { status: "later" }, "you kept it for later (a possible future task)"); }
   async function dismiss(i) { const c = { status: "dismissed" }; SUGGEST.forEach(k => c[k] = null); await change(i.h.id, c, "you dismissed it"); }
   async function merge(i, into) {
@@ -702,9 +757,29 @@
   const CLOSED = ["done", "verified"];
   const LIFE = ["inbox", "planned", "doing", "done", "verified"];
   const typeOf = i => (i.h.type in PREFIX ? i.h.type : "task");
+  /* BUG-018: a feature split into tasks (status split, or an older feature whose tasks: exist) is only their heading:
+     no Start, not counted in its milestone, and it closes by itself when you verify its last task */
+  const partOf = (t, f) => t !== f && f.h.type === "feature" && (t.h.part_of === f.h.id || list(f.h.tasks).includes(t.h.id));
+  const tasksOf = f => I.filter(t => partOf(t, f) && t.h.status !== "dismissed");
+  const isHead = i => i.h.type === "feature" && (i.h.status === "split" || tasksOf(i).length > 0);
+  const headOf = t => I.find(f => partOf(t, f));
+  const T_DONE = ["verified", "merged"];
+  function headState(f) {   /* what the heading shows, from its tasks */
+    const ts = tasksOf(f), n = ts.length, k = ts.filter(t => T_DONE.includes(t.h.status)).length;
+    const st = f.h.status === "verified" || (n && k === n) ? "verified" : ts.some(t => t.h.status === "doing") ? "doing"
+      : n && ts.every(t => CLOSED.includes(t.h.status) || T_DONE.includes(t.h.status)) ? "done" : "split";
+    return { n, k, st, label: st === "done" ? "review" : st === "split" ? `${k} of ${n} done` : st };
+  }
+  async function closeHeads(ids) {   /* you verified these tasks: a heading whose tasks are now all verified is verified too */
+    for (const f of I.filter(f => f.h.type === "feature" && !["verified", "dismissed", "merged"].includes(f.h.status))) {
+      const ts = tasksOf(f); if (!ts.length || !ts.some(t => ids.includes(t.h.id))) continue;
+      if (ts.every(t => T_DONE.includes(t.h.status) || ids.includes(t.h.id)))
+        await change(f.h.id, { status: "verified" }, `all its tasks verified (${ts.map(t => t.h.id).join(", ")})`);
+    }
+  }
   function itemRow(i, drag) {
     return `<button class="it" data-item="${esc(i.h.id)}" title="Open ${esc(i.h.id)}"${drag ? ` draggable="true" data-drag="${esc(i.h.id)}"` : ""}><span class="iid ${typeOf(i)}">${esc(i.h.id)}</span><span class="t">${esc(i.h.title)}</span>
-      ${i.h.priority === "high" ? `<span class="meta">high</span>` : ""}${i.h.effort ? `<span class="meta">${esc(i.h.effort)}</span>` : ""}
+      ${drag && headOf(i) ? `<span class="meta" title="Part of ${esc(headOf(i).h.id)}: ${esc(headOf(i).h.title)}">${esc(headOf(i).h.id)}</span>` : ""}${i.h.area ? `<span class="meta area" title="Area: ${esc(areaName(i.h.area))}">${esc(i.h.area)}</span>` : ""}${i.h.priority === "high" ? `<span class="meta">high</span>` : ""}${i.h.effort ? `<span class="meta">${esc(i.h.effort)}</span>` : ""}
       <span class="st ${esc(i.h.status)}">${esc(i.h.status === "done" ? "review" : i.h.status)}</span></button>`;
   }
   function reopenForm(i) {
@@ -729,11 +804,21 @@
       <button class="rbtn" data-reopenask="${esc(i.h.id)}" title="Send it back to doing">Reopen</button></div>
       ${UI.reopening === i.h.id ? reopenForm(i) : ""}</div>`;
   }
-  /* saved explanations: .planner/explain/<ID>.md, one "## Level N · time" section per ask */
-  function levels(id) {
+  /* saved explanations: .orchestrator/explain/<ID>.md, one section per ask.
+     "## Level N · time": the whole item (Explain more, on inbox / planned items; once it starts they fold under "Earlier explanation").
+     FEAT-014: "## On <answer> · Level N · time": one of Claude's answers, shown inside that answer. <answer> is the answer's own heading
+     ("Proposed fix · 2026-12-01 20:28", "Findings · …", "Evidence gathered · …"), "Claude · <time>" for a chat reply,
+     "suggest" for the Claude suggests (triage) box, "Summary" for a done item's Summary + Evidence. */
+  function xsecs(id) {
     const x = X[id]; if (!x) return [];
     return x.body.split(/^(?=##\s)/m).map(s => s.match(/^##\s+(.*)\r?\n([\s\S]*)$/)).filter(Boolean).map(m => ({ head: m[1].trim(), body: m[2] }));
   }
+  function levels(id) { return xsecs(id).filter(s => !/^On\s/i.test(s.head)); }   /* the whole-item ones */
+  function akey(k) { return String(k).replace(/\s*·\s*/g, " · ").replace(/\s+/g, " ").trim().toLowerCase(); }
+  function answerLevels(id, key) {
+    return xsecs(id).map(s => ({ ...s, m: /^On\s+(.+?)\s*[·-]\s*Level\s*(\d+)\s*(?:[·-]\s*(.*))?$/i.exec(s.head) })).filter(s => s.m && akey(s.m[1]) === akey(key));
+  }
+  const NOTSTARTED = ["planned", "later"];   /* D-097: the whole-item Explain more stays until the item starts. BUG-030: not on inbox items, where Claude suggests has its own Explain */
   function messages(id) {
     const c = C[id]; if (!c) return [];
     return c.body.split(/^(?=##\s)/m).map(s => s.match(/^##\s+(you|claude)\b\s*[·-]?\s*(.*)\r?\n([\s\S]*)$/i)).filter(Boolean)
@@ -749,19 +834,32 @@
     const hid = proj && !UI.askAll && all.length > 30 ? all.length - 30 : 0, ms = all.slice(hid);
     return `<div class="chat${proj ? " proj" : ""}"><div class="ch">${proj ? "Your conversation with Claude" : "Talk it through with Claude"}</div>
       ${hid ? `<button class="more askmore" data-askall>Show ${hid} earlier</button>` : ""}
-      ${ms.length ? `<div class="msgs">${ms.map((m, k) => `<div class="msg ${m.who === "you" ? "you" : "cl"}"><div class="who">${m.who === "you" ? "You" : "Claude"} · ${esc(m.when)}</div>${m.who === "you" ? `<div>${esc(m.body).replace(/!\[([^\]]*)\]\((shots\/[^)\s]+\.(?:png|jpe?g))\)/gi, (x, cap, p) => shotHtml(p)).replace(/\n/g, "<br>")}</div>${proj ? `<button class="mkitem" data-mkitem="${hid + k}" title="Put this message in the Tracker's quick-add box">Make it an item</button>` : ""}` : `<div class="md">${proj ? idLinks(mdLite(m.body)) : mdLite(m.body)}</div>`}</div>`).join("")}</div>` : ""}
+      ${ms.length ? `<div class="msgs">${ms.map((m, k) => `<div class="msg ${m.who === "you" ? "you" : "cl"}"><div class="who">${m.who === "you" ? "You" : "Claude"} · ${esc(m.when)}</div>${m.who === "you" ? `<div>${esc(m.body).replace(/!\[([^\]]*)\]\((shots\/[^)\s]+\.(?:png|jpe?g))\)/gi, (x, cap, p) => shotHtml(p)).replace(/\n/g, "<br>")}</div>${proj ? `<button class="mkitem" data-mkitem="${hid + k}" title="Put this message in the Tracker's quick-add box">Make it an item</button>` : ""}` : `<div class="md">${proj ? idLinks(mdLite(m.body)) : mdLite(m.body)}</div>${proj ? "" : answerExplain(i, "Claude · " + m.when)}`}</div>`).join("")}</div>` : ""}
       ${waiting ? `<span class="xwait">${claudeOn() ? "Claude is replying…" : "Sent. Claude replies when a session connects to this project"}</span>` : ""}
       <form class="chatf" data-chat="${esc(id)}"><textarea data-chatin rows="1" maxlength="4000" placeholder="${ms.length ? "Reply…" : proj ? "Ask about the plan, what's next, why something is the way it is…" : "Ask about this, add detail, or push back on Claude's suggestion…"}"></textarea><button class="btn primary">Send</button></form>
-      ${attsHtml(id, "sent with your message")}<div class="foot" style="margin:-4px 14px 8px">Enter sends · Shift+Enter for a new line · paste or drop a picture to attach it · ${proj ? "saved in .planner/chat/project.md" : "saved with the item"}</div></div>`;
+      ${attsHtml(id, "sent with your message")}<div class="foot" style="margin:-4px 14px 8px">Enter sends · Shift+Enter for a new line · paste or drop a picture to attach it · ${proj ? "saved in .orchestrator/chat/project.md" : "saved with the item"}</div></div>`;
   }
   function explainBox(i) {
     const lv = levels(i.h.id), pend = UI.pending[i.h.id];
     const waiting = pend && lv.length < pend.level && Date.now() - pend.t < 30 * 60e3;
     const shown = lv.map((l, k) => { const m = l.head.match(/^(?:Level\s*)?(\d+)\s*[·-]?\s*(.*)$/i);
       return `<div class="xp"><div class="xh">${k === 0 ? "Explanation" : "Deeper · " + (k + 1)}<small>${esc(m ? m[2] : l.head)}</small></div><div class="md">${mdLite(l.body)}</div></div>`; }).join("");
+    /* FEAT-014: once the item has started, its answers each have their own Explain; the old whole-item levels fold away */
+    if (!NOTSTARTED.includes(i.h.status) && !(isHead(i) && i.h.status === "split"))
+      return lv.length ? `<details class="xold"><summary>Earlier explanation <small>about the whole item${i.h.status === "inbox" ? "" : ", from before it started"} · ${lv.length} level${lv.length > 1 ? "s" : ""}</small></summary>${shown}</details>` : "";
     return shown + `<div class="xask">${waiting
         ? `<span class="xwait">${claudeOn() ? "Claude is writing it; it appears here by itself" : "Asked. Claude answers when a session connects to this project"}</span>`
         : `<button class="rbtn" data-explain="${esc(i.h.id)}">${lv.length ? "Explain more ↓ (go deeper)" : "Explain more"}</button>${lv.length ? "" : `<span class="foot" style="margin:0">${i.h.status === "inbox" ? "Claude explains what this is, what it would take and where it fits the plan, to help you decide" : "Claude explains what this is, why it matters and how it'll work"}; the answer is saved with the item.</span>`}`}</div>`;
+  }
+  /* FEAT-014: Explain on one answer (a Findings / Proposed fix / Evidence gathered box, Claude suggests, a done item's Summary + Evidence,
+     one of Claude's chat replies): its explanations show under the answer, one level deeper per press */
+  function answerExplain(i, key) {
+    const id = i.h.id, lv = answerLevels(id, key), p = UI.xpend[id + "|" + akey(key)];
+    const waiting = p && lv.length < p.level && Date.now() - p.t < 30 * 60e3;
+    return `<div class="axp">${lv.map((l, k) => `<div class="xp"><div class="xh">${k === 0 ? "Explanation" : "Deeper · " + (k + 1)}<small>${esc(l.m[3] || "")}</small></div><div class="md">${mdLite(l.body)}</div></div>`).join("")}
+      <div class="xask">${waiting
+        ? `<span class="xwait">${claudeOn() ? "Claude is writing it; it appears here by itself" : "Asked. Claude answers when a session connects to this project"}</span>`
+        : `<button class="rbtn sm" data-xans="${esc(key)}" data-id="${esc(id)}" title="${lv.length ? "Claude goes one step deeper on this answer, under it" : "Claude explains this answer, under it; press again to go deeper"}">${lv.length ? "Explain further ↓" : "Explain"}</button>`}</div></div>`;
   }
   function details(i) {
     const body = i.body.replace(/^##\s+History[\s\S]*$/mi, "").trim();
@@ -778,11 +876,12 @@
   const WORK = {
     investigate: { label: "Investigate", sec: "Findings", doing: "investigating", tip: "Claude looks for the cause and writes up what it found. No code changes" },
     propose: { label: "Propose a fix", sec: "Proposed fix", doing: "writing a fix proposal", tip: "Claude proposes a fix for you to approve before any code changes" },
+    plan: { label: "Propose a plan", sec: null, doing: "drafting the plan page", tip: "Claude skips the questions and drafts the plan page from what the item says. You approve it or change it" },   /* BUG-032: a feature gets a plan, not a fix */
     evidence: { label: "Gather evidence", sec: "Evidence gathered", doing: "gathering evidence", tip: "Claude runs and checks things to show whether it works or not. No code changes" } };
   const workSecs = (i, sec) => (i.body.match(new RegExp("^##\\s+" + sec + "\\b.*$", "gmi")) || []);
   /* BUG-014: Run a discovery round -> "Claude is making it" -> Open the discovery round (newest round: wins), with its state.
      Answered = the round's answers were logged as decisions (source: round:<board>#n); the feedback files
-     themselves usually sit outside .planner, where the page can't read them. */
+     themselves usually sit outside .orchestrator, where the page can't read them. */
   const roundOf = i => String(i.h.round || "").trim().split(/[\\/]/).pop();
   function discoverBit(i) {
     const id = i.h.id, r = roundOf(i), w = (UI.discovering || {})[id];
@@ -792,31 +891,35 @@
       const board = r.replace(/\.html?$/i, ""), src = "round:" + board.toLowerCase() + "#";
       const made = D.filter(d => String(d.h.source || "").trim().toLowerCase().startsWith(src)).map(d => String(d.h.made || "")).filter(Boolean).sort()[0];
       const today = stampNow().slice(0, 10), when = made && (made.slice(0, 10) === today ? made.slice(11, 16) : made);
-      const state = made ? `<span class="dstate ans">answered at ${esc(when)}</span>` : `<span class="dstate">waiting for your answers</span>`;
+      const isPlan = /-plan(-\d+)?$/i.test(board);                     /* BUG-023: the plan page after discovery */
+      const state = isPlan ? `<span class="dstate${i.h.status === "inbox" ? "" : " done"}">${i.h.status === "inbox" ? "waiting for you to approve the plan" : "plan approved"}</span>`
+        : made ? `<span class="dstate done">answered at ${esc(when)}</span>` : `<span class="dstate">waiting for your answers</span>`;
+      const open = isPlan ? "Open the plan →" : "Open the discovery round →";
       const pages = String((P && P.h.pages) || "").trim().replace(/\\/g, "/").replace(/^\.\//, "").replace(/\/+$/, "");
-      const inPlanner = !pages || /^\.planner(\/|$)/.test(pages);
+      const inPlanner = !pages || /^\.orchestrator(\/|$)/.test(pages);
       const link = FS && FS.kind === "server"
-        ? `<a class="rbtn dround" href="/${encodeURIComponent(r)}" target="_blank" rel="noopener" title="${esc(r)}">Open the discovery round →</a>`
-        : inPlanner ? `<button class="rbtn dround" data-roundopen="${esc(id)}" title="${esc(r)}">Open the discovery round →</button>`
+        ? `<a class="rbtn dround" href="/${encodeURIComponent(r)}" target="_blank" rel="noopener" title="${esc(r)}">${open}</a>`
+        : inPlanner ? `<button class="rbtn dround" data-roundopen="${esc(id)}" title="${esc(r)}">${open}</button>`
         : `<span class="doff">Round ready: <code>${esc(r)}</code>. Open it from the server (the pages are in <code>${esc(pages)}/</code>)</span>`;
       return link + state;
     }
-    return i.h.type === "feature" && ["inbox", "planned"].includes(i.h.status) ? `<button class="rbtn" data-discover="${esc(id)}" title="Claude asks you a short round of questions about this feature, then proposes a change to the plan for you to approve">Run a discovery round</button>` : "";
+    const fromLater = i.h.status === "later";   /* FEAT-015: a later feature can start its round too; it moves to the inbox first */
+    return i.h.type === "feature" && ["inbox", "planned", "later"].includes(i.h.status) ? `<button class="rbtn" data-discover="${esc(id)}" title="${fromLater ? "Moves it from later to the inbox first. Then " : ""}Claude asks you a short round of questions about this feature. When you choose Propose the plan, a plan page shows exactly what will be written, and Approve the plan there plans it">Run a discovery round</button>` : "";
   }
   function workBox(i) {
     if (["doing", "dismissed", "merged"].includes(i.h.status)) return "";
     const id = i.h.id, a = UI.asking[id];
-    const waiting = a && WORK[a.kind] && workSecs(i, WORK[a.kind].sec).length <= a.n && Date.now() - a.t < 60 * 60e3;
+    const waiting = a && WORK[a.kind] && (a.kind === "plan" ? String(i.h.round || "") === (a.was || "") : workSecs(i, WORK[a.kind].sec).length <= a.n) && Date.now() - a.t < 60 * 60e3;
     const props = workSecs(i, "Proposed fix"), lastProp = props.length ? props[props.length - 1].replace(/^##\s+/, "") : "";
     const approved = lastProp && (i.h.approved || "") === lastProp;
-    const kinds = ["done", "verified"].includes(i.h.status) ? ["evidence"] : ["investigate", "propose", "evidence"];
+    const kinds = ["done", "verified"].includes(i.h.status) ? ["evidence"] : ["investigate", i.h.type === "feature" ? "plan" : "propose", "evidence"];
     return `<div class="work">${lastProp && !approved && ["inbox", "planned", "later"].includes(i.h.status) ? `<div class="ract prop"><span><b>Claude proposed a fix</b> (above). Nothing changes until you approve it.</span><span class="sp"></span>
           <button class="rbtn ok" data-approve="${esc(id)}" title="Claude starts the item and builds this fix">▶ Approve &amp; start</button><button class="rbtn" data-notthis="${esc(id)}" title="Tell Claude what to change in the chat">Not this…</button></div>` : ""}
       <div class="xask">${waiting
         ? `<span class="xwait">${claudeOn() ? `Claude is ${WORK[a.kind].doing}; it appears in the item by itself` : `Asked to ${WORK[a.kind].label.toLowerCase()}. Claude does it when a session connects to this project`}</span>` + discoverBit(i)
         : kinds.map(k => `<button class="rbtn" data-work="${k}" data-id="${esc(id)}" title="${WORK[k].tip}">${WORK[k].label}</button>`).join("")
           + discoverBit(i)
-          + `<span class="foot" style="margin:0">${kinds.length > 1 ? "Not ready for a fix? Claude can look first. Nothing in the code changes." : "Claude checks it again and adds what it finds."}</span>`}</div></div>`;
+          + `<span class="foot" style="margin:0">${kinds.length > 1 ? (kinds.includes("plan") ? "Not ready for a plan? Claude can look first, or ask you a round of questions. Nothing in the code changes." : "Not ready for a fix? Claude can look first. Nothing in the code changes.") : "Claude checks it again and adds what it finds."}</span>`}</div></div>`;
   }
   /* Start button: planned -> Claude takes it (branch, doing, progress note). Pending until the file says doing. */
   /* FEAT-004: what Claude is doing on a task, from status/steps/<ID>.json and its ## Progress note */
@@ -883,7 +986,7 @@
     const stale = Date.now() - last.at > 15 * 60e3;
     return `<button class="wline ${stale ? "stale" : ""}" data-item="${esc(i.h.id)}" title="Open the task's live panel"><span class="wdot"></span>${esc(last.step)} · step ${run.length} · ${mins(Date.now() - run[0].at)}${stale ? " · no update for " + mins(Date.now() - last.at) : ""}</button>`;
   }
-  /* BUG-011: Claude's usage, saved by the status line (planner.py usage) to status/usage.json */
+  /* BUG-011: Claude's usage, saved by the status line (orchestrator.py usage) to status/usage.json */
   let U = null, QT = 0;   /* usage.json; when the oldest request in queue/ was written */
   const USE_WIN = [["five_hour", "5-hour"], ["seven_day", "weekly"]];
   const atTime = ms => (new Date(ms).toDateString() === new Date().toDateString() ? "" : new Date(ms).toLocaleDateString([], { weekday: "short" }) + " ") + hhmm(ms);
@@ -898,12 +1001,26 @@
   }
   /* TASK-028: how full Claude's context is (the status line's context_window), shown while a session is connected */
   function ctxNow() { const x = U && U.context; return x && typeof x.pct === "number" && claudeOn() ? x.pct : null; }
-  function ctxMeter(idle) {   /* amber "wrap up soon" from 75%, red "wrap up now" from 85%, each with a Wrap up suggestion (data-wrapup: TASK-027 handles the click) */
-    const p = ctxNow(); if (p === null) return "";
-    const lvl = p >= 85 ? "red" : p >= 75 ? "amber" : "", say = lvl === "red" ? "wrap up now" : lvl ? "wrap up soon" : "";
-    const tip = `Claude's context is ${Math.round(p)}% full\nas of ${atTime(+U.at || 0)}\n` + (lvl ? "Wrap up: Claude writes a progress note on everything in flight, then you type /clear" : "Wrap up is suggested from 75%");
-    const why = idle ? "Nothing is running: a good moment to wrap up, then type /clear" : "Running tasks finish first and no new task starts; then Claude wraps up and you type /clear";
-    return `<span class="ctx ${lvl}" title="${esc(tip)}">context ${Math.round(p)}%${say ? " · " + say : ""}</span>` + (lvl ? `<button class="wsug ${lvl}" data-wrapup title="${esc(why)}">Wrap up</button>` : "");
+  /* TASK-029: a tiny bar; its number (and what it means) shows only once it's amber or red */
+  const ubar = (label, p, lvl, say, tip) => `<span class="ubar ${lvl}" title="${esc(tip)}">${label} <i class="bar"><i style="width:${Math.max(0, Math.min(100, p))}%"></i></i>${lvl ? " " + Math.round(p) + "%" + (say ? " · " + esc(say) : "") : ""}</span>`;
+  function usageBars() {   /* 5h and wk, each amber on its own from 80% with its reset time; a window whose reset has passed is left out */
+    if (!U) return "";   /* BUG-021: no status/usage.json yet: no bars, and nothing to read */
+    const asOf = `\nas of ${atTime(+U.at || 0)}`;
+    return USE_WIN.map(([k, name]) => {
+      const w = U && U[k]; if (!w || typeof w.pct !== "number") return "";
+      const reset = +w.resets_at ? w.resets_at * 1000 : 0; if (reset && reset <= Date.now()) return "";
+      return ubar(k === "five_hour" ? "5h" : "wk", w.pct, w.pct >= 80 ? "amber" : "", reset ? "resets " + atTime(reset) : "",
+        `${name} usage ${Math.round(w.pct)}%${reset ? " · resets " + atTime(reset) : ""}${asOf}\nturns amber from 80%`);
+    }).join("");
+  }
+  function ctxMeter(idle, wrapping) {   /* the ctx bar: amber "wrap up soon" from 75%, red "wrap up now" from 85%; Wrap up always sits next to it while a session is connected (TASK-027 handles the click) */
+    if (!claudeOn()) return "";
+    const p = ctxNow(), lvl = p === null ? "" : p >= 85 ? "red" : p >= 75 ? "amber" : "", say = lvl === "red" ? "wrap up now" : lvl ? "wrap up soon" : "";
+    const tip = p === null ? "" : `Claude's context is ${Math.round(p)}% full\nas of ${atTime(+U.at || 0)}\n` + (lvl ? "Wrap up: Claude writes a progress note on everything in flight, then you type /clear" : "Wrap up is suggested from 75%");
+    const why = !lvl ? "Get ready to clear Claude's context: running tasks finish, Claude writes notes, then you type /clear"
+      : idle ? "Nothing is running: a good moment to wrap up, then type /clear" : "Running tasks finish first and no new task starts; then Claude wraps up and you type /clear";
+    return (p === null ? "" : ubar("ctx", p, lvl, say, tip))
+      + (wrapping ? "" : `<button class="${lvl ? "wsug " + lvl : "wbtn"}" data-wrapup title="${esc(why)}">Wrap up</button>`);
   }
   const lastStepAt = () => Math.max(0, ...Object.values(ST).flat().map(s => +s.at || 0));
   /* requests waiting in the queue for over 3 minutes and no step reported for 3 minutes */
@@ -928,7 +1045,7 @@
   }
   function startBtn(i, cls) {
     if (i.h.status === "doing") return stopBtn(i, cls);
-    if (i.h.status !== "planned") return "";
+    if (i.h.status !== "planned" || isHead(i)) return "";   /* BUG-018: a heading is never started itself */
     if (UI.startAsk === i.h.id) {
       const busy = I.filter(x => x.h.status === "doing").map(x => x.h.id).join(", ");
       return `<span class="sask">Claude is on ${esc(busy)}:</span><button class="${cls} go" data-startq="${esc(i.h.id)}" title="Start it once ${esc(busy)} is done (the default)">Queue after it</button><button class="${cls}" data-startp="${esc(i.h.id)}" title="Claude starts it now in its own git worktree, alongside ${esc(busy)}">⇉ Start now, in parallel</button><button class="${cls}" data-startx title="Don't start it">✕</button>`;
@@ -972,30 +1089,67 @@
     return `<div class="ms upn"><div class="mh"><span class="mid">▶</span><span class="mname">Up next</span><span class="sp"></span><span class="cnt">${queued.length ? "drag to change the order" : "nothing queued"}</span></div>
       <div class="qlist">${doing.map(i => row(i, -1) + workLine(i)).join("")}${starting.map(i => row(i, -2)).join("")}${queued.map(row).join("")}</div></div>`;
   }
-  function roadmap() {
-    const placed = new Set();
-    const ms = M.map(m => {
-      const its = I.filter(i => !["inbox", "later", "dismissed", "merged"].includes(i.h.status) && list(i.h.links).includes(m.h.id));
-      its.forEach(i => placed.add(i.h.id));
-      const closed = its.filter(i => CLOSED.includes(i.h.status));
-      const ord = i => (i.h.status === "doing" ? 0 : 1e6) + (+i.h.rank || 1e5);
-      return { m, open: its.filter(i => !CLOSED.includes(i.h.status)).sort((a, b) => ord(a) - ord(b)), closed, total: its.length };
-    });
-    const cur = ms.find(x => x.open.length) || ms.find(x => !x.total);
-    const loose = I.filter(i => !["inbox", "later", "dismissed", "merged"].includes(i.h.status) && !placed.has(i.h.id) && !CLOSED.includes(i.h.status));
-    if (!M.length) return sinceBox() + `<div class="later">No milestones yet. Add files to <code>.planner/milestones/</code>, or let Claude seed them from the plan.</div>`;
-    return sinceBox() + upNext() + ms.map(x => {
-      const pct = x.total ? Math.round(100 * x.closed.length / x.total) : 0;
-      const dw = bullets(x.m.body, "Done when");
-      const fo = UI.open[x.m.h.id];
-      return `<div class="ms ${x === cur ? "cur" : ""} ${x.total && !x.open.length ? "complete" : ""}">
+  function headRow(f) {
+    const s = headState(f);
+    return `<div class="rr head"><div class="rrr"><button class="it" data-item="${esc(f.h.id)}" title="Open ${esc(f.h.id)}: its rounds, chat and tasks"><span class="iid feature">${esc(f.h.id)}</span><span class="t">${esc(f.h.title)}</span>
+      <span class="meta">${s.n} task${s.n === 1 ? "" : "s"}</span><span class="st ${s.st}">${esc(s.label)}</span></button></div></div>`;
+  }
+  function groupRows(rows, closed = [], done = new Set()) {   /* BUG-018: tasks of one feature together, under one heading, where the first sits.
+      A feature with open tasks takes its closed ones along (after them), so its heading shows once; `done` tells the closed list what's shown */
+    const out = [];
+    for (const i of rows) {
+      if (done.has(i)) continue;
+      const f = headOf(i);
+      if (!f) { out.push(roadRow(i)); continue; }
+      const mine = [...rows, ...closed].filter(r => !done.has(r) && headOf(r) === f); mine.forEach(r => done.add(r));
+      out.push(headRow(f) + `<div class="grp">${mine.map(roadRow).join("")}</div>`);
+    }
+    return out.join("");
+  }
+  function msBox(x, cur) {
+    const pct = x.total ? Math.round(100 * x.closed.length / x.total) : 0;
+    const dw = bullets(x.m.body, "Done when");
+    const fo = UI.open[x.m.h.id];
+    return `<div class="ms ${x === cur ? "cur" : ""} ${x.total && !x.open.length ? "complete" : ""}">
         <div class="mh"><span class="mid">${esc(x.m.h.id)}</span><span class="mname">${esc(x.m.h.name)}</span>
           <span class="bar"><i style="width:${pct}%"></i></span><span class="cnt">${x.total ? `${x.closed.length} / ${x.total} closed` : "no items"}</span></div>
         ${dw.length ? `<div class="dw"><b>Done when:</b> ${dw.map(esc).join(" · ")}</div>` : ""}
-        ${x.open.length || x.closed.length ? `<div class="items">${x.open.map(roadRow).join("")}
-          ${x.closed.length ? `<button class="fold" data-fold="${esc(x.m.h.id)}">${fo ? "▾" : "▸"} ${x.closed.length} closed</button>${fo ? x.closed.map(roadRow).join("") : ""}` : ""}</div>` : ""}
+        ${x.open.length || x.closed.length ? `<div class="items">${groupRows(x.open, x.closed, x.shown = new Set())}
+          ${x.closed.some(i => !x.shown.has(i)) ? `<button class="fold" data-fold="${esc(x.m.h.id)}">${fo ? "▾" : "▸"} ${x.closed.filter(i => !x.shown.has(i)).length} closed</button>${fo ? groupRows(x.closed.filter(i => !x.shown.has(i))) : ""}` : ""}</div>` : ""}
       </div>`;
-    }).join("") + (loose.length ? `<div class="ms"><div class="mh"><span class="mid">—</span><span class="mname">Not on a milestone</span></div><div class="items">${loose.map(roadRow).join("")}</div></div>` : "")
+  }
+  function roadmap() {
+    const placed = new Set();
+    const shows = i => !["inbox", "later", "dismissed", "merged", "split"].includes(i.h.status) && !isHead(i);
+    const ord = i => (i.h.status === "doing" ? 0 : 1e6) + (+i.h.rank || 1e5);
+    const ms = M.map(m => {
+      const its = I.filter(i => shows(i) && list(i.h.links).includes(m.h.id));
+      its.forEach(i => placed.add(i.h.id));
+      const closed = its.filter(i => CLOSED.includes(i.h.status));
+      return { m, open: its.filter(i => !CLOSED.includes(i.h.status)).sort((a, b) => ord(a) - ord(b)), closed, total: its.length };
+    });
+    const cur = ms.find(x => x.open.length) || ms.find(x => !x.total);
+    const loose = I.filter(i => shows(i) && !placed.has(i.h.id) && !CLOSED.includes(i.h.status));
+    if (!M.length && !A.length) return sinceBox() + `<div class="later">No milestones yet. Add files to <code>.orchestrator/milestones/</code>, or let Claude seed them from the plan.</div>`;
+    if (!A.length) return sinceBox() + upNext() + ms.map(x => msBox(x, cur)).join("")
+      + (loose.length ? `<div class="ms"><div class="mh"><span class="mid">—</span><span class="mname">Not on a milestone</span></div><div class="items">${groupRows(loose)}</div></div>` : "")
+      + laterSection();
+    /* TASK-031 (D-088): open milestones on top, then every area with its open work, closed milestones folded at the bottom.
+       A milestone's open tasks also show under their area ("a big milestone's tasks show in two places") */
+    const live = ms.filter(x => x.open.length || !x.total), done = ms.filter(x => x.total && !x.open.length);
+    const open = I.filter(i => shows(i) && !CLOSED.includes(i.h.status)).sort((a, b) => ord(a) - ord(b));
+    const known = new Set(A.map(a => a.h.id));
+    const areaBox = (id, name, its, cls = "", tip = "") => `<div class="ms area ${cls}"><div class="mh"><span class="mid">${esc(id)}</span><span class="mname" ${tip ? `title="${esc(tip)}"` : ""}>${esc(name)}</span>
+        <span class="cnt">${its.length ? `${its.length} open` : "nothing open"}</span></div>${its.length ? `<div class="items">${groupRows(its)}</div>` : ""}</div>`;
+    const noArea = open.filter(i => !known.has(i.h.area));
+    const fo = UI.open.__closedms;
+    return sinceBox() + upNext() + live.map(x => msBox(x, cur)).join("")
+      + `<h3 class="areash">Areas <span>never close · open work in each</span></h3>`
+      + A.map(a => areaBox(a.h.id, a.h.name || a.h.id, open.filter(i => i.h.area === a.h.id), "", bullets(a.body, "What's in it").join(" · "))).join("")
+      + (noArea.length ? areaBox("—", "No area yet", noArea, "noarea") : "")
+      + (done.length ? `<div class="ms lat msdone"><div class="mh"><span class="mid">✓</span><span class="mname">Closed milestones</span><span class="cnt">${done.length} closed</span></div>
+        <div class="items"><button class="fold" data-fold="__closedms">${fo ? "▾" : "▸"} ${fo ? "hide" : "show"} ${done.length}</button></div>
+        ${fo ? `<div class="msin">${done.map(x => msBox(x, cur)).join("")}</div>` : ""}</div>` : "")
       + laterSection();
   }
   function laterSection() {
@@ -1010,15 +1164,16 @@
   }
   function suggestBox(i) {
     const s = i.h;
-    if (!(s.suggest_links || s.suggest_priority || s.suggest_dup || s.suggest_why))
+    if (!(s.suggest_area || s.suggest_links || s.suggest_priority || s.suggest_dup || s.suggest_why))
       return `<div class="sugg none2">${claudeOn() ? "Claude hasn't looked at this yet. It was asked when the item arrived; suggestions appear here by themselves." : "Claude hasn't looked at this yet. It will when a session connects, or decide yourself below."}
         ${claudeOn() ? `<button class="mini" data-ask="${esc(i.h.id)}">Ask again</button>` : ""}</div>`;
-    return `<div class="sugg"><div class="sh">Claude suggests</div><div class="kv sk">
+    return `<div class="sugg"><div class="sh">Claude suggests · triage</div><div class="kv sk">
       ${s.suggest_type ? `<span>type</span><span>${esc(s.suggest_type)}</span>` : ""}
+      ${s.suggest_area ? `<span>area</span><span>${esc(areaName(s.suggest_area))} <code>${esc(s.suggest_area)}</code></span>` : ""}
       ${s.suggest_links ? `<span>links</span><span>${esc(s.suggest_links)}</span>` : ""}
       ${s.suggest_priority ? `<span>priority</span><span>${esc(s.suggest_priority)}</span>` : ""}
       ${s.suggest_dup ? `<span>similar</span><span><button class="lnk" data-item="${esc(s.suggest_dup)}">${esc(s.suggest_dup)}</button> ${esc((I.find(x => x.h.id === s.suggest_dup) || { h: {} }).h.title || "")}</span>` : ""}
-      </div>${s.suggest_why ? `<p class="swhy">${esc(s.suggest_why)}</p>` : ""}</div>`;
+      </div>${s.suggest_why ? `<p class="swhy">${esc(s.suggest_why)}</p>` : ""}${answerExplain(i, "suggest")}</div>`;
   }
   function editForm(i, compact) {
     const sel = (k, opts, v) => `<select data-f="${k}">${opts.map(o => `<option value="${o}" ${o === (v || "") ? "selected" : ""}>${o || "—"}</option>`).join("")}</select>`;
@@ -1026,11 +1181,12 @@
     return `<form class="ef" data-edit="${esc(i.h.id)}">
       <label>Title<input data-f="title" value="${esc(i.h.title)}"></label>
       <div class="efr"><label>Type${sel("type", ["bug", "feature", "task"], i.h.type)}</label>
-        ${compact ? "" : `<label>Status${sel("status", ["inbox", "later", "planned", "doing", "done", "verified", "dismissed"], i.h.status)}</label>`}
+        ${compact ? "" : `<label>Status${sel("status", ["inbox", "later", "planned", "doing", "done", "verified", "dismissed", ...(i.h.status === "split" ? ["split"] : [])], i.h.status)}</label>`}
         <label>Priority${sel("priority", ["", "high", "medium", "low"], i.h.priority || i.h.suggest_priority)}</label>
-        <label>Effort${sel("effort", ["", "S", "M", "L"], i.h.effort)}</label></div>
+        <label>Effort${sel("effort", ["", "S", "M", "L"], i.h.effort)}</label>
+        ${A.length || i.h.area ? `<label>Area<select data-f="area">${["", ...new Set([...A.map(a => a.h.id), ...(i.h.area ? [i.h.area] : [])])].map(o => `<option value="${esc(o)}" ${o === (i.h.area || i.h.suggest_area || "") ? "selected" : ""}>${o ? esc(areaName(o)) : "—"}</option>`).join("")}</select></label>` : ""}</div>
       <label>Links <small>milestones ${esc(ms)} · requirements like R2.2</small><input data-f="links" value="${esc(i.h.links || i.h.suggest_links || "")}" placeholder="M1, R2.2"></label>
-      <div class="efb"><button class="btn primary">${compact ? "Save & plan" : "Save"}</button><button type="button" class="btn" data-cancel>Cancel</button></div></form>`;
+      <div class="efb"><button class="btn primary">Save</button>${compact ? `<button class="btn" data-plan title="Save, and move it to planned">Save &amp; plan</button>` : ""}<button type="button" class="btn" data-cancel>Cancel</button></div></form>`;
   }
   /* Claude's own calls and lessons (TASK-017): proposed decisions wait in Needs you until you OK them */
   const proposedDecs = () => D.filter(d => d.h.status === "proposed");
@@ -1067,7 +1223,7 @@
         ${inbox.map(i => `<tr><td><input type="checkbox" data-sel="${esc(i.h.id)}" ${sel[i.h.id] ? "checked" : ""}></td>
           <td><button class="lnk" data-item="${esc(i.h.id)}">${esc(i.h.id)}</button> ${esc(i.h.title)}
             <button class="more" style="padding:2px 8px;margin-left:6px" data-tcard="${inbox.indexOf(i)}" title="Open as a card with Explain more">${levels(i.h.id).length ? "✦ Explained" : "Explain"}</button></td>
-          <td>${[i.h.suggest_links, i.h.suggest_priority, i.h.suggest_dup && "≈ " + i.h.suggest_dup].filter(Boolean).map(esc).join(" · ") || `<span class="none">—</span>`}</td>
+          <td>${[i.h.suggest_area, i.h.suggest_links, i.h.suggest_priority, i.h.suggest_dup && "≈ " + i.h.suggest_dup].filter(Boolean).map(esc).join(" · ") || `<span class="none">—</span>`}</td>
           <td>${esc(i.h.source || "")}</td></tr>`).join("")}</table>
         <div class="bulk"><button class="btn primary" data-bulk="accept">Accept selected</button><button class="btn" data-bulk="later">Later</button><button class="btn" data-bulk="dismiss">Dismiss selected</button>
           <select data-bulkprio><option value="">Set priority…</option><option>high</option><option>medium</option><option>low</option></select>
@@ -1077,10 +1233,11 @@
     return out + `<div class="tcard">
       <div class="tch"><span class="foot" style="margin:0">${k + 1} of ${inbox.length}${i.h.source ? ` · from ${esc(i.h.source === "claude-test" ? "a failing test run" : i.h.source)}` : ""}${i.h.found_during ? ` · found while working on ${esc(i.h.found_during)}` : ""}${i.h.created ? ` · ${esc(i.h.created)}` : ""}</span><span class="sp"></span>
         <button class="mini" data-tnav="-1" ${k === 0 ? "disabled" : ""}>←</button><button class="mini" data-tnav="1" ${k === inbox.length - 1 ? "disabled" : ""}>→</button></div>
-      <div class="ih"><span class="iid ${typeOf(i)}">${esc(i.h.id)}</span><h2>${esc(i.h.title)}</h2></div>
-      ${i.body.replace(/^##\s+History[\s\S]*$/mi, "").trim() ? `<div class="md">${mdLite(i.body.replace(/^##\s+History[\s\S]*$/mi, ""))}</div>` : ""}
-      ${UI.editing === i.h.id ? editForm(i, true) : dropExcerpt(i) + suggestBox(i) + explainBox(i) + workBox(i) + chatBox(i) + `
-      <div class="tact" style="margin-top:14px"><button class="btn primary" data-tri="accept" data-id="${esc(i.h.id)}">${i.h.suggest_links || i.h.suggest_priority ? "Accept" : "Plan it"}</button>
+      <div class="ih"><span class="iid ${typeOf(i)}">${esc(i.h.id)}</span><h2>${esc(i.h.title)}</h2>${renamingBit(i)}</div>
+      ${UI.editing === i.h.id ? "" : suggestBox(i)}   <!-- BUG-029: Claude suggests first, then the item in order -->
+      ${i.body.replace(/^##\s+History[\s\S]*$/mi, "").trim() ? `<div class="md">${bodyHtml(i, i.body.replace(/^##\s+History[\s\S]*$/mi, ""))}</div>` : ""}
+      ${UI.editing === i.h.id ? editForm(i, true) : dropExcerpt(i) + explainBox(i) + workBox(i) + chatBox(i) + `
+      <div class="tact" style="margin-top:14px"><button class="btn primary" data-tri="accept" data-id="${esc(i.h.id)}">${i.h.suggest_area || i.h.suggest_links || i.h.suggest_priority ? "Accept" : "Plan it"}</button>
         <button class="btn" data-tri="edit" data-id="${esc(i.h.id)}">Edit</button>
         ${i.h.suggest_dup ? `<button class="btn" data-tri="merge" data-id="${esc(i.h.id)}">Merge into ${esc(i.h.suggest_dup)}</button>` : ""}
         <button class="btn" data-tri="later" data-id="${esc(i.h.id)}" title="A possible future task: kept, but not planned or worked on now">Later</button>
@@ -1090,13 +1247,13 @@
   /* ---------- Board, Requirements, Activity, since you were last here (TASK-023) ---------- */
   const BOARD = ["inbox", "planned", "doing", "done", "verified", "later"];
   function board() {
-    const col = s => { let its = I.filter(i => (i.h.status || "inbox") === s);
+    const col = s => { let its = I.filter(i => (i.h.status || "inbox") === s && !isHead(i));   /* BUG-018: headings aren't cards; their tasks carry the feature's ID */
       if (s === "planned") its = its.sort((a, b) => (+a.h.rank || 1e9) - (+b.h.rank || 1e9));
       return `<div class="col" data-col="${s}"><div class="colh">${s === "done" ? "review" : s} <small>${its.length}</small></div>${its.map(i => itemRow(i, true)).join("") || `<p class="none">—</p>`}</div>`; };
     return `<div class="board b6">${BOARD.map(col).join("")}</div>
       <p class="foot">Drag a card to another column to change its status. In <b>planned</b>, drag up and down to set the order: Claude takes the top one. <b>later</b> holds possible future tasks.</p>`;
   }
-  /* requirements: .planner/requirements/R1.md (id, title, then "- R1.1 text" bullets), and items' links: R1.1 */
+  /* requirements: .orchestrator/requirements/R1.md (id, title, then "- R1.1 text" bullets), and items' links: R1.1 */
   const RID = /^R\d+(?:\.\d+)*$/;
   const byNum = (a, b) => a.localeCompare(b, undefined, { numeric: true });
   function reqs() {
@@ -1115,7 +1272,7 @@
     }
     const intro = `<p class="foot" style="margin-top:0">Each requirement with the items that link to it (<code>links: R2.2</code>). Done counts closed items: done (in review) or verified.</p>`;
     if (!groups.size) return `<div class="card2"><h3>No requirements yet</h3>
-      <p class="none">They come from the plan's requirement tree: one file per group in <code>.planner/requirements/</code>, such as <code>R2.md</code> with <code>id: R2</code>, <code>title: Raw bytes to fields</code> and a bullet per requirement (<code>- R2.2 Checksums: CRC-16, …</code>). Items point at them with <code>links: R2.2</code>.</p>
+      <p class="none">They come from the plan's requirement tree: one file per group in <code>.orchestrator/requirements/</code>, such as <code>R2.md</code> with <code>id: R2</code>, <code>title: Raw bytes to fields</code> and a bullet per requirement (<code>- R2.2 Checksums: CRC-16, …</code>). Items point at them with <code>links: R2.2</code>.</p>
       <p class="none">Ask Claude to write them from the approved plan. Until then, linking an item to an ID like <code>R2.2</code> is enough to start the tree.</p></div>`;
     const count = its => { const c = its.filter(i => CLOSED.includes(i.h.status)).length; return { c, n: its.length }; };
     const bar = ({ c, n }) => `<span class="bar"><i style="width:${n ? Math.round(100 * c / n) : 0}%"></i></span><span class="cnt">${n ? `${c} / ${n} done` : "no items"}</span>`;
@@ -1238,10 +1395,34 @@
     return out.filter(s => s.h || s.lines.join("").trim()).map(s => ({ h: s.h, text: s.lines.join("\n").trim() }));
   }
   const joinSecs = ss => ss.map(s => (s.h ? `## ${s.h}\n` : "") + s.text).join("\n\n");
+  /* FEAT-013: an item's text with Claude's answers (## Findings / Proposed fix / Evidence gathered · time) as coloured boxes.
+     The newest of each kind starts open, older ones folded to their first line with "replaced by …"; the approved proposal has a badge */
+  const ANS = [["Findings", "find"], ["Proposed fix", "prop"], ["Evidence gathered", "evid"]];
+  const reEsc = s => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  function bodyHtml(i, body) {
+    const ss = sections(String(body || "").replace(/\r\n/g, "\n")), kindOf = h => ANS.find(([k]) => new RegExp("^" + k + "\\b", "i").test(h));
+    if (!ss.some(s => kindOf(s.h))) return mdLite(body);
+    const last = {}; ss.forEach((s, n) => { const k = kindOf(s.h); if (k) last[k[0]] = n; });
+    const out = []; let buf = [];
+    const flush = () => { if (buf.length) { out.push(mdLite(joinSecs(buf))); buf = []; } };
+    ss.forEach((s, n) => {
+      const k = kindOf(s.h); if (!k) { buf.push(s); return; }
+      flush();
+      const newest = last[k[0]] === n, approved = k[0] === "Proposed fix" && (i.h.approved || "") === s.h;
+      const when = approved && (String(i.body).match(new RegExp("^- \\S+ (\\d\\d:\\d\\d) you approved[^\\n]*" + reEsc(s.h), "m")) || [])[1];
+      const first = (s.text.split("\n").find(l => l.trim() && !/^```/.test(l.trim())) || "").replace(/[*`#>]/g, "").replace(/^\s*[-|]\s*/, "").trim();
+      out.push(`<details class="ans ${k[1]}" data-ans="${esc(i.h.id + " " + s.h)}"${newest ? " open" : ""}><summary><span class="al">${esc(s.h)}</span>`
+        + (approved ? `<span class="abadge">approved${when ? " " + esc(when) : ""}</span>` : "")
+        + (newest ? "" : `<span class="arep">replaced by ${esc(ss[last[k[0]]].h)}</span>`)
+        + `<span class="a1">${esc(first.length > 160 ? first.slice(0, 160) + "…" : first)}</span></summary><div class="md">${mdLite(s.text)}</div>${answerExplain(i, s.h)}</details>`);
+    });
+    flush();
+    return out.join("");
+  }
   /* a git diff as one collapsible block per file, lines coloured */
   function diffHtml(diff) {
     const files = diff.split(/^(?=diff --git )/m).filter(s => s.startsWith("diff --git"));
-    if (!files.length) return `<p class="none">No changes outside <code>.planner</code>.</p>`;
+    if (!files.length) return `<p class="none">No changes outside <code>.orchestrator</code>.</p>`;
     const many = files.length > 4;
     return files.map(f => {
       const lines = f.replace(/\n$/, "").split("\n");
@@ -1304,33 +1485,38 @@
     return `<div class="rvcard"><div class="rvt">Ready for your review</div>
         <div class="md">${top ? mdLite(top.text) : `<p class="none">Claude left no summary. Check the evidence and the changes below.</p>`}</div>
         ${below(i).length ? `<p class="stk">Builds on ${below(i).map(x => `<button class="lnk" data-item="${esc(x.h.id)}">${esc(x.h.id)}</button>`).join(", ")}, not merged yet. The changes below are only ${esc(i.h.id)}'s; <b>Merge &amp; done</b> merges ${below(i).length > 1 ? "those" : "it"} first.</p>` : ""}
-        ${evidenceBox(i, ev)}
+        ${evidenceBox(i, ev)}${top || ev.pts.length ? answerExplain(i, "Summary") : ""}
         <div class="ract"><span>${all ? "You accepted the evidence. " : ""}${merges ? `<b>Merge &amp; done</b> merges <code>${esc(i.h.branch)}</code> into main and closes the item.` : "Looks right?"}</span><span class="sp"></span>
           ${verifyBtn(i)}<button class="rbtn" data-reopenask="${esc(i.h.id)}" title="Send it back with a note">Reopen</button></div>
         ${UI.reopening === i.h.id ? reopenForm(i) : ""}</div>
       ${i.h.branch ? `<h4 class="ch4">What changed</h4>${changesBox(i)}` : ""}
-      ${rest.length ? `<h4 class="ch4">Details</h4><div class="md">${mdLite(joinSecs(rest))}</div>` : ""}
+      ${rest.length ? `<h4 class="ch4">Details</h4><div class="md">${bodyHtml(i, joinSecs(rest))}</div>` : ""}
       <details class="dhist"><summary>Fields</summary><div class="kv">${Object.keys(i.h).filter(k => !["id", "title", "seed"].includes(k) && !SUGGEST.includes(k)).map(k => `<span>${esc(k)}</span><span>${esc(i.h[k])}</span>`).join("")}</div></details>
       ${howItWent(i)}
       ${hist ? `<details class="dhist"><summary>History</summary><div class="md">${mdLite(hist.text)}</div></details>` : ""}`;
   }
   function itemPage(id) {
-    const i = I.find(x => x.h.id === id);
+    let i = I.find(x => x.h.id === id);
+    if (!i) {                                                          /* BUG-024: renamed (was: <old ID>): follow it */
+      const n = I.find(x => (x.h.was || "").split(",").map(s => s.trim()).includes(id));
+      if (n) { UI.item = n.h.id; saveUI(); return itemPage(n.h.id); }
+    }
     if (!i) return `<button class="back" data-back>← Back</button><p class="none">No item ${esc(id)}.</p>`;
     const keys = Object.keys(i.h).filter(k => !["id", "title", "seed"].includes(k) && !SUGGEST.includes(k));
     return `<button class="back" data-back>← Back</button>
-      <div class="ipage"><div class="ih"><span class="iid ${typeOf(i)}">${esc(i.h.id)}</span><h2>${esc(i.h.title)}</h2><span class="st ${esc(i.h.status)}">${esc(i.h.status === "done" ? "review" : i.h.status)}</span>
+      <div class="ipage"><div class="ih"><span class="iid ${typeOf(i)}">${esc(i.h.id)}</span><h2>${esc(i.h.title)}</h2>${renamingBit(i) + (isHead(i) ? `<span class="st ${headState(i).st}">${esc(headState(i).label)}</span>` : `<span class="st ${esc(i.h.status)}">${esc(i.h.status === "done" ? "review" : i.h.status)}</span>`)}
         ${UI.editing === i.h.id ? "" : startBtn(i, "more") + `<button class="btn" data-tri="edit" data-id="${esc(i.h.id)}">Edit</button>`}</div>
+        ${i.h.status === "inbox" && UI.editing !== i.h.id ? suggestBox(i) : ""}
         ${UI.editing === i.h.id ? editForm(i, false) : i.h.status === "done" ? "" : `<div class="kv">${keys.map(k => `<span>${esc(k)}</span><span>${esc(i.h[k])}</span>`).join("")}</div>`}
+        ${isHead(i) ? `<div class="ftasks"><h4 style="margin:0 0 4px;font-size:14px">Its tasks</h4><p class="foot" style="margin:0 0 6px">This feature was split into tasks: you start and verify each task. The feature closes by itself when you verify the last one.</p>${tasksOf(i).map(t => `<div class="rrr">${itemRow(t)}${startBtn(t, "more")}</div>`).join("")}</div>` : ""}
         ${workPanel(i)}
         ${dropExcerpt(i)}
-        ${i.h.status === "inbox" ? suggestBox(i) : ""}
         ${i.h.status === "done" && UI.editing !== i.h.id ? reviewPanel(i)
-          : `<div class="md">${mdLite(i.body) || `<p class="none">No details yet.</p>`}</div>`}
-        ${workBox(i)}<h4 style="margin:18px 0 4px;font-size:14px">Claude's explanation</h4>${explainBox(i)}${chatBox(i)}
-        <p class="foot">File: <code>.planner/${esc(i.file)}</code>${R[i.h.id] ? ` · changes: <code>.planner/review/${esc(i.h.id)}.md</code>` : ""}</p></div>`;
+          : `<div class="md">${bodyHtml(i, i.body) || `<p class="none">No details yet.</p>`}</div>`}
+        ${workBox(i)}${(x => x ? `<h4 style="margin:18px 0 4px;font-size:14px">Claude's explanation</h4>${x}` : "")(explainBox(i))}${chatBox(i)}
+        <p class="foot">File: <code>.orchestrator/${esc(i.file)}</code>${R[i.h.id] ? ` · changes: <code>.orchestrator/review/${esc(i.h.id)}.md</code>` : ""}</p></div>`;
   }
-  /* TASK-019: the order a new Claude session reads .planner in (planner.py session-start), kept as read_order: in project.md */
+  /* TASK-019: the order a new Claude session reads .orchestrator in (orchestrator.py session-start), kept as read_order: in project.md */
   const RO_DEF = ["progress", "waiting", "queue", "decisions", "plan"];
   const RO_TXT = {
     progress: ["In progress", "tasks being worked on, with their progress note; done tasks not merged yet"],
@@ -1349,7 +1535,7 @@
     const o = readOrder(), custom = !!(P && P.h.read_order) && o.join() !== RO_DEF.join();
     return `<div class="card2 ro"><div class="rbar"><h3 style="flex:1">What a new Claude session reads first</h3>
         <button class="btn" data-roreset ${custom ? "" : "disabled"} title="Back to the default order: ${RO_DEF.map(k => RO_TXT[k][0]).join(", ")}">Reset</button></div>
-        <p class="foot">When a session starts here, it gets the commands, then these, top first. Drag to change the order; it's saved as <code>read_order:</code> in <code>.planner/project.md</code>.</p>
+        <p class="foot">When a session starts here, it gets the commands, then these, top first. Drag to change the order; it's saved as <code>read_order:</code> in <code>.orchestrator/project.md</code>.</p>
         <ol class="rolist">${o.map((k, n) => `<li class="rorow" draggable="true" data-rodrag="${k}"><span class="grip">⋮⋮</span><span class="rn">${n + 1}</span><b>${esc(RO_TXT[k][0])}</b><span class="rd">${esc(RO_TXT[k][1])}</span></li>`).join("")}</ol></div>`;
   }
   /* TASK-020: a feature's discovery round ends in a plan change (plan-changes/PC-NNN.md): a diff of the milestone files
@@ -1365,22 +1551,22 @@
       return `<div class="pc"><div class="pc-h"><span class="iid task">${esc(p.h.id)}</span><b>${esc(p.h.title || (it ? it.h.title : ""))}</b>
           ${p.h.item ? `<span>from <button class="lnk" data-item="${esc(p.h.item)}">${esc(p.h.item)}</button></span>` : ""}<span class="sp"></span><small>proposed ${esc(p.h.made || "")}</small></div>
         ${why ? `<div class="md">${mdLite(why.text)}</div>` : ""}
-        <div class="chg">${fence && fence[2].trim() ? diffHtml(asGit(fence[2])) : `<p class="none" style="margin:8px 12px">No diff in <code>.planner/${esc(p.file)}</code>.</p>`}</div>
+        <div class="chg">${fence && fence[2].trim() ? diffHtml(asGit(fence[2])) : `<p class="none" style="margin:8px 12px">No diff in <code>.orchestrator/${esc(p.file)}</code>.</p>`}</div>
         <div class="ract"><span>Nothing in the plan changes until you approve. Claude then applies it to the milestones and logs it.</span><span class="sp"></span>
           <button class="rbtn ok" data-pcok="${esc(p.h.id)}">✓ Approve</button><button class="rbtn" data-pcno="${esc(p.h.id)}" title="Turn it down with a note for Claude">Not this…</button></div>
         ${UI.pcnoting === p.h.id ? `<form class="rnote" data-pcreject="${esc(p.h.id)}"><input data-rnote placeholder="What's wrong with it? Claude gets this note" maxlength="500" autofocus>
           <button class="rbtn">Turn down</button><button type="button" class="rbtn" data-pcnocancel>Cancel</button></form>` : ""}</div>`;
     };
     return `<div class="card2"><h3>Plan changes</h3>
-        ${open.length ? open.map(one).join("") : `<p class="none">No plan changes waiting. A feature's <b>Run a discovery round</b> ends in one, shown here as a diff of the milestones for you to approve.</p>`}
+        ${open.length ? open.map(one).join("") : `<p class="none">No plan changes waiting. A discovery round ends in a plan page, and <b>Approve the plan</b> there is the approval: a small feature is planned straight away, and a big one's milestone change is applied and logged below.</p>`}
         <h4 class="ch4">Change log</h4>
-        ${log.length ? `<ul class="pclog">${log.map(l => `<li>${idLinks(esc(l))}</li>`).join("")}</ul>` : `<p class="none">Nothing changed in the plan yet. Approved changes are listed here, newest first (<code>.planner/plan-changes/CHANGELOG.md</code>).</p>`}</div>`;
+        ${log.length ? `<ul class="pclog">${log.map(l => `<li>${idLinks(esc(l))}</li>`).join("")}</ul>` : `<p class="none">Nothing changed in the plan yet. Approved changes are listed here, newest first (<code>.orchestrator/plan-changes/CHANGELOG.md</code>).</p>`}</div>`;
   }
   function planTab() {
     const link = P && P.h.plan;
     return `<div class="card2"><h3>The plan</h3>
         ${link ? `<p>The full plan page: <a href="${esc(link)}" target="_blank" rel="noopener">${esc(link)} ↗</a>${FS.kind !== "server" && !/^https?:/.test(link) ? ` <small>(needs the server)</small>` : ""}</p>`
-          : `<p class="none">No plan page linked yet. Add <code>plan: &lt;address&gt;</code> to <code>.planner/project.md</code>.</p>`}
+          : `<p class="none">No plan page linked yet. Add <code>plan: &lt;address&gt;</code> to <code>.orchestrator/project.md</code>.</p>`}
         <p class="foot">Below: changes Claude proposes to the plan, the change log, and the plan in brief.</p></div>`
       + planChangesCard()
       + readOrderCard()
@@ -1407,7 +1593,7 @@
   const dReplacedBy = d => [...new Set([...list(d.h.superseded_by), ...D.filter(x => list(x.h.supersedes).includes(d.h.id)).map(x => x.h.id)])];
   const dReplaces = d => [...new Set([...list(d.h.supersedes), ...D.filter(x => list(x.h.superseded_by).includes(d.h.id)).map(x => x.h.id)])];
   function decisionsTab() {
-    if (!D.length) return `<p class="none">No decisions recorded yet. Round answers, your calls and Claude's (once you OK them) land in <code>.planner/decisions/</code>.</p>`;
+    if (!D.length) return `<p class="none">No decisions recorded yet. Round answers, your calls and Claude's (once you OK them) land in <code>.orchestrator/decisions/</code>.</p>`;
     const f = DFILTERS.some(([k]) => k === UI.dfilter) ? UI.dfilter : "all";
     const keep = d => f === "all" ? dStatus(d) !== "superseded" : dStatus(d) === f;
     const n = k => D.filter(d => k === "all" ? dStatus(d) !== "superseded" : dStatus(d) === k).length;
@@ -1445,7 +1631,7 @@
           ${rest.length ? mdLite(joinSecs(rest)) : ""}
           ${!ss.some(s => s !== hist) ? `<p class="none">No details written.</p>` : ""}</div>
         ${hist ? `<details class="dhist" open><summary>History</summary><div class="md">${mdLite(hist.text)}</div></details>` : ""}
-        <p class="foot">File: <code>.planner/${esc(d.file)}</code></p></div>`;
+        <p class="foot">File: <code>.orchestrator/${esc(d.file)}</code></p></div>`;
   }
   function stripRuns(its) {   /* BUG-009: every running task (doing, or a fresh entry in claude.items), its latest step, stale after 15 min */
     const ids = [...new Set([...I.filter(i => i.h.status === "doing").map(i => i.h.id), ...its.map(([k]) => k)])];
@@ -1462,6 +1648,11 @@
   });
   document.addEventListener("keydown", e => {
     if (e.key !== "Escape" || !UI.stripOpen) return;
+    UI.stripOpen = false; saveUI();
+    const el = app.querySelector(".strip"); if (el) el.outerHTML = strip();
+  });
+  document.addEventListener("click", e => {   /* BUG-026: a click outside the list (and its ▾ all N button) closes it */
+    if (!UI.stripOpen || e.target.closest(".sall, .sdrop")) return;
     UI.stripOpen = false; saveUI();
     const el = app.querySelector(".strip"); if (el) el.outerHTML = strip();
   });
@@ -1484,9 +1675,12 @@
   }
   /* TASK-027: Wrap up, then /clear. Claude reports the stages with serve_board.py wrapup (claude.json's wrapup);
      "asked" is the page's own note until Claude picks the request up. */
-  const wrapBtn = qs => claudeOn() && !/data-wrapup/.test(qs) ? `<button class="wbtn" data-wrapup title="Get ready to clear Claude's context: running tasks finish, Claude writes notes, then you type /clear">Wrap up</button>` : "";
+  const wrapBtn = () => "";   /* TASK-029: Wrap up lives next to the ctx bar now (ctxMeter), so it no longer moves */
   function wrapStrip(c, qs) {
     const w = c.wrapup, cancel = `<button class="wbtn" data-wrapcancel title="Carry on in this session instead">Cancel</button>`;
+    /* BUG-017: "asked" only covers the gap until Claude answers. Forget the press once Claude reports a stage,
+       or once a new session has cleared a wrap-up made after it (wrapped_at, for a tab that was closed meanwhile) */
+    if (UI.wrapAsked && ((w && w.state) || +c.wrapped_at >= UI.wrapAsked)) { UI.wrapAsked = 0; saveUI(); }
     if (!w || !w.state) {
       if (UI.wrapAsked && Date.now() - UI.wrapAsked < 10 * 60e3 && claudeOn())
         return `<div class="strip wrap"><span class="dot"></span><b>Wrap up asked</b>&nbsp;· Claude finishes what's running, then writes notes${cancel}${qs}</div>`;
@@ -1502,12 +1696,11 @@
     const what = e => `${e.event} ${e.item}`;
     const lined = I.filter(i => i.h.queued && i.h.status === "planned");
     const tip = [...Q.map(e => what(e) + " (waiting for a Claude session)"), ...lined.map(i => `start ${i.h.id} (${i.h.queued})`)];
-    /* BUG-011: usage at the right: grey, amber with the reset time from 80% */
-    const u = usageNow(), uTip = u ? USE_WIN.filter(([k]) => U[k] && typeof U[k].pct === "number").map(([k, n]) => `${n} usage ${Math.round(U[k].pct)}%${+U[k].resets_at ? " · resets " + atTime(U[k].resets_at * 1000) : ""}`).join("\n") + `\nas of ${atTime(+U.at || 0)}` : "";
-    const use = u ? `<span class="use ${u.pct >= 80 ? "hi" : ""}" title="${esc(uTip)}">usage ${Math.round(u.pct)}%${u.pct >= 80 && u.reset ? " · resets " + atTime(u.reset) : ""}</span>` : "";
-    /* TASK-028: the context meter after it; "idle" is between tasks, nothing running */
+    /* TASK-029: 5h, wk and ctx bars at the right (BUG-011's usage, TASK-028's context meter); "idle" is between tasks, nothing running.
+       No Wrap up button while a wrap-up is asked or under way: the strip has Cancel then */
     const idle = !(c.state === "working" && age < 15 * 60e3) && !Object.values(c.items || {}).some(v => Date.now() - (+v.at || 0) < 15 * 60e3);
-    const qs = `<span class="sp"></span>${tip.length ? `<span class="qn" title="Queued for Claude:&#10;${esc(tip.join("\n"))}">${tip.length} queued</span>` : "queue empty"}${use}${ctxMeter(idle)}`;
+    const wrapping = !!(c.wrapup && c.wrapup.state) || !!(UI.wrapAsked && Date.now() - UI.wrapAsked < 10 * 60e3 && !(+c.wrapped_at >= UI.wrapAsked));
+    const qs = `<span class="sp"></span>${tip.length ? `<span class="qn" title="Queued for Claude:&#10;${esc(tip.join("\n"))}">${tip.length} queued</span>` : "queue empty"}${usageBars()}${ctxMeter(idle, wrapping)}`;
     const its = Object.entries(c.items || {}).filter(([, v]) => Date.now() - (+v.at || 0) < 15 * 60e3);
     const w = waitingOn(), hit = limitHit();
     if (w) return waitStrip(w, qs);
@@ -1523,14 +1716,14 @@
         + `</div>`;
     }
     if (c.state === "working" && age < 15 * 60e3)
-      return `<div class="strip live"><span class="dot"></span><b>Claude</b>&nbsp;${c.item ? esc(c.item) + " · " : ""}${esc(c.step || "working")}${wrapBtn(qs)}${qs}</div>`;
+      return `<div class="strip live"><span class="dot"></span><b>Claude</b>&nbsp;${c.item ? (I.some(x => x.h.id === c.item) ? `<button class="lnk" data-item="${esc(c.item)}" title="Open ${esc(c.item)}">${esc(c.item)}</button>&nbsp;· ` : esc(c.item) + " · ") : ""}${esc(c.step || "working")}${wrapBtn(qs)}${qs}</div>`;
     if (c.state === "listening" && age < 30e3)
       return `<div class="strip on"><span class="dot"></span><b>Claude</b>&nbsp;connected · listening for your buttons${wrapBtn(qs)}${qs}</div>`;
     return `<div class="strip"><span class="dot"></span><b>Claude</b>&nbsp;not connected to this project. The page still works; ${Q.length ? "your requests wait in the queue and run when a session starts here" : "anything you ask Claude waits in the queue until a session starts here"}.${qs}</div>`;
   }
   const VIEWS = [["roadmap", "Roadmap"], ["needs", "Needs you"], ["board", "Board"], ["reqs", "Requirements"], ["activity", "Activity"]];
   function render() {
-    const name = (P && P.h.name) || "Planner";
+    const name = (P && P.h.name) || "Project Orchestrator";
     document.title = (waitingOn() ? "⚠ " : limitHit() ? "⏸ " : "") + name + " · " + ({ plan: "Plan", tracker: "Tracker", decisions: "Decisions", ask: "Ask Claude" }[UI.tab] || "Tracker");
     const inbox = I.filter(i => i.h.status === "inbox").length, review = I.filter(i => i.h.status === "done").length + proposedDecs().length;
     const focus = document.activeElement && document.activeElement.id === "qat";
@@ -1795,9 +1988,14 @@
       UI.pending[id] = { level, t: Date.now() }; saveUI();
       run(() => askClaude("explain", id, `level ${level}`));
     }
+    else if (d.xans) {   /* FEAT-014: Explain on one answer; the note names the answer and the level */
+      const id = d.id, key = d.xans, level = answerLevels(id, key).length + 1;
+      UI.xpend[id + "|" + akey(key)] = { level, t: Date.now() }; saveUI();
+      run(() => askClaude("explain", id, `answer: ${key}; level ${level}`));
+    }
     else if (d.work && WORK[d.work]) {
       const i = I.find(x => x.h.id === d.id); if (!i) return;
-      UI.asking[i.h.id] = { kind: d.work, t: Date.now(), n: workSecs(i, WORK[d.work].sec).length }; saveUI();
+      UI.asking[i.h.id] = { kind: d.work, t: Date.now(), n: WORK[d.work].sec ? workSecs(i, WORK[d.work].sec).length : 0, was: String(i.h.round || "") }; saveUI();
       run(() => askClaude(d.work, i.h.id), `Asked Claude to ${WORK[d.work].label.toLowerCase()} ${i.h.id}`);
     }
     else if (d.approve) {
@@ -1841,13 +2039,14 @@
       run(async () => {
         for (const x of st) { await change(x.h.id, { status: "verified" }, `you verified it (with ${i.h.id}, which builds on it)`); await askClaude("merge", x.h.id, `before ${i.h.id}`); }
         await change(i.h.id, { status: "verified" }, "you verified it"); if (i.h.branch) await askClaude("merge", i.h.id, st.length ? "after " + st.map(x => x.h.id).join(", ") : "");
+        await closeHeads([...st, i].map(x => x.h.id));   /* BUG-018: the last task closes its feature */
         if (UI.item === i.h.id) { UI.item = null; saveUI(); }   /* BUG-010: pressed on the item's own page: back to where you opened it from */
       }, `${i.h.id} verified${i.h.branch ? `; Claude merges ${[...st.map(x => x.h.id), i.h.id].join(", then ")}` : ""}`);
     }
     else if ("verifyall" in d) {
       const its = I.filter(i => i.h.status === "done").sort((a, b) => below(a).length - below(b).length);   /* bottom of a stack first */
       if (!its.length || !confirm(`Mark all ${its.length} items verified?`)) return;
-      run(async () => { for (const i of its) { await change(i.h.id, { status: "verified" }, "you verified it"); if (i.h.branch) await askClaude("merge", i.h.id); } }, `${its.length} items verified`);
+      run(async () => { for (const i of its) { await change(i.h.id, { status: "verified" }, "you verified it"); if (i.h.branch) await askClaude("merge", i.h.id); } await closeHeads(its.map(i => i.h.id)); }, `${its.length} items verified`);
     }
     else if (d.reopenask) { UI.reopening = UI.reopening === d.reopenask ? null : d.reopenask; saveUI(); render();
       const f = document.querySelector("[data-rnote]"); if (f) f.focus(); }
@@ -1938,12 +2137,17 @@
     const v = {}; f.querySelectorAll("[data-f]").forEach(el => v[el.dataset.f] = el.value.trim());
     const c = {};
     for (const [k, val] of Object.entries(v)) if ((i.h[k] || "") !== val) c[k] = val || null;
-    const triage = !f.querySelector('[data-f="status"]');           /* the triage card's “Save & plan” */
-    if (triage) { c.status = "planned"; SUGGEST.forEach(k => c[k] = null); }
+    const triage = !f.querySelector('[data-f="status"]');           /* the triage card's form */
+    const plan = triage && e.submitter && "plan" in e.submitter.dataset;   /* BUG-024: “Save & plan”; plain “Save” keeps it in the inbox */
+    if (triage && !plan)                                              /* Claude's suggestion shown in the form isn't your choice until you plan it */
+      for (const k of ["area", "links", "priority"]) if (!i.h[k] && c[k] === (i.h["suggest_" + k] || null)) delete c[k];
+    if (plan) { c.status = "planned"; SUGGEST.forEach(k => c[k] = null); }
     if (!c.title && v.title === "") delete c.title;                  /* never blank the title */
+    const re = retyping(i, c);
     UI.editing = null; saveUI();
     if (!Object.keys(c).length) return render();
-    run(() => change(i.h.id, c), `${i.h.id} saved`);
+    run(async () => { await change(i.h.id, c); if (re) await askClaude("retype", i.h.id); },
+      re ? `${i.h.id} saved; Claude is giving it a ${PREFIX[c.type]} ID` : `${i.h.id} ${plan ? "planned" : "saved"}`);
   });
   /* Ask Claude tab (FEAT-009): older messages, and "Make it an item" → the Tracker's quick-add box */
   app.addEventListener("click", e => {
@@ -2038,16 +2242,20 @@
     if (d.discover) {
       const i = I.find(x => x.h.id === d.discover); if (!i) return;
       (UI.discovering = UI.discovering || {})[i.h.id] = { t: Date.now(), was: roundOf(i) }; saveUI();
-      run(() => askClaude("discover", d.discover), claudeOn() ? `Asked Claude for a discovery round on ${d.discover}` : `${d.discover}: the discovery round is queued until a Claude session connects`);
+      const fromLater = i.h.status === "later";   /* FEAT-015 */
+      run(async () => {
+        if (fromLater) await change(i.h.id, { status: "inbox" }, "you ran a discovery round, so it moved from later to the inbox");
+        await askClaude("discover", d.discover);
+      }, (fromLater ? `${d.discover} moved to the inbox; ` : "") + (claudeOn() ? `asked Claude for a discovery round on ${d.discover}` : `the discovery round on ${d.discover} is queued until a Claude session connects`).replace(/^./, c => fromLater ? c : c.toUpperCase()));
     }
-    else if (d.roundopen) {   /* BUG-014: folder mode: open the round from .planner/rounds (or the pages: folder inside .planner) */
+    else if (d.roundopen) {   /* BUG-014: folder mode: open the round from .orchestrator/rounds (or the pages: folder inside .orchestrator) */
       const i = I.find(x => x.h.id === d.roundopen); if (!i) return;
       const r = roundOf(i), pages = String((P && P.h.pages) || "").trim().replace(/\\/g, "/").replace(/^\.\//, "").replace(/\/+$/, "");
-      const dir = pages ? pages.replace(/^\.planner\/?/, "") : "rounds", w = window.open("", "_blank");
+      const dir = pages ? pages.replace(/^\.orchestrator\/?/, "") : "rounds", w = window.open("", "_blank");
       FS.url((dir ? dir + "/" : "") + r).then(u => {
         if (u) { if (w) w.location.href = u; else window.open(u, "_blank"); return; }
         if (w) w.close();
-        flashMsg = `Couldn't find ${r} in .planner/${dir || ""}: open it from the server`; flashErr = true; render();
+        flashMsg = `Couldn't find ${r} in .orchestrator/${dir || ""}: open it from the server`; flashErr = true; render();
         setTimeout(() => { flashMsg = ""; render(); }, 4000);
       });
     }
@@ -2081,7 +2289,7 @@
     e.preventDefault();
     const id = dragId, to = col.dataset.col, i = I.find(x => x.h.id === id); dragId = null;
     if (!i) return;
-    if (to !== "planned") { if (i.h.status !== to) run(() => change(id, { status: to }), `${id} → ${to === "done" ? "review" : to}`); return; }
+    if (to !== "planned") { if (i.h.status !== to) run(async () => { await change(id, { status: to }); if (to === "verified") await closeHeads([id]); }, `${id} → ${to === "done" ? "review" : to}`); return; }
     /* order: put it before the card it was dropped on (or last) */
     const over = e.target.closest("[data-drag]");
     const planned = I.filter(x => x.h.status === "planned" && x.h.id !== id).sort((a, b) => (+a.h.rank || 1e9) - (+b.h.rank || 1e9));
@@ -2112,11 +2320,11 @@
   /* ---------- connecting ---------- */
   function showConnect(mode, handle, back) {
     const text = {
-      pick: `<p>Pick your repo's <code>.planner</code> folder (or the repo itself). The page reads and writes the files there directly, with no server. Your browser will ask for permission once.</p>
+      pick: `<p>Pick your repo's <code>.orchestrator</code> folder (or the repo itself). The page reads and writes the files there directly, with no server. Your browser will ask for permission once.</p>
              <button class="btn primary" id="pick">Choose folder…</button>${back ? ` <button class="btn" id="cback">Cancel, stay on ${esc(back.name === "server" || back.kind === "server" ? "the server" : back.name)}</button>` : ""}`,
       reconnect: `<p>The browser needs your OK again to open <code>${esc(handle && handle.name)}</code>.</p>
              <button class="btn primary" id="again">Open ${esc(handle && handle.name)}</button> <button class="btn" id="pick">Choose another folder…</button>`,
-      unsupported: `<p>This browser can't open folders from a web page. Open this page in Chrome or Edge, or start the local server:<br><code>py serve_board.py serve … --planner &lt;repo&gt;/.planner</code> and go to <code>/planner</code>.</p>`
+      unsupported: `<p>This browser can't open folders from a web page. Open this page in Chrome or Edge, or start the local server:<br><code>py serve_board.py serve … --orchestrator &lt;repo&gt;/.orchestrator</code> and go to <code>/orchestrator</code>.</p>`
     }[mode];
     app.innerHTML = `<div class="connect"><h1>Open a project</h1>${text}<div class="flash err" id="cerr"></div></div>`;
     const err = m => { document.getElementById("cerr").textContent = m; };
@@ -2127,9 +2335,9 @@
       try {
         let d = await window.showDirectoryPicker({ mode: "readwrite", id: "planner" });
         const label = d.name;
-        if (d.name !== ".planner") {
-          try { d = await d.getDirectoryHandle(".planner"); }
-          catch { if (!confirm(`There's no .planner folder in “${d.name}”. Create one?`)) return; d = await d.getDirectoryHandle(".planner", { create: true }); }
+        if (d.name !== ".orchestrator") {
+          try { d = await d.getDirectoryHandle(".orchestrator"); }
+          catch { if (!confirm(`There's no .orchestrator folder in “${d.name}”. Create one?`)) return; d = await d.getDirectoryHandle(".orchestrator", { create: true }); }
         }
         idbSet("root", d).catch(() => {}); /* remembering is a bonus: never wait on it */
         try { localStorage.setItem("planner-folder", label); } catch {}
@@ -2149,8 +2357,8 @@
       try { p = await (await fetch("/__ping", { cache: "no-store" })).json(); } catch {}
       if (p && p.planner) { FS = HttpFS; return start(); }
       app.innerHTML = `<div class="connect"><h1>Connecting to the server…</h1>
-        <p>${p ? `The server is running but has no project attached. Restart it with <code>--planner &lt;repo&gt;/.planner</code>.`
-               : `The planner server at <code>${esc(location.host)}</code> isn't answering. Retrying every 2 seconds; this page connects by itself once it's back.`}</p>
+        <p>${p ? `The server is running but has no project attached. Restart it with <code>--orchestrator &lt;repo&gt;/.orchestrator</code>.`
+               : `The Project Orchestrator server at <code>${esc(location.host)}</code> isn't answering. Retrying every 2 seconds; this page connects by itself once it's back.`}</p>
         ${"showDirectoryPicker" in window ? `<button class="btn" id="usefolder">Use a folder instead…</button>` : ""}</div>`;
       const uf = document.getElementById("usefolder");
       if (uf) uf.onclick = () => { connect.folder = true; clearTimeout(connect.t); showConnect("pick"); };
@@ -2170,7 +2378,7 @@
   /* switch to another project: forget what was shown, then load the new folder */
   function openProject(fs) {
     FS = fs; M = []; I = []; D = []; X = {}; C = {}; P = null; claude = null;
-    UI.item = null; UI.editing = null; UI.reopening = null; UI.starting = {}; UI.pending = {}; saveUI();
+    UI.item = null; UI.editing = null; UI.reopening = null; UI.starting = {}; UI.pending = {}; UI.xpend = {}; saveUI();
     start();
   }
   async function start() {

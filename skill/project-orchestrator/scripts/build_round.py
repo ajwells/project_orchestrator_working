@@ -32,7 +32,7 @@ def main():
     with open(TEMPLATE, encoding="utf-8") as f:
         page = f.read()
     find = lambda k: (re.search(k + r'\s*:\s*"([^"]*)"', data) or [None, ""])[1]
-    title = " · ".join(x for x in (find("project"), find("label")) if x) or "Planner round"
+    title = " · ".join(x for x in (find("project"), find("label")) if x) or "Project Orchestrator round"
     page = re.sub(r"<title>.*?</title>", f"<title>{html.escape(title)}</title>", page, count=1, flags=re.S)
     page = page.replace("/*__ROUND__*/", data, 1)
     os.makedirs(os.path.dirname(os.path.abspath(a.out)), exist_ok=True)

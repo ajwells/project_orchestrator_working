@@ -58,7 +58,8 @@ RULES = [  # (pattern, replacement), in order
     (r'(?<![\w.\-/<>])/planner\b(?![\w.\-])', '/orchestrator'),
     (r'(?<=[>:\d])/planner\b(?![\w.\-])', '/orchestrator'),
     # the product name
-    (r'^name: planner$', 'name: project-orchestrator'),
+    (r'^name: planner(?=\r?$)', 'name: project-orchestrator'),
+    (r'(?<=<)planner(?=>)', 'orchestrator'),   # the <planner> folder in comments
     (r'''even if they don't say "planner"''', '''even if they don't name it (e.g. "start project orchestrator")'''),
     (r'\bthe planner skill\b', 'the project-orchestrator skill'),
     (r'\bplanner (server|project)\b', r'Project Orchestrator \1'),

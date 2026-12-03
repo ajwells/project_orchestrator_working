@@ -378,7 +378,7 @@
   const xRefresh = qid => { const q = ROUND.questions.find(x => x.id === qid), el = document.getElementById("xp-" + qid); if (q && el) el.innerHTML = xpHtml(q);
     const b = document.querySelector(`[data-x="${qid}"]`); if (b) { b.textContent = S.explain[qid] ? "Explain even more" : "Explain more"; b.disabled = !!S.xpending[qid]; } };
   async function askExplain(qid) {
-    if (!live) { S.xpending[qid] = { since: Date.now(), err: "“Explain more” needs the planner server. Open this page from the link Claude gave you." }; xRefresh(qid); delete S.xpending[qid]; return; }
+    if (!live) { S.xpending[qid] = { since: Date.now(), err: "“Explain more” needs the Project Orchestrator server. Open this page from the link Claude gave you." }; xRefresh(qid); delete S.xpending[qid]; return; }
     const q = ROUND.questions.find(x => x.id === qid);
     try {
       const r = await fetch("/__explain", { method: "POST", headers: { "Content-Type": "application/json" },

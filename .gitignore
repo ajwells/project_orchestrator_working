@@ -8,4 +8,4 @@ __pycache__/
 .claude/settings.local.json
 
 # screenshots Claude saves while checking work (FEAT-006); big, and only needed while reviewing
-.planner/shots/
+.orchestrator/shots/
