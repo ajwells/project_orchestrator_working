@@ -876,6 +876,7 @@
   const WORK = {
     investigate: { label: "Investigate", sec: "Findings", doing: "investigating", tip: "Claude looks for the cause and writes up what it found. No code changes" },
     propose: { label: "Propose a fix", sec: "Proposed fix", doing: "writing a fix proposal", tip: "Claude proposes a fix for you to approve before any code changes" },
+    plan: { label: "Propose a plan", sec: null, doing: "drafting the plan page", tip: "Claude skips the questions and drafts the plan page from what the item says. You approve it or change it" },   /* BUG-032: a feature gets a plan, not a fix */
     evidence: { label: "Gather evidence", sec: "Evidence gathered", doing: "gathering evidence", tip: "Claude runs and checks things to show whether it works or not. No code changes" } };
   const workSecs = (i, sec) => (i.body.match(new RegExp("^##\\s+" + sec + "\\b.*$", "gmi")) || []);
   /* BUG-014: Run a discovery round -> "Claude is making it" -> Open the discovery round (newest round: wins), with its state.
@@ -908,17 +909,17 @@
   function workBox(i) {
     if (["doing", "dismissed", "merged"].includes(i.h.status)) return "";
     const id = i.h.id, a = UI.asking[id];
-    const waiting = a && WORK[a.kind] && workSecs(i, WORK[a.kind].sec).length <= a.n && Date.now() - a.t < 60 * 60e3;
+    const waiting = a && WORK[a.kind] && (a.kind === "plan" ? String(i.h.round || "") === (a.was || "") : workSecs(i, WORK[a.kind].sec).length <= a.n) && Date.now() - a.t < 60 * 60e3;
     const props = workSecs(i, "Proposed fix"), lastProp = props.length ? props[props.length - 1].replace(/^##\s+/, "") : "";
     const approved = lastProp && (i.h.approved || "") === lastProp;
-    const kinds = ["done", "verified"].includes(i.h.status) ? ["evidence"] : ["investigate", "propose", "evidence"];
+    const kinds = ["done", "verified"].includes(i.h.status) ? ["evidence"] : ["investigate", i.h.type === "feature" ? "plan" : "propose", "evidence"];
     return `<div class="work">${lastProp && !approved && ["inbox", "planned", "later"].includes(i.h.status) ? `<div class="ract prop"><span><b>Claude proposed a fix</b> (above). Nothing changes until you approve it.</span><span class="sp"></span>
           <button class="rbtn ok" data-approve="${esc(id)}" title="Claude starts the item and builds this fix">▶ Approve &amp; start</button><button class="rbtn" data-notthis="${esc(id)}" title="Tell Claude what to change in the chat">Not this…</button></div>` : ""}
       <div class="xask">${waiting
         ? `<span class="xwait">${claudeOn() ? `Claude is ${WORK[a.kind].doing}; it appears in the item by itself` : `Asked to ${WORK[a.kind].label.toLowerCase()}. Claude does it when a session connects to this project`}</span>` + discoverBit(i)
         : kinds.map(k => `<button class="rbtn" data-work="${k}" data-id="${esc(id)}" title="${WORK[k].tip}">${WORK[k].label}</button>`).join("")
           + discoverBit(i)
-          + `<span class="foot" style="margin:0">${kinds.length > 1 ? "Not ready for a fix? Claude can look first. Nothing in the code changes." : "Claude checks it again and adds what it finds."}</span>`}</div></div>`;
+          + `<span class="foot" style="margin:0">${kinds.length > 1 ? (kinds.includes("plan") ? "Not ready for a plan? Claude can look first, or ask you a round of questions. Nothing in the code changes." : "Not ready for a fix? Claude can look first. Nothing in the code changes.") : "Claude checks it again and adds what it finds."}</span>`}</div></div>`;
   }
   /* Start button: planned -> Claude takes it (branch, doing, progress note). Pending until the file says doing. */
   /* FEAT-004: what Claude is doing on a task, from status/steps/<ID>.json and its ## Progress note */
@@ -1994,7 +1995,7 @@
     }
     else if (d.work && WORK[d.work]) {
       const i = I.find(x => x.h.id === d.id); if (!i) return;
-      UI.asking[i.h.id] = { kind: d.work, t: Date.now(), n: workSecs(i, WORK[d.work].sec).length }; saveUI();
+      UI.asking[i.h.id] = { kind: d.work, t: Date.now(), n: WORK[d.work].sec ? workSecs(i, WORK[d.work].sec).length : 0, was: String(i.h.round || "") }; saveUI();
       run(() => askClaude(d.work, i.h.id), `Asked Claude to ${WORK[d.work].label.toLowerCase()} ${i.h.id}`);
     }
     else if (d.approve) {
