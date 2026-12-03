@@ -37,3 +37,4 @@ From round FEAT-026-plan.html:
 - 2026-12-03 08:42 Claude started it (approved plan, in parallel with FEAT-024) in its own worktree on item/FEAT-026-reaname-page-project-orchestra
 - 2026-12-03 08:45 Claude built it (in its worktree); done, waiting for your review
 - 2026-12-03 17:53 you verified it
+- 2026-12-03 17:53 merged to main by Claude (you pressed Merge & done)
