@@ -2,12 +2,14 @@
 id: FEAT-022
 type: feature
 title: Drop milestones: work is grouped by area, big features become parent items
-status: planned
+status: doing
 source: you
 created: 2026-12-02
 round: FEAT-022-plan.html
 area: features
 rank: 2
+branch: item/FEAT-022-drop-milestones-work-is-groupe
+worktree: D:\claude\planning_skill-worktrees\FEAT-022
 ---
 
 ## What it is
@@ -39,3 +41,5 @@ From round FEAT-022-plan.html:
 - 2026-12-02 20:39 made from your answer in FEAT-019's round 3 ("two items"); in the inbox
 - 2026-12-02 20:57 you pressed Propose a fix on this feature; as you decided in BUG-032 (features get a plan), Claude drafted the plan page FEAT-022-plan straight away, no questions
 - 2026-12-02 21:02 planned through round FEAT-022-plan.html (you approved the plan): area features, 6 build line(s) as its checklist; no milestone change
+- 2026-12-02 21:03 you pressed Start (in parallel with FEAT-019)
+- 2026-12-02 21:03 you asked for it in parallel with FEAT-019; Claude started it in its own worktree on item/FEAT-022-drop-milestones-work-is-groupe

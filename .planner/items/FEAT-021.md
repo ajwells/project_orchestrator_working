@@ -2,13 +2,14 @@
 id: FEAT-021
 type: feature
 title: Package the skill to share as project-orchestrator
-status: planned
+status: doing
 source: you
 created: 2026-12-02
 round: FEAT-021-plan-2.html
 area: other
 rank: 1
-queued: after FEAT-019
+branch: item/FEAT-021-package-the-skill-to-share-as
+worktree: D:\claude\planning_skill-worktrees\FEAT-021
 ---
 
 ## What it is
@@ -45,3 +46,5 @@ From round FEAT-021-plan-2.html:
 - 2026-12-02 21:00 planned through round FEAT-021-plan-2.html (you approved the plan): area other, 5 build line(s) as its checklist; no milestone change
 - 2026-12-02 21:01 you pressed Start
 - 2026-12-02 21:02 you pressed Start while FEAT-019 was in progress; Claude queued it after FEAT-019 (the rename touches the same files)
+- 2026-12-02 21:03 you started it now, in parallel with FEAT-019
+- 2026-12-02 21:03 you asked for it in parallel with FEAT-019; Claude started it in its own worktree on item/FEAT-021-package-the-skill-to-share-as
