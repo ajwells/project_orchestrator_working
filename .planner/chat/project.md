@@ -216,3 +216,14 @@ They're the plan's requirement tree from the first project plan (track-plan-2): 
 - **R6 Tracking and the plan:** R6.1 features get a discovery round · R6.2 accepted features change the plan as a diff (being retired in FEAT-022) · R6.3 only you change links · R6.4 an existing project starts from its plan and TODO/FIXME comments
 
 Nearly all of these are built. With FEAT-019, which I'm building now, they'll show under the project's plan on the Plan tab, folded, since you kept requirements optional (D-130).
+
+## you · 2026-12-02 21:15
+what feature or bug reworked the tracker page to look like the discovery rounds?
+
+## Claude · 2026-12-02 22:21
+None did: the two pages have looked alike from the start. When the skill was packaged (29 Nov), the Tracker was built with the same colours, fonts and card style as the round pages (the same `:root` style block, line for line). Later items brought specific round-page pieces over:
+- **FEAT-013:** Claude's answers as coloured boxes, newest open and older folded, like the round cards.
+- **FEAT-014:** an Explain button on each answer, like the rounds' Explain more.
+- **TASK-031:** the roadmap's area cards.
+
+If you're seeing something new that looks like a round page right now, tell me where and I'll trace it.
