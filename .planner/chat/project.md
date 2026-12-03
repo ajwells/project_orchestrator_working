@@ -144,3 +144,9 @@ What I'd make it, if you want it: **the plan as it stands now**, in one view.
 - The stale track-plan-2 link replaced by that view itself. The read-order setting moves to a small settings corner.
 
 I haven't changed anything. Say "make it an item" and I'll add it to the inbox, and you can run a discovery round on it.
+
+## you · 2026-12-02 18:32
+make an item
+
+## Claude · 2026-12-02 18:32
+Done: it's **FEAT-019**, "The Plan tab shows the plan as it stands now", and it's in the inbox. Triage suggests the features area and medium priority. **Run a discovery round** is on its card. The open questions are what "next" means per area, the layout of milestones and areas, and where the settings go.
