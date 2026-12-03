@@ -38,3 +38,4 @@ From round FEAT-023-plan.html:
 - 2026-12-03 07:44 Claude started it on item/FEAT-023-settings-menu
 - 2026-12-03 07:52 Claude built it; done, waiting for your review
 - 2026-12-03 07:45 you verified it
+- 2026-12-03 07:46 merged to main by Claude (you pressed Merge & done)
