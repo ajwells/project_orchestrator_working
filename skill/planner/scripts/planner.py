@@ -423,6 +423,128 @@ def plan_feature(args):
     return 0
 
 
+def js_literal(text):
+    """FEAT-019: a round page's ROUND data is a JS object literal (often written as JSON, sometimes by hand):
+    unquoted keys, 'single' or `backtick` strings (no ${}), trailing commas and comments. Turn it into Python."""
+    out, i, n = [], 0, len(text)
+    while i < n:
+        c = text[i]
+        if c in "\"'`":
+            q, j, buf = c, i + 1, []
+            while j < n and text[j] != q:
+                if text[j] == "\\" and j + 1 < n:
+                    nxt = text[j + 1]
+                    if q != '"' and nxt in "'`":
+                        buf.append(nxt)
+                    else:
+                        buf.append(text[j:j + 2])
+                    j += 2
+                    continue
+                ch = text[j]
+                if ch == '"':
+                    buf.append('\\"')
+                elif ch == "\n":
+                    buf.append("\\n")
+                elif ch == "\r":
+                    pass
+                elif ch == "\t":
+                    buf.append("\\t")
+                else:
+                    buf.append(ch)
+                j += 1
+            out.append('"' + "".join(buf) + '"')
+            i = j + 1
+        elif text.startswith("//", i):
+            j = text.find("\n", i)
+            i = n if j < 0 else j
+        elif text.startswith("/*", i):
+            j = text.find("*/", i + 2)
+            i = n if j < 0 else j + 2
+        elif c.isalpha() or c in "_$":
+            j = i
+            while j < n and (text[j].isalnum() or text[j] in "_$"):
+                j += 1
+            word = text[i:j]
+            k = j
+            while k < n and text[k] in " \t\r\n":
+                k += 1
+            if k < n and text[k] == ":" and word not in ("true", "false", "null"):
+                out.append('"' + word + '"')
+            else:
+                out.append({"undefined": "null"}.get(word, word))
+            i = j
+        elif c in "]}":
+            k = len(out) - 1
+            while k >= 0 and out[k].strip() == "":
+                k -= 1
+            if k >= 0 and out[k] == ",":
+                del out[k]
+            out.append(c)
+            i += 1
+        else:
+            out.append(c)
+            i += 1
+    return json.loads("".join(out))
+
+
+def round_data(page):
+    """The ROUND object of a round or plan page (the part between the ROUND DATA marker and the renderer)."""
+    with open(page, encoding="utf-8") as f:
+        s = f.read()
+    a, b = s.find("/* ---- ROUND DATA"), s.find("/* ---- generic round renderer")
+    if a < 0 or b < 0:
+        sys.exit(f"{page} has no ROUND DATA block")
+    d = s[a:b]
+    i = d.find("const ROUND")
+    if i < 0:
+        sys.exit(f"{page}: no `const ROUND =` in its data")
+    t = d[d.index("=", i) + 1:]
+    t = t[t.index("{"):t.rindex("}") + 1]
+    try:
+        return js_literal(t)
+    except ValueError as e:
+        sys.exit(f"{page}: couldn't read its ROUND data ({e})")
+
+
+def save_plan(args):
+    """FEAT-019: the Plan tab is one living plan. Approving a plan page saves what it showed to plans/<ID>.json
+    (decisions, the result, the lines, the tickets); --project saves the project's own plan (vision, defaults,
+    risks, requirements) to plans/project.json. Safe to rerun: the newest approved page wins."""
+    repo = os.path.abspath(args.repo)
+    root = os.path.join(repo, ".planner")
+    R = round_data(args.page)
+    os.makedirs(os.path.join(root, "plans"), exist_ok=True)
+    stamp = args.approved or datetime.now().strftime("%Y-%m-%d %H:%M")
+    page = os.path.basename(args.page)
+    if args.project:
+        P = R.get("plan") or {}
+        if not P.get("vision"):
+            sys.exit(f"{args.page} has no plan.vision: is it the project's plan page?")
+        doc = {"kind": "project", "approved": stamp, "page": page, "title": P.get("root") or R.get("project") or "",
+               "vision": P.get("vision", ""), "defaults": P.get("defaults") or [], "risks": P.get("risks") or [],
+               "requirements": P.get("tree") or []}
+        out = os.path.join(root, "plans", "project.json")
+    else:
+        fp = os.path.join(root, "items", f"{args.item}.md")
+        if not os.path.isfile(fp):
+            sys.exit(f"no item {args.item}")
+        h, _ = read_doc(fp)
+        T = R.get("thePlan") or {}
+        if not T:
+            sys.exit(f"{args.page} has no thePlan: is it a plan page?")
+        doc = {"kind": "feature", "id": args.item, "title": (h or {}).get("title", ""), "area": (h or {}).get("area", ""),
+               "approved": stamp, "page": page, "label": R.get("label", ""),
+               "heard": ((R.get("playback") or {}).get("items") or []),
+               "decisions": T.get("decisions") or [], "example": T.get("example") or None,
+               "lines": T.get("lines") or [], "tickets": T.get("tickets") or []}
+        out = os.path.join(root, "plans", f"{args.item}.json")
+    with open(out, "w", encoding="utf-8", newline="\n") as f:
+        json.dump(doc, f, ensure_ascii=False, indent=1)
+        f.write("\n")
+    print(f"  saved    {out}")
+    return 0
+
+
 def heading(h, ids):
     """BUG-018: a feature split into tasks (status split, or an older feature whose `tasks:` exist) is only their
     heading: never started, not counted in a milestone; it closes with its last task."""
@@ -1786,6 +1908,12 @@ def main():
     pf.add_argument("--area", help="the area it belongs to (areas/<area>.md): small work needs no milestone")
     pf.add_argument("--build", action="append", help="a line of its 'What gets built' checklist (repeatable)")
     pf.add_argument("--round", help="the plan page it came from, for the history line")
+    sp = sub.add_parser("save-plan", help="FEAT-019: an approved plan page -> plans/<ID>.json (or --project: plans/project.json) for the Plan tab")
+    sp.add_argument("--repo", default=".")
+    sp.add_argument("--item", help="the item whose plan page was approved")
+    sp.add_argument("--project", action="store_true", help="the page is the project's own plan (vision, defaults, risks)")
+    sp.add_argument("--page", required=True, help="the approved plan page (its .html file)")
+    sp.add_argument("--approved", help="when it was approved (YYYY-MM-DD HH:MM); default now")
     am = sub.add_parser("areas-migrate", help="one-off: T0..T6 -> one closed milestone M1 (files to milestones/archive/), links -> M1, an area on every item")
     am.add_argument("--repo", default=".")
     am.add_argument("--dry-run", action="store_true", help="print what it would do, write nothing")
@@ -1803,7 +1931,7 @@ def main():
         sys.exit(f"missing {PAGE}")
     return {"init": init, "seed": seed, "session-start": session_start, "hook": hook, "review": review, "failure": failure, "worktree": worktree,
             "attention": attention, "decide": decide, "log-round": log_round_cmd, "usage": usage, "plan-change": plan_change, "plan-feature": plan_feature, "retype": retype,
-            "areas-migrate": areas_migrate}[args.cmd](args)
+            "areas-migrate": areas_migrate, "save-plan": save_plan}[args.cmd](args)
 
 
 if __name__ == "__main__":
