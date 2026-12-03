@@ -173,3 +173,31 @@ make an item to package it with readme and plugin manifest
 
 ## Claude · 2026-12-02 18:38
 Done: it's **FEAT-021**, "Package the skill to share: a README and a plugin manifest", and it's in the inbox. Triage suggests the other area, medium priority. The open questions are on the item: this repo or a separate one, the name and version, which screenshots, and how much the README covers. **Run a discovery round** on its card asks them.
+
+## you · 2026-12-02 20:36
+what are requirements for?
+
+## Claude · 2026-12-02 20:38
+**What requirements are for:** checking that a plan has been covered. When a project's first plan is written, its requirements can go into a tree of numbered lines, one file per group in `.planner/requirements/`. For example, `R2 Raw bytes to fields`, with `R2.1`, `R2.2` and so on under it. Each item then says which ones it delivers (`links: R2.2`). The **Requirements** view on the Tracker lists every requirement with the items linked to it and how many are done, so you can see what's built, what's in progress, and what nothing covers yet.
+
+**Here, they've never been used.** There's no `.planner/requirements/` folder, and no item links to an R number. Items link only to milestones (32 to M1, 4 to M2). So the Requirements view only shows its "No requirements yet" message. This project's plan was written as milestones and areas, not as a requirement tree.
+
+**Where they'd earn their place:** a new project built against a spec, where "did we cover everything we said?" matters. They help less for ongoing work, which is what this project does now.
+
+You've just chosen to drop milestones (FEAT-019, round 2), so requirements raise the same question. They could stay as an optional tool for spec-driven projects, or go along with milestones. If you'd like, I can add it to FEAT-019's round 3 as a question, or make it a separate item. Say which here.
+
+## you · 2026-12-02 20:41
+when creating a project plan are requirements generated from there?
+
+## Claude · 2026-12-02 20:42
+**Partly. The plan page makes them, but nothing saves them.**
+
+- **What happens today:** when a project's plan is drafted ("Draft the plan" after discovery), the plan page has a **requirement tree** in it. Each line is tagged as confirmed (with the round it came from), following from the scope, an assumption, or an open decision. This project's own plan page, `track-plan-2`, has one: 6 groups (R1 Items and files … R6 Tracking ↔ the plan) with 32 requirements.
+- **What's missing:** approving the plan writes milestones and items (`planner.py seed`), but it never writes that tree to `.planner/requirements/`. No command does: `planner.py` doesn't mention requirements at all. Items never get `links: R2.2` either. So the Requirements view stays empty, and its empty message says to "ask Claude to write them", which nothing in the flow does.
+- **So here:** the 32 requirements exist only inside the old plan page, and nothing tracks them.
+
+That's a gap in the design: the tree is made, then dropped. It fits with what you're deciding in **FEAT-019's round 4** (the requirements question). There are two ways it could go:
+- **Keep them:** approving a plan saves its tree to `.planner/requirements/`, and the items made from it get their `links:`. The view then fills in by itself.
+- **Drop them:** the plan page shows the tree only as part of the plan, and the Requirements view goes.
+
+If you'd like either one made into an item, or this project's 32 requirements saved now so you can see the view working, say so here.

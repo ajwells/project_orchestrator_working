@@ -9,7 +9,7 @@ suggest_area: features
 suggest_priority: medium
 suggest_type: feature
 suggest_why: It's a Tracker page, so it goes in features. Medium: the Plan tab is one of the four tabs, and today it mostly shows history (a stale link, approved changes), so you can't read the current plan there.
-round: FEAT-019-discover-2.html
+round: FEAT-019-discover-4.html
 ---
 
 ## What it is
@@ -34,3 +34,6 @@ Open questions for a discovery round: what "next" means per area (ranked planned
 - 2026-12-02 18:32 made from your project chat ("make an item"); in the inbox
 - 2026-12-02 18:36 Claude made discovery round 1 (FEAT-019-discover): layout, what 'next' means, what happens to today's parts, done-when
 - 2026-12-02 20:33 you sent round 1 with no choices and asked "are milestones really needed?"; Claude made round 2 (FEAT-019-discover-2) starting from that
+- 2026-12-02 20:37 you answered round 2: drop milestones (D-125); Claude made round 3 (FEAT-019-discover-3): one item or two, what a big feature's plan writes
+- 2026-12-02 20:39 you answered round 3: two items, so dropping milestones is now FEAT-022 and this one builds on it; parent items (D-126..D-128); Keep asking
+- 2026-12-02 20:40 Claude made round 4 (FEAT-019-discover-4): Plan tab vs Roadmap, requirements, parent items

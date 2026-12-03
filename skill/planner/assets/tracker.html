@@ -1715,7 +1715,7 @@
         + `</div>`;
     }
     if (c.state === "working" && age < 15 * 60e3)
-      return `<div class="strip live"><span class="dot"></span><b>Claude</b>&nbsp;${c.item ? esc(c.item) + " · " : ""}${esc(c.step || "working")}${wrapBtn(qs)}${qs}</div>`;
+      return `<div class="strip live"><span class="dot"></span><b>Claude</b>&nbsp;${c.item ? (I.some(x => x.h.id === c.item) ? `<button class="lnk" data-item="${esc(c.item)}" title="Open ${esc(c.item)}">${esc(c.item)}</button>&nbsp;· ` : esc(c.item) + " · ") : ""}${esc(c.step || "working")}${wrapBtn(qs)}${qs}</div>`;
     if (c.state === "listening" && age < 30e3)
       return `<div class="strip on"><span class="dot"></span><b>Claude</b>&nbsp;connected · listening for your buttons${wrapBtn(qs)}${qs}</div>`;
     return `<div class="strip"><span class="dot"></span><b>Claude</b>&nbsp;not connected to this project. The page still works; ${Q.length ? "your requests wait in the queue and run when a session starts here" : "anything you ask Claude waits in the queue until a session starts here"}.${qs}</div>`;
