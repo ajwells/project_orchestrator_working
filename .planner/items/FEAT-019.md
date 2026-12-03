@@ -67,3 +67,4 @@ From round FEAT-019-plan.html:
 - 2026-12-02 21:02 Claude started it on item/FEAT-019-living-plan (before FEAT-022: the Plan tab work doesn't need milestones gone first)
 - 2026-12-02 22:24 Claude built it; done, waiting for your review
 - 2026-12-03 05:53 you verified it
+- 2026-12-03 05:54 merged to main by Claude (you pressed Merge & done), on top of FEAT-022
