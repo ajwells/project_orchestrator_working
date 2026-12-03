@@ -217,6 +217,7 @@
 .tl .dot.now { background: var(--accent); opacity: 1; animation: tlp 1.6s ease-in-out infinite; }
 @keyframes tlp { 50% { box-shadow: 0 0 0 4px color-mix(in srgb, var(--accent) 25%, transparent); } }
 .tl .none { font-size: 11px; color: var(--muted); }
+.tl .tlnew { font-size: 12px; color: var(--muted); margin-top: 7px; } .tl .tlnew a { color: var(--accent); font-weight: 600; }
 .tl .tip { position: absolute; top: 12px; left: 50%; transform: translateX(-50%); display: none; white-space: nowrap; font: 11.5px var(--ui); color: var(--ink); background: var(--card); border: 1px solid var(--line); border-radius: 6px; padding: 4px 7px; box-shadow: 0 4px 14px rgba(0,0,0,.12); }
 .tl .dot:hover .tip, .tl .dot:focus .tip { display: block; }
 @media (prefers-reduced-motion: reduce) { .tl .dot.now { animation: none; } }
@@ -563,13 +564,31 @@ const ROUND = {
   function timelineHtml() {
     const T = ROUND.timeline; if (!T) return "";
     const ci = T.stages.findIndex(st => st.rounds.some(r => r.id === ROUND.id)); if (ci < 0) return "";
-    const total = T.stages.reduce((n, st) => n + st.rounds.length, 0);
+    const all = T.stages.flatMap(st => st.rounds), total = all.length, pos = all.findIndex(r => r.id === ROUND.id) + 1, nw = T.newest;   // BUG-031: this page's own number, of all rounds
     const cols = T.stages.map(st => st.rounds.length ? `${Math.max(st.rounds.length, 2)}fr` : "minmax(150px,1.6fr)").join(" ");
-    return `<nav class="tl" aria-label="Planning timeline"><div class="tlh"><span><b>Round ${total}</b> · stage ${ci + 1} of ${T.stages.length}: <b>${esc(T.stages[ci].name)}</b></span><span>${T.stages.map((st, i) => `${esc(st.name)} ${st.rounds.length}`).join(" · ")}</span></div>
-      <div class="stages" style="--cols:${cols}">${T.stages.map((st, i) => `<div class="stg ${i === ci ? "cur" : i > ci ? "fut" : ""}">
+    return `<nav class="tl" aria-label="Planning timeline"><div class="tlh"><span><b>Round ${pos}${pos < total ? ` of ${total}` : ""}</b> · stage ${ci + 1} of ${T.stages.length}: <b>${esc(T.stages[ci].name)}</b></span><span>${T.stages.map((st, i) => `${esc(st.name)} ${st.rounds.length}`).join(" · ")}</span></div>
+      <div class="stages" style="--cols:${cols}">${T.stages.map((st, i) => `<div class="stg ${i === ci ? "cur" : i > ci && !st.rounds.length ? "fut" : ""}">
         <div class="sn">${i + 1} · ${esc(st.name)}<span>${st.rounds.length ? st.rounds.length + (st.rounds.length === 1 ? " round" : " rounds") : esc(st.note)}</span></div>
         <div class="dots">${st.rounds.length ? st.rounds.map((r, j) => { const now = r.id === ROUND.id;
-          return `<a class="dot ${now ? "now" : ""} ${r.skipped ? "skip" : ""}" ${now ? "" : `href="${esc(r.page)}"`} aria-label="${esc(st.name)} round ${j + 1}: ${esc(r.topic)}"><span class="tip">${j + 1} · ${esc(r.topic)}${now ? " (this round)" : r.skipped ? " (partly skipped, re-asked)" : ""}</span></a>`; }).join("") : `<span class="none">${i > ci ? "not started" : ""}</span>`}</div></div>`).join("")}</div></nav>`;
+          return `<a class="dot ${now ? "now" : ""} ${r.skipped ? "skip" : ""}" ${now ? "" : `href="${esc(r.page)}"`} aria-label="${esc(st.name)} round ${j + 1}: ${esc(r.topic)}"><span class="tip">${j + 1} · ${esc(r.topic)}${now ? " (this round)" : r.skipped ? " (partly skipped, re-asked)" : r.newer ? " (newer)" : ""}</span></a>`; }).join("") : `<span class="none">${i > ci ? "not started" : ""}</span>`}</div></div>`).join("")}</div>
+      ${nw ? `<div class="tlnew">This is round ${pos}. There's a newer round: <a href="${esc(nw.page)}">${esc(nw.id)} · ${esc(nw.topic)} →</a></div>` : ""}</nav>`;
+  }
+  /* BUG-031: served pages ask which rounds of the item exist now, so an older round links to newer ones */
+  const shortTopic = l => l.split(": ").slice(1).join(": ") || l;
+  function newerRounds() {
+    const T = ROUND.timeline, item = (String(ROUND.id).match(/^([A-Z]+-\d+)-(?:discover|plan)/) || [])[1];
+    if (!T || !item || !/^https?:$/.test(location.protocol) || !T.stages.some(st => st.rounds.some(r => r.id === ROUND.id))) return;
+    fetch("/__rounds?item=" + encodeURIComponent(item)).then(r => r.ok ? r.json() : null).then(j => {
+      const list = (j && j.rounds) || [], known = new Set(T.stages.flatMap(st => st.rounds.map(r => r.id)));
+      if (!list.some(r => r.id === ROUND.id)) return;
+      list.forEach(r => { if (known.has(r.id)) return;
+        let st = T.stages.find(s => s.name === r.stage);
+        if (!st) { st = { name: r.stage, note: "", rounds: [] }; const b = T.stages.findIndex(s => s.name === "Build"); T.stages.splice(b < 0 ? T.stages.length : b, 0, st); }
+        st.rounds.push({ id: r.id, page: r.page, topic: shortTopic(r.label || r.id), newer: true }); });
+      const last = list[list.length - 1];
+      if (last.id !== ROUND.id) T.newest = { id: last.id, page: last.page, topic: shortTopic(last.label || last.id) };
+      const nav = $("nav.tl"); if (nav) nav.outerHTML = timelineHtml();
+    }).catch(() => {});
   }
   function render() {
     const P = ROUND.playback;
@@ -772,6 +791,7 @@ const ROUND = {
   document.addEventListener("pointercancel", endDrag);
 
   render();
+  newerRounds();
 })();
 </script>
 </body>

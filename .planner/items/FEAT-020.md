@@ -13,7 +13,7 @@ round: FEAT-020-discover.html
 approved: Proposed fix · 2026-12-02 18:36
 rank: 1
 branch: item/FEAT-020-strip-one-task-link
-base: item/FEAT-018-no-build-stage
+base: main
 ---
 
 ## Findings
