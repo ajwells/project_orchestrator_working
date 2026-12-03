@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
 """Set up and inspect a repo's .planner folder (standard library only).
 
-  py planner.py init --repo PATH --name "Project name" [--milestones FILE]
-  py planner.py seed --repo PATH      milestones -> planned tasks, TODO / FIXME -> inbox (safe to rerun)
+  py planner.py init --repo PATH --name "Project name"
+  py planner.py seed --repo PATH [--plan FILE]   the first plan's big pieces -> parent items with their tasks,
+                                      TODO / FIXME -> inbox (safe to rerun)
   py planner.py session-start --repo PATH   what a new Claude session should know (used by the hook)
   py planner.py hook --repo PATH      install that as a SessionStart hook in <repo>/.claude/settings.local.json
                                       (plus a status line that saves the usage % for the page, and the
@@ -10,8 +11,8 @@
   py planner.py decide --repo PATH --title "..." [--area A --why W --alternative X --supersedes D-004]
   py planner.py log-round --repo PATH --feedback .planner/feedback/<board>-<time>.md   answers -> decisions
   py planner.py usage --repo PATH     the status line: saves rate_limits and the context % to .planner/status/usage.json
-  py planner.py plan-change --repo PATH --apply PC-001   approved plan change -> milestones, tasks, backlog
-  py planner.py plan-feature --repo PATH --item FEAT-020 --area bugs [--milestone M2]   a one-piece feature, planned
+  py planner.py plan-feature --repo PATH --item FEAT-020 --area bugs --build "..." [--split]   an approved plan:
+                                      one piece -> the feature planned; --split -> a parent with its tasks
   py planner.py areas-migrate --repo PATH [--dry-run]   one-off: T0..T6 -> closed M1, an area on every item
 
 Creates (never overwrites existing files):
@@ -20,22 +21,23 @@ Creates (never overwrites existing files):
     project.md          name of the project
     planner.html        the Tracker page; open it in Chrome / Edge and pick
                         this folder to use it without any server
-    milestones/         one file per milestone (M1.md …), Markdown with a header; a closed one has status: closed
     areas/              one file per area (bugs.md …): areas never close, every item names one (area: bugs)
-    items/              one file per bug / feature / task (BUG-014.md …)
+    items/              one file per bug / feature / task (BUG-014.md …); a big feature is a parent
+                        (status: split) and its tasks name it (part_of: FEAT-020)
     decisions/          one file per decision (T4)
     queue/  status/  events/   requests to Claude and Claude's live status
     rounds/  feedback/  round pages and the answers sent from them
 
---milestones takes a JSON list of {"id", "name", "done": [...]} and writes
-one milestone file each, in order.
+seed --plan takes the first plan's big pieces of work as JSON (see seed below) and writes
+each as a parent item in its area, with its tasks as child items. There are no milestones
+(D-125): an old project's milestones/ and plan-changes/ are read-only history.
 
 Every file is Markdown with a small header:
 
     ---
     id: BUG-014
     status: inbox
-    links: R2.2, M1
+    area: bugs
     ---
     ## Repro
     ...
@@ -50,7 +52,7 @@ import time
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 PAGE = os.path.join(HERE, "..", "assets", "tracker.html")
-DIRS = ["milestones", "areas", "items", "decisions", "explain", "chat", "review", "queue", "status", "events", "rounds", "feedback"]
+DIRS = ["areas", "items", "decisions", "explain", "chat", "review", "queue", "status", "events", "rounds", "feedback"]
 
 
 def header(fields, body=""):
@@ -78,20 +80,11 @@ def init(args):
     print(f"  updated  {os.path.join(root, 'planner.html')}")
     gi = os.path.join(root, ".gitignore")
     write_new(gi, "# live state, not history\nstatus/\nevents/\nworktrees/\nfeedback/events/\nfeedback/status/\n")
-    if args.milestones:
-        with open(args.milestones, encoding="utf-8") as f:
-            ms = json.load(f)
-        for i, m in enumerate(ms):
-            body = "## Done when\n" + "".join(f"- {d}\n" for d in m.get("done", []))
-            if m.get("builds"):
-                body += "\n## What gets built\n" + "".join(f"- {d}\n" for d in m["builds"])
-            write_new(os.path.join(root, "milestones", f"{m['id']}.md"),
-                      header({"id": m["id"], "name": m["name"], "order": i}, body))
     print(f"\nOpen the Tracker:\n  with the server: py serve_board.py serve --dir <pages> --out <feedback> --planner \"{root}\"  then /planner"
           f"\n  without a server: open {os.path.join(root, 'planner.html')} in Chrome or Edge and pick the .planner folder")
 
 
-# ---------- seed: milestones -> planned tasks, TODO / FIXME comments -> inbox ----------
+# ---------- seed: the first plan's big pieces -> parent items with tasks, TODO / FIXME comments -> inbox ----------
 import re
 import subprocess
 from datetime import datetime
@@ -121,13 +114,6 @@ def bullets(body, heading):
     return [re.sub(r"^\s*[-*]\s+", "", l) for l in (m.group(1).splitlines() if m else []) if re.match(r"^\s*[-*]\s+", l)]
 
 
-def built_keys(h, body):
-    """BUG-018: the seed keys of the build lines a one-piece feature carries as its `## What gets built` checklist,
-    so neither seed nor a rerun of plan-change makes a task for a line the feature itself covers."""
-    lines = [re.sub(r"^\[[ xX]\]\s*", "", b) for b in bullets(body, "What gets built")]
-    return {f"plan:{ms.strip()}:{l}" for ms in (h.get("links") or "").split(",") if ms.strip() for l in lines}
-
-
 def repo_files(repo):
     try:
         out = subprocess.run(["git", "-C", repo, "ls-files"], capture_output=True, text=True, check=True).stdout
@@ -149,13 +135,13 @@ def seed(args):
     items_dir = os.path.join(root, "items")
     if not os.path.isdir(items_dir):
         sys.exit("no .planner/items here: run init first")
-    existing, used, planned = set(), {}, 0
+    existing, used, planned, by_key = set(), {}, 0, {}
     for f in os.listdir(items_dir):
         if f.endswith(".md"):
             h, b = read_doc(os.path.join(items_dir, f))
             if h:
                 existing.add(h.get("seed", ""))
-                existing |= built_keys(h, b)
+                by_key[h.get("seed", "")] = h.get("id")
                 pre, _, n = h.get("id", "").partition("-")
                 if n.isdigit():
                     used[pre] = max(used.get(pre, 0), int(n))
@@ -164,38 +150,61 @@ def seed(args):
     now = datetime.now()
     stamp = now.strftime("%Y-%m-%d %H:%M")
     made = []
-    known = areas_of(root)   # FEAT-016: every item has an area: the milestone's `area:`, else `other`
+    plan = {}
+    if args.plan:
+        with open(args.plan, encoding="utf-8") as f:
+            plan = json.load(f)
+        plan = {"pieces": plan} if isinstance(plan, list) else plan
+        for i, a in enumerate(plan.get("areas") or []):   # the areas the plan names (areas never close)
+            os.makedirs(os.path.join(root, "areas"), exist_ok=True)
+            what = "".join(f"- {w}\n" for w in (a.get("what") or []))
+            write_new(os.path.join(root, "areas", f"{a['id']}.md"),
+                      header({"id": a["id"], "name": a.get("name") or a["id"], "order": i}, "## What's in it\n" + what if what else ""))
+    known = areas_of(root)   # FEAT-016: every item has an area: the piece's `area`, else `other`
     fallback = "other" if "other" in known else ""
 
-    def make(kind, title, status, links, source, key, body="", area=""):
+    def make(kind, title, status, source, key, body="", area="", extra=None):
         nonlocal planned
         if key in existing:
-            return
+            return by_key.get(key)
         pre = PREFIX[kind]
         used[pre] = used.get(pre, 0) + 1
         iid = f"{pre}-{used[pre]:03d}"
         area = area if area and (not known or area in known) else fallback
-        h = {"id": iid, "type": kind, "title": " ".join(title.split())[:200], "status": status, "area": area, "links": links,
-             "source": source, "created": now.strftime("%Y-%m-%d"), "seed": key}
+        h = {"id": iid, "type": kind, "title": " ".join(title.split())[:200], "status": status, "area": area,
+             "source": source, "created": now.strftime("%Y-%m-%d"), "seed": key, **(extra or {})}
         if status == "planned":
             planned += 1
             h["rank"] = planned
         hist = f"\n## History\n- {stamp} created by seeding ({source})\n"
         write_new(os.path.join(items_dir, f"{iid}.md"), header(h, body + hist))
         existing.add(key)
+        by_key[key] = iid
         made.append((iid, status))
+        return iid
 
-    if not args.no_milestones:
-        ms_dir = os.path.join(root, "milestones")
-        ms = []
-        for f in os.listdir(ms_dir):
-            if f.endswith(".md") and os.path.isfile(os.path.join(ms_dir, f)):   # not milestones/archive/
-                h, body = read_doc(os.path.join(ms_dir, f))
-                if h and h.get("id") and not closed_ms(h):   # FEAT-016: a closed milestone takes no new work
-                    ms.append((int(h.get("order", 0) or 0), h, body))
-        for _, h, body in sorted(ms, key=lambda x: x[0]):
-            for b in bullets(body, "What gets built"):
-                make("task", b, "planned", h["id"], "plan", f"plan:{h['id']}:{b}", area=h.get("area", ""))
+    # D-125 / D-127: each big piece of the first plan is a parent item in its area (status: split, holding its
+    # "Done when"), and its build lines are its tasks (part_of: the parent). A piece with no tasks is one piece of
+    # work: a planned feature. No milestone is written.
+    for p in plan.get("pieces") or []:
+        title, tasks = p.get("title") or p.get("name") or "", [t for t in (p.get("tasks") or p.get("builds") or []) if str(t).strip()]
+        if not title:
+            continue
+        body = (f"## What it is\n{p['what']}\n\n" if p.get("what") else "") + \
+               ("## Done when\n" + "".join(f"- {d}\n" for d in p.get("done") or []) + "\n" if p.get("done") else "")
+        fid = make("feature", title, "split" if tasks else "planned", "plan", f"piece:{title}", body, p.get("area", ""))
+        kids = []
+        for t in tasks:
+            short = re.sub(r"\s*\([A-Z]+-\d+\)\s*$", "", t.split(": ", 1)[0]) if ": " in t else t
+            kids.append(make("task", short, "planned", "plan", f"piece:{title}:{t}", f"## What it is\n{t}\n",
+                             p.get("area", ""), {"part_of": fid} if fid else {}))
+        kids = [k for k in kids if k]
+        if fid and kids and (fid, "split") in made:   # a new parent names its tasks
+            fp = os.path.join(items_dir, f"{fid}.md")
+            with open(fp, encoding="utf-8") as f:
+                ft = f.read()
+            with open(fp, "w", encoding="utf-8", newline="\n") as f:
+                f.write(set_field(ft, "tasks", ", ".join(kids)))
     if not args.no_todos:
         for rel in repo_files(repo):
             if rel.startswith(".planner/") or os.path.splitext(rel)[1].lower() not in CODE_EXT:
@@ -209,12 +218,13 @@ def seed(args):
                 m = TODO_RE.search(line)
                 if m:
                     text = m.group(2) or f"{m.group(1)} in {rel}"
-                    make("bug" if m.group(1) == "FIXME" else "task", text, "inbox", "", "code",
+                    make("bug" if m.group(1) == "FIXME" else "task", text, "inbox", "code",
                          f"code:{rel}:{text}", f"\n## Where\n- {rel}:{n}\n")
-    print(f"\nseeded {sum(1 for m in made if m[1] == 'planned')} planned, {sum(1 for m in made if m[1] == 'inbox')} inbox items")
+    print(f"\nseeded {sum(1 for m in made if m[1] == 'split')} parent(s), {sum(1 for m in made if m[1] == 'planned')} planned, "
+          f"{sum(1 for m in made if m[1] == 'inbox')} inbox items")
 
 
-# ---------- plan-change: an approved plan change becomes work (BUG-015) ----------
+# ---------- editing item files ----------
 def set_field(text, key, value):
     """Set (or add) one header field in an item file's text."""
     m = re.match(r"^(---\r?\n)(.*?)(\r?\n---)", text, re.S)
@@ -351,7 +361,7 @@ def areas_of(root):
 
 
 def closed_ms(h):
-    """FEAT-016: a milestone closes once (`status: closed`) and never reopens."""
+    """FEAT-016: a milestone closes once (`status: closed`). Milestones are history now (D-125): read, never written."""
     return (h.get("status") or "").strip().lower() in ("closed", "done")
 
 
@@ -362,59 +372,90 @@ def check_area(root, area):
 
 
 def plan_feature(args):
-    """BUG-023: a one-piece feature whose plan page you approved (after its discovery rounds): planned straight away, linked to
-    (and counted in) its milestone, with the round's build lines as its `## What gets built` checklist. No milestone
-    edit and no plan change: those are for a feature that splits into tasks, or a new milestone. Safe to rerun.
-    FEAT-016: small work links to an area (`--area`, written as `area:`) and needs no milestone; a closed milestone
-    takes no new work."""
+    """BUG-023 / D-127: a feature whose plan page you approved, planned straight away in its area. Safe to rerun.
+    - one piece (the default): the feature itself is planned (a rank), with the round's build lines as its
+      `## What gets built` checklist;
+    - `--split` (a big feature): the feature becomes a parent (`status: split`, `tasks:`), holding its "Done when", and
+      each build line becomes a planned child task in the same area (`part_of:` the feature). The parent is never started:
+      it closes when its last task is verified.
+    No milestone and no plan change (D-125): those are retired."""
     repo = os.path.abspath(args.repo)
     root = os.path.join(repo, ".planner")
-    fp = os.path.join(root, "items", f"{args.item}.md")
+    items_dir = os.path.join(root, "items")
+    fp = os.path.join(items_dir, f"{args.item}.md")
     if not os.path.isfile(fp):
         sys.exit(f"no item {args.item}")
-    if not args.milestone and not args.area:
-        sys.exit("give --area (small work) or --milestone (or both)")
-    if args.milestone:
-        mp = os.path.join(root, "milestones", f"{args.milestone}.md")
-        if not os.path.isfile(mp):
-            sys.exit(f"no milestone {args.milestone}")
-        if closed_ms(read_doc(mp)[0] or {}):
-            sys.exit(f"{args.milestone} is closed: link the work to an area (--area) or an open milestone")
+    fh, _ = read_doc(fp)
     if args.area:
         check_area(root, args.area)
-    fh, _ = read_doc(fp)
     with open(fp, encoding="utf-8") as f:
         ft = f.read()
     before = ft
     stamp = datetime.now().strftime("%Y-%m-%d %H:%M")
     # the area: the one given, else the one it has, else triage's suggestion (it leaves triage now)
     area = args.area or fh.get("area") or (fh.get("suggest_area") if fh.get("suggest_area") in (areas_of(root) or [fh.get("suggest_area")]) else "")
-    if area and area != fh.get("area"):
+    if not area:
+        sys.exit("give --area: every item belongs to an area")
+    if area != fh.get("area"):
         ft = set_field(ft, "area", area)
-    links = ", ".join(dict.fromkeys(split_list(fh.get("links")) + ([args.milestone] if args.milestone else [])))
-    if links:
-        ft = set_field(ft, "links", links)
-    if fh.get("status") in ("inbox", "later"):
+    lines = [" ".join(b.split()) for b in (args.build or []) if b.strip()]
+    if args.split and not lines:
+        sys.exit("--split needs the tasks: one --build line each")
+    # every item file once: ranks, the seed keys already made (a rerun makes nothing twice), the highest TASK number
+    ranks, keys, top = [], {}, 0
+    for fn in os.listdir(items_dir):
+        if fn.endswith(".md"):
+            h, _ = read_doc(os.path.join(items_dir, fn))
+            if not h:
+                continue
+            if h.get("status") == "planned" and str(h.get("rank", "")).isdigit():
+                ranks.append(int(h["rank"]))
+            if h.get("seed"):
+                keys[h["seed"]] = h.get("id")
+            m = re.match(r"^TASK-(\d+)$", h.get("id", ""))
+            top = max(top, int(m.group(1))) if m else top
+    rank = max(ranks + [0])
+    tasks = []
+    if args.split:
+        old = split_list(fh.get("tasks"))
+        for l in lines:
+            key = f"plan:{args.item}:{l}"
+            if key in keys:
+                tasks.append(keys[key])
+                continue
+            top += 1
+            rank += 1
+            tid = f"TASK-{top:03d}"
+            short = re.sub(r"\s*\([A-Z]+-\d+\)\s*$", "", l.split(": ", 1)[0]) if ": " in l else l   # the title: the part before ": "
+            th = {"id": tid, "type": "task", "title": " ".join(short.split())[:200], "status": "planned", "area": area,
+                  "part_of": args.item, "rank": rank, "source": f"plan:{args.item}", "created": stamp.split(" ")[0], "seed": key}
+            body = f"## What it is\n{l}\n\n## Why\nPart of {args.item} ({fh.get('title', '')}).\n"
+            write_new(os.path.join(items_dir, f"{tid}.md"), header(th, body + f"\n## History\n- {stamp} made from {args.item}'s plan"
+                                                                     f"{(' (round ' + args.round + ')') if args.round else ''}, which you approved\n"))
+            tasks.append(tid)
+        all_tasks = list(dict.fromkeys(old + tasks))
+        if all_tasks != old:
+            ft = set_field(ft, "tasks", ", ".join(all_tasks))
+        if fh.get("status") in ("inbox", "later", "planned"):
+            ft = set_field(ft, "status", "split")
+            ft = drop_field(ft, "rank")
+            ft = drop_field(ft, "queued")
+    elif fh.get("status") in ("inbox", "later"):
         ft = set_field(ft, "status", "planned")
         if "rank" not in fh:
-            ranks = []
-            for fn in os.listdir(os.path.join(root, "items")):
-                if fn.endswith(".md"):
-                    h, _ = read_doc(os.path.join(root, "items", fn))
-                    if h and h.get("status") == "planned" and str(h.get("rank", "")).isdigit():
-                        ranks.append(int(h["rank"]))
-            ft = set_field(ft, "rank", str(max(ranks + [0]) + 1))
+            ft = set_field(ft, "rank", str(rank + 1))
     for k in ("suggest_area", "suggest_links", "suggest_priority", "suggest_type", "suggest_dup", "suggest_why"):
         ft = drop_field(ft, k)
-    lines = [" ".join(b.split()) for b in (args.build or []) if b.strip()]
-    if lines and not re.search(r"^## What gets built\s*$", ft, re.M):
-        block = f"## What gets built\nFrom round {args.round}:\n" if args.round else "## What gets built\n"
-        block += "".join(f"- [ ] {l}\n" for l in lines) + "\n"
+    if lines and not re.search(r"^## (What gets built|Tasks)\s*$", ft, re.M):
+        src_ = f"From round {args.round}:\n" if args.round else ""
+        block = (f"## Tasks\n{src_}" + "".join(f"- {t}: {l}\n" for t, l in zip(tasks, lines)) if args.split
+                 else f"## What gets built\n{src_}" + "".join(f"- [ ] {l}\n" for l in lines)) + "\n"
         ft = ft.replace("\n## History", "\n" + block + "## History", 1) if "\n## History" in ft else ft.rstrip("\n") + "\n\n" + block
     if ft != before:
+        what = (f"a parent with {len(tasks)} task(s) ({', '.join(tasks)})" if args.split
+                else f"{len(lines)} build line(s) as its checklist" if lines else "one piece")
         ft = add_history(ft, f"{stamp} planned through {('round ' + args.round) if args.round else 'its discovery round'} (you approved the plan): "
-                             + ", ".join(filter(None, [f"area {area}" if area else "", f"links {links}" if links else ""]))
-                             + (f", {len(lines)} build line(s) as its checklist" if lines else "") + "; no milestone change")
+                             f"area {area}, {what}")
         with open(fp, "w", encoding="utf-8", newline="\n") as f:
             f.write(ft)
         print(f"  updated  {fp}")
@@ -424,168 +465,22 @@ def plan_feature(args):
 
 
 def heading(h, ids):
-    """BUG-018: a feature split into tasks (status split, or an older feature whose `tasks:` exist) is only their
-    heading: never started, not counted in a milestone; it closes with its last task."""
+    """BUG-018 / D-127: a parent (a feature split into tasks: status split, or an older feature whose `tasks:` exist)
+    is only their heading: never started, its tasks are the work; it closes with its last task."""
     if h.get("type") != "feature":
         return False
     return h.get("status") == "split" or any(t.strip() in ids for t in (h.get("tasks") or "").split(",") if t.strip())
 
 
 def plan_change(args):
-    """Apply an approved plan change: the milestone diff (from the repo root, into .planner), its "## Later" ideas as
-    backlog features (status: later), and the feature itself under the milestone. BUG-018: discovery decides whether
-    the feature is one piece of work or several (`split:` in the plan change's header, `no` by default):
-    - split: no  -> no task: the feature itself is planned, with the build lines as its `## What gets built` checklist;
-    - split: yes -> one planned task per "What gets built" line it added (`part_of:` the feature), and the feature
-                    becomes `status: split`: the heading of its tasks, never started itself, closed with its last task.
-    A plan change without a feature (`item:`) still makes one task per line. Safe to rerun: nothing is made twice."""
-    repo = os.path.abspath(args.repo)
-    root = os.path.join(repo, ".planner")
-    pid = args.apply
-    pc_path = os.path.join(root, "plan-changes", f"{pid}.md")
-    if not os.path.isfile(pc_path):
-        sys.exit(f"no {pc_path}")
-    pc_h, pc_body = read_doc(pc_path)
-    if pc_h.get("status") != "approved" and not args.force:
-        sys.exit(f"{pid} is '{pc_h.get('status')}', not approved (use --force to apply anyway)")
-    m = re.search(r"```diff\r?\n(.*?)\r?\n```", pc_body, re.S)
-    diff = (m.group(1) + "\n") if m else ""
-    stamp = datetime.now().strftime("%Y-%m-%d %H:%M")
-    feature = pc_h.get("item", "")
-    split = (pc_h.get("split") or "no").strip().lower() in ("yes", "true", "1")
-    # FEAT-016: what it makes goes in the feature's area (else the plan change's `area:`, else triage's suggestion)
-    fh0 = read_doc(os.path.join(root, "items", f"{feature}.md"))[0] if feature and os.path.isfile(os.path.join(root, "items", f"{feature}.md")) else None
-    known = areas_of(root)
-    area = next((a for a in [(fh0 or {}).get("area"), pc_h.get("area"), (fh0 or {}).get("suggest_area")] if a and (not known or a in known)), "")
-
-    # 1. the milestone diff, unless it's already in
-    if diff.strip():
-        tmp = os.path.join(root, "plan-changes", f".{pid}.diff")
-        with open(tmp, "w", encoding="utf-8", newline="\n") as f:
-            f.write(diff)
-        try:
-            run = lambda *a: subprocess.run(["git", "apply", "--directory=.planner", *a, tmp], cwd=repo, capture_output=True, text=True)
-            if run("--check").returncode == 0:
-                r = run()
-                if r.returncode:
-                    sys.exit(f"git apply failed: {r.stderr.strip()}")
-                print(f"  applied  {pid}'s diff to .planner/milestones")
-            elif run("--check", "--reverse").returncode == 0:
-                print(f"  kept     {pid}'s diff is already in the milestones")
-            else:
-                sys.exit(f"{pid}'s diff no longer applies: a milestone changed since. Redo it as a new plan change.")
-        finally:
-            os.remove(tmp)
-
-    # 2. the lines it added under "What gets built", per milestone
-    added = []   # (milestone id, line)
-    for fm in re.finditer(r"^diff --git a/(\S+) b/(\S+)\n(.*?)(?=^diff --git |\Z)", diff, re.M | re.S):
-        mpath = os.path.join(root, fm.group(2))
-        if not fm.group(2).startswith("milestones/") or not os.path.isfile(mpath):
-            continue
-        mh, mbody = read_doc(mpath)
-        builds = bullets(mbody, "What gets built")
-        plus = [re.sub(r"^\+\s*[-*]\s+", "", l) for l in fm.group(3).splitlines() if re.match(r"^\+\s*[-*]\s+", l)]
-        added += [(mh["id"], b) for b in builds if b in plus]
-
-    # 3. make the items (same keys as seed, so seed never makes them twice)
-    items_dir = os.path.join(root, "items")
-    existing, used, planned = {}, {}, 0
-    for fn in os.listdir(items_dir):
-        if fn.endswith(".md"):
-            h, b = read_doc(os.path.join(items_dir, fn))
-            if h:
-                if h.get("seed"):
-                    existing[h["seed"]] = h.get("id", "")
-                for k in built_keys(h, b):
-                    existing.setdefault(k, h.get("id", ""))
-                pre, _, n = h.get("id", "").partition("-")
-                if n.isdigit():
-                    used[pre] = max(used.get(pre, 0), int(n))
-                if h.get("status") == "planned":
-                    planned += 1
-    made, tasks, later = [], [], []
-
-    def make(kind, title, status, links, key, body, extra):
-        nonlocal planned
-        if key in existing:
-            return existing[key]
-        pre = PREFIX[kind]
-        used[pre] = used.get(pre, 0) + 1
-        iid = f"{pre}-{used[pre]:03d}"
-        h = {"id": iid, "type": kind, "title": " ".join(title.split())[:200], "status": status, "area": area, "links": links}
-        if status == "planned":
-            planned += 1
-            h["rank"] = planned
-        h.update(extra)
-        h.update({"source": pid, "created": stamp[:10], "seed": key})
-        write_new(os.path.join(items_dir, f"{iid}.md"), header(h, body + f"\n## History\n- {stamp} created from plan change {pid} (you approved it)\n"))
-        existing[key] = iid
-        made.append(iid)
-        return iid
-
-    why = bullets(pc_body, "Why")
-    for ms, line in (added if split or not feature else []):
-        body = f"\n## What it is\n{line}.\n" + (f"\nFrom {pid}'s rounds" + (f" (feature {feature})" if feature else "") + ":\n" + "".join(f"- {w}\n" for w in why[:4]) if why else "")
-        short = re.sub(r"\s*\([A-Z]+-\d+\)\s*$", "", line.split(": ", 1)[0]) if ": " in line else line   # the title: the part before ": "; the full line is in What it is
-        tasks.append(make("task", short, "planned", ms, f"plan:{ms}:{line}", body, {"part_of": feature} if feature else {}))
-    for i, idea in enumerate(bullets(pc_body, "Later"), 1):
-        body = f"\n## What it is\n{idea}\n\nRaised in {pid}'s rounds" + (f" for {feature}" if feature else "") + " as something to look into later. Kept in the backlog: not planned, never started until you plan it.\n"
-        later.append(make("feature", re.sub(r"[.:]\s.*$", "", idea) or idea, "later", "", f"pc:{pid}:later:{i}", body, {"related": feature} if feature else {}))
-
-    # 4. the feature leaves triage: planned under the milestone(s), with its tasks
-    if feature:
-        fp = os.path.join(items_dir, f"{feature}.md")
-        if os.path.isfile(fp):
-            with open(fp, encoding="utf-8") as f:
-                ft = f.read()
-            fh, _ = read_doc(fp)
-            mss = sorted({ms for ms, _ in added}) or sorted({re.match(r"milestones/([^.]+)", p).group(1) for p in re.findall(r"^\+\+\+ b/(milestones/\S+)", diff, re.M)})
-            links = ", ".join(dict.fromkeys([l.strip() for l in (fh.get("links") or "").split(",") if l.strip()] + mss))
-            before = ft
-            if area and not fh.get("area"):
-                ft = set_field(ft, "area", area)
-            if links:
-                ft = set_field(ft, "links", links)
-            if tasks:
-                ft = set_field(ft, "tasks", ", ".join(dict.fromkeys([x.strip() for x in (fh.get("tasks") or "").split(",") if x.strip()] + tasks)))
-            if split and tasks:
-                if fh.get("status") in ("inbox", "planned", "later"):   # the heading of its tasks: never started itself
-                    ft = set_field(ft, "status", "split")
-            elif fh.get("status") in ("inbox", "later"):
-                ft = set_field(ft, "status", "planned")
-                if "rank" not in fh:
-                    planned += 1
-                    ft = set_field(ft, "rank", str(planned))
-            if feature and not split and added and not re.search(r"^## What gets built\s*$", ft, re.M):   # its checklist
-                block = f"## What gets built\nFrom {pid}:\n" + "".join(f"- [ ] {line}\n" for _, line in added) + "\n"
-                ft = ft.replace("\n## History", "\n" + block + "## History", 1) if "\n## History" in ft else ft.rstrip("\n") + "\n\n" + block
-            if ft != before:
-                ft = add_history(ft, f"{stamp} {'split into tasks' if split and tasks else 'planned'} through {pid} (you approved it): " + ", ".join(filter(None, [f"area {area}" if area and not fh.get("area") else "", f"links {links}" if links else "", f"{len(added)} build line(s) as its checklist" if added and not (split and tasks) else "", f"tasks {', '.join(tasks)}" if tasks else "", f"later {', '.join(later)}" if later else ""])))
-                with open(fp, "w", encoding="utf-8", newline="\n") as f:
-                    f.write(ft)
-                print(f"  updated  {fp}")
-
-    # 5. the plan change's history and the change log name what it made (once)
-    if made:
-        with open(pc_path, encoding="utf-8") as f:
-            pt = f.read()
-        pt = add_history(pt, f"{stamp} applied: " + ", ".join(filter(None, [f"tasks {', '.join(tasks)}" if tasks else "", f"backlog {', '.join(later)}" if later else ""])))
-        with open(pc_path, "w", encoding="utf-8", newline="\n") as f:
-            f.write(pt)
-    cl = os.path.join(root, "plan-changes", "CHANGELOG.md")
-    log = open(cl, encoding="utf-8").read() if os.path.isfile(cl) else "# Plan change log\n"
-    if not re.search(rf"· {re.escape(pid)} ·", log):
-        title = pc_h.get("title") or "plan change"
-        log = log.rstrip("\n") + f"\n- {stamp[:10]} · {pid} · {feature or '-'} · {title}\n"
-    if (tasks or later) and not re.search(rf"· {re.escape(pid)} ·.*→", log):
-        log = re.sub(rf"^(- .*· {re.escape(pid)} ·.*)$", lambda mm: mm.group(1) + " → " + ", ".join(tasks + later), log, count=1, flags=re.M)
-    with open(cl, "w", encoding="utf-8", newline="\n") as f:
-        f.write(log)
-    print(f"\n{pid}: {len(tasks)} task(s) {', '.join(tasks) or '-'}; backlog {', '.join(later) or '-'}; feature {feature or '-'}; area {area or '-'}")
+    """Retired (D-125): plan changes (PC-NNN, a diff of the milestone files) are gone with the milestones. A big
+    feature's approved plan is `plan-feature --split`: a parent item with its tasks. Old plan changes stay as history."""
+    sys.exit("plan-change is retired: milestones are gone (D-125). Plan a big feature with "
+             "`planner.py plan-feature --item <ID> --area <area> --split --build \"...\"` (a parent with its tasks).")
 
 
-# ---------- areas-migrate: the first build's T0–T6 become one closed milestone M1, every item gets an area ----------
+# ---------- areas-migrate (old projects only): the first build's T0–T6 become one closed milestone M1, every item gets an area ----------
+# History, kept for a project made before areas (FEAT-016). New projects have no milestones (D-125).
 # FEAT-016 (D-086, D-100): T0–T6 fold into M1 "First build" (closed, their names and lines kept inside it); their files
 # move to milestones/archive/, which neither the page nor seed reads. The area an item gets, first match wins: the
 # one it has; triage's suggest_area; the T milestone in links:, then in suggest_links: (MIGRATE_AREA); its title
@@ -991,42 +886,42 @@ def session_start(args):
         return "## Recent decisions" + (more if ok else ""), out or ["- none recorded yet (.planner/decisions/)"]
 
     def s_plan():
-        """FEAT-016: the open milestone(s) with closed / total, closed ones on one line, then the areas (which never
-        close) with their open work."""
-        ms = read_headers(root, "milestones")
-        out, cur = [], None
+        """D-125 / D-131: the areas (they never close) with their open work, and each open parent with its progress.
+        Milestones and plan changes are history: named once, never planned into."""
+        out = []
         ids = {h.get("id") for h, _ in its}
-        work = [h for h, _ in its if not heading(h, ids)]   # BUG-018: a feature split into tasks is their heading: its tasks count
-        for m in [m for m in ms if not closed_ms(m)]:
-            mine = [h for h in work if h.get("status") not in ("inbox", "later", "dismissed", "merged", "split")
-                    and m["id"] in split_list(h.get("links"))]
-            closed = sum(1 for h in mine if h.get("status") in ("done", "verified"))
-            here_ = cur is None and closed < len(mine)
-            cur = m["id"] if here_ else cur
-            out.append(f"- {m['id']} {m.get('name', '')}: {closed}/{len(mine)} closed" + (" (current)" if here_ else ""))
-        shut = [m for m in ms if closed_ms(m)]
-        if shut:
-            out.append("- Closed: " + ", ".join(f"{m['id']} {m.get('name', '')}".strip() + (f" ({split_list(m['folded'])[0]}–{split_list(m['folded'])[-1]})" if len(split_list(m.get("folded"))) > 1 else "") for m in shut))
-        if not ms:
-            out.append("- no milestones yet")
+        work = [h for h, _ in its if not heading(h, ids)]   # BUG-018: a parent is its tasks' heading: its tasks count
+        kids = lambda f: [h for h in work if h.get("part_of") == f["id"] or h.get("id") in split_list(f.get("tasks"))]
+        parents = [h for h, _ in its if heading(h, ids) and h.get("status") not in ("verified", "dismissed", "merged")]
         areas = read_headers(root, "areas")
-        if areas:
+        named = [a["id"] for a in areas] + sorted({h.get("area") for h in work if h.get("area")} - {a["id"] for a in areas})
+        name = {a["id"]: a.get("name", "") for a in areas}
+        if named:
             out.append("- Areas (they never close; open = inbox, planned, doing, in review):")
-            for a in areas:
-                mine = [h for h in work if h.get("area") == a["id"] and h.get("status") in ("inbox", "planned", "doing", "done")]
-                kinds = [f"{sum(1 for h in mine if h.get('status') == s)} {w}" for s, w in
-                         (("doing", "doing"), ("done", "in review"), ("planned", "planned"), ("inbox", "inbox"))
-                         if any(h.get("status") == s for h in mine)]
-                out.append(f"  - {a['id']} {a.get('name', '')}: {len(mine)} open" + (f" ({', '.join(kinds)})" if kinds else ""))
-            none = [h for h in work if not h.get("area") and h.get("status") not in ("dismissed", "merged")]
-            if none:
-                out.append(f"  - no area yet: {len(none)} item(s)" + (" (run `planner.py areas-migrate`)" if len(none) > 3 else f" ({', '.join(h['id'] for h in none)})"))
+        for a in named:
+            mine = [h for h in work if h.get("area") == a and h.get("status") in ("inbox", "planned", "doing", "done")]
+            kinds = [f"{sum(1 for h in mine if h.get('status') == s)} {w}" for s, w in
+                     (("doing", "doing"), ("done", "in review"), ("planned", "planned"), ("inbox", "inbox"))
+                     if any(h.get("status") == s for h in mine)]
+            out.append(f"  - {a} {name.get(a, '')}".rstrip() + f": {len(mine)} open" + (f" ({', '.join(kinds)})" if kinds else ""))
+            for f in [f for f in parents if (f.get("area") or (kids(f)[:1] or [{}])[0].get("area")) == a]:
+                ts = kids(f)
+                k = sum(1 for t in ts if t.get("status") in ("verified", "merged"))
+                out.append(f"    - parent {f['id']} {f.get('title', '')}: {k}/{len(ts)} tasks verified")
+        none = [h for h in work if not h.get("area") and h.get("status") not in ("dismissed", "merged")]
+        if none:
+            out.append(f"- no area yet: {len(none)} item(s)" + (f" ({', '.join(h['id'] for h in none)})" if len(none) <= 3 else ""))
+        if not named and not none:
+            out.append("- no work planned yet")
         planned = sorted((h for h, _ in by("planned")), key=rank)
         if planned:
             out.append(f"- Next planned: {planned[0]['id']} {planned[0].get('title', '')}")
+        old = [h["id"] for h in read_headers(root, "milestones")] + [h["id"] for h in read_headers(root, "plan-changes")]
+        if old:
+            out.append(f"- History only (read, never plan into): {', '.join(old)}")
         if (proj or {}).get("plan"):
             out.append(f"- Full plan page: {proj['plan']}")
-        return "## The plan (open milestones closed / total, then the areas)", out
+        return "## The plan (areas with their open work; parents with their tasks' progress)", out
 
     sections = {"progress": s_progress, "waiting": s_waiting, "queue": s_queue, "decisions": s_decisions, "plan": s_plan}
     order = []
@@ -1727,10 +1622,9 @@ def main():
     i = sub.add_parser("init")
     i.add_argument("--repo", required=True)
     i.add_argument("--name", required=True)
-    i.add_argument("--milestones")
-    sd = sub.add_parser("seed", help="milestones' 'What gets built' -> planned tasks; TODO / FIXME comments -> inbox")
+    sd = sub.add_parser("seed", help="the first plan's big pieces -> parent items with their tasks; TODO / FIXME comments -> inbox")
     sd.add_argument("--repo", required=True)
-    sd.add_argument("--no-milestones", action="store_true")
+    sd.add_argument("--plan", help='JSON: [{"title", "area", "what", "done": [...], "tasks": [...]}] or {"areas": [{"id", "name", "what": [...]}], "pieces": [...]}')
     sd.add_argument("--no-todos", action="store_true")
     ss = sub.add_parser("session-start", help="print what a new Claude session should know (the hook runs this)")
     ss.add_argument("--repo", required=True)
@@ -1772,21 +1666,21 @@ def main():
     dc.add_argument("--alternative", action="append", help="an option not chosen (repeatable)")
     dc.add_argument("--supersedes", help="D-xxx this replaces: it becomes superseded and links here")
     dc.add_argument("--kind", help="lesson, for Claude's lessons (otherwise it's a choice)")
-    pcx = sub.add_parser("plan-change", help="apply an approved plan change: the diff, its tasks, its backlog ideas, the feature planned")
+    pcx = sub.add_parser("plan-change", help="retired (D-125): use plan-feature --split")
     pcx.add_argument("--repo", default=".")
-    pcx.add_argument("--apply", required=True, metavar="PC-NNN")
-    pcx.add_argument("--force", action="store_true", help="apply even if its status is not approved")
+    pcx.add_argument("--apply", metavar="PC-NNN")
+    pcx.add_argument("--force", action="store_true")
     rt = sub.add_parser("retype", help="an item whose type changed gets the next ID of its new type (moves its files, keeps was:)")
     rt.add_argument("--repo", default=".")
     rt.add_argument("--item", required=True)
-    pf = sub.add_parser("plan-feature", help="a one-piece feature's plan page was approved: plan it now (no milestone edit, no plan change)")
+    pf = sub.add_parser("plan-feature", help="a feature's plan page was approved: plan it in its area (one piece, or --split: a parent with its tasks)")
     pf.add_argument("--repo", default=".")
     pf.add_argument("--item", required=True)
-    pf.add_argument("--milestone", help="the milestone it's linked to and counted in (big work; optional with --area)")
-    pf.add_argument("--area", help="the area it belongs to (areas/<area>.md): small work needs no milestone")
-    pf.add_argument("--build", action="append", help="a line of its 'What gets built' checklist (repeatable)")
+    pf.add_argument("--area", help="the area it belongs to (areas/<area>.md); default: the one it has, else triage's suggestion")
+    pf.add_argument("--build", action="append", help="a build line (repeatable): its checklist, or with --split one task each")
+    pf.add_argument("--split", action="store_true", help="a big feature: it becomes a parent, each --build line a child task")
     pf.add_argument("--round", help="the plan page it came from, for the history line")
-    am = sub.add_parser("areas-migrate", help="one-off: T0..T6 -> one closed milestone M1 (files to milestones/archive/), links -> M1, an area on every item")
+    am = sub.add_parser("areas-migrate", help="old projects only, one-off: T0..T6 -> one closed milestone M1 (files to milestones/archive/), links -> M1, an area on every item")
     am.add_argument("--repo", default=".")
     am.add_argument("--dry-run", action="store_true", help="print what it would do, write nothing")
     am.add_argument("--fold", default=r"^T\d+$", help="regex of the milestone ids to fold (default: T0, T1, …)")
