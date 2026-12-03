@@ -9,6 +9,7 @@ suggest_area: other
 suggest_priority: medium
 suggest_type: feature
 suggest_why: It's packaging, not part of the Tracker or the rounds, so it goes in other. Medium: nothing is broken, but it's what lets anyone else use the skill.
+round: FEAT-021-discover.html
 ---
 
 ## What it is
@@ -29,3 +30,4 @@ Note: there's no git remote yet, so publishing needs one (you'd create it; I won
 
 ## History
 - 2026-12-02 18:38 made from your project chat; in the inbox
+- 2026-12-02 20:40 Claude made discovery round 1 (FEAT-021-discover): which repo, name and version, README contents, done-when
