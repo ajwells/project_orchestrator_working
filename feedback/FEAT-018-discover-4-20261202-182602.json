@@ -1,0 +1,26 @@
+{
+  "pb": {},
+  "pbfix": {},
+  "a": {},
+  "chips": {
+    "q1": [
+      "rebuild"
+    ],
+    "q2": [
+      "all"
+    ],
+    "q3": [
+      "No round page shows a Build stage",
+      "New rounds' timelines end at Plan",
+      "Answers saved on old pages are still there after rebuilding",
+      "rounds.md and tracker.md no longer mention Build"
+    ]
+  },
+  "next": "ask",
+  "flag": {},
+  "fnote": {},
+  "rank": {},
+  "pairs": {},
+  "explain": {},
+  "xpending": {}
+}
