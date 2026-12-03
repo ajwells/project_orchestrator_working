@@ -173,3 +173,6 @@ make an item to package it with readme and plugin manifest
 
 ## Claude · 2026-12-02 18:38
 Done: it's **FEAT-021**, "Package the skill to share: a README and a plugin manifest", and it's in the inbox. Triage suggests the other area, medium priority. The open questions are on the item: this repo or a separate one, the name and version, which screenshots, and how much the README covers. **Run a discovery round** on its card asks them.
+
+## you · 2026-12-02 20:36
+what are requirements for?
