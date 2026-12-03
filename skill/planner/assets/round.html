@@ -406,42 +406,46 @@
                                           ["plan", "I'm ready: draft the plan", "Move on to requirements and a plan with what you know."]])]
     .sort((a, b) => nextRank(a[0]) - nextRank(b[0]));
   const save = () => { localStorage.setItem(KEY, JSON.stringify(S)); summary(); };
-  /* BUG-023: a plan page (after a discovery round's Propose the plan) carries ROUND.thePlan = { title?, lines: [...],
-     diff?: "unified diff text" }: exactly what Approve the plan writes. For a one-piece feature, the item planned with
-     its checklist; for a split or a new milestone, the milestone diff too. */
+  /* BUG-023: a plan page (after a discovery round's Propose the plan) carries ROUND.thePlan = { title?, lines: [...] }:
+     exactly what Approve the plan writes. For a one-piece feature, the item planned with its checklist; for a big
+     feature (D-127), a parent item in its area with its tasks under it. No milestones and no file diff (D-125). */
   const IA = ROUND.thePlan || ROUND.ifAccept || null;
   function ifAcceptHtml() {
     if (!IA) return "";
     const pk = (NEXT.find(([k]) => k === "approve" || k === "plan") || [])[1] || "approving it";
-    const diff = IA.diff ? `<pre>${String(IA.diff).split("\n").map(l => `<span class="${/^\+(?!\+\+)/.test(l) ? "add" : /^-(?!--)/.test(l) ? "del" : ""}">${esc(l)}</span>`).join("\n")}</pre>` : "";
     const TK = IA.tickets || [];
-    if (!TK.length) return `<div class="ifacc"><div class="ifh">${esc(IA.title || `The plan · what ${pk} writes`)}</div>${(IA.lines || []).length ? `<ul>${IA.lines.map(l => `<li>${esc(l)}</li>`).join("")}</ul>` : ""}${diff}</div>`;
-    /* FEAT-017: the tickets, as a tree and as a board, then the exact file changes folded */
+    if (!TK.length) return `<div class="ifacc"><div class="ifh">${esc(IA.title || `The plan · what ${pk} writes`)}</div>${(IA.lines || []).length ? `<ul>${IA.lines.map(l => `<li>${esc(l)}</li>`).join("")}</ul>` : ""}</div>`;
+    /* FEAT-017: the tickets, as a tree (a parent with its tasks) and as a board (where they land: their areas) */
     return `<div class="ifacc"><div class="ifh">${esc(IA.title || `The plan · what ${pk} writes`)}</div>
       ${(IA.lines || []).length ? `<ul>${IA.lines.map(l => `<li>${esc(l)}</li>`).join("")}</ul>` : ""}
-      <div class="ptk"><div class="tkh">The tickets</div>${ticketTree(TK)}<div class="tkh">Where they land</div>${ticketBoard(TK)}</div>
-      ${IA.diff ? `<details><summary>Exact file changes</summary>${diff}</details>` : ""}</div>`;
+      <div class="ptk"><div class="tkh">The tickets</div>${ticketTree(TK)}<div class="tkh">Where they land</div>${ticketBoard(TK)}</div></div>`;
   }
   /* FEAT-017: ROUND.thePlan may also carry
        decisions: [{ text, ref }]          the design decisions (ref: "D-107", or where it was said: "chat 08:24")
        example:   { title?, html }         one final example: a drawn sketch (.mk-* classes) or an <svg> flow diagram
-       tickets:   [{ id, title, kind, milestone?, area?, new?, head?, under?, checklist?: [...] }]
-     A head (the feature a split hangs under) has head: true; its tasks have under: <its id>. */
+       tickets:   [{ id, title, kind, area?, new?, head?, under?, checklist?: [...] }]
+     A parent (a big feature, D-127) has head: true; its tasks have under: <its id>. It holds the "Done when" and closes
+     when its last task is verified. */
   const kindOf = t => t.kind || (/^BUG/.test(t.id) ? "bug" : /^FEAT/.test(t.id) ? "feat" : "task");
+  let TKL = [];   /* the tickets being drawn: a parent counts its tasks, a task leaves out its parent's area */
+  const TKN = id => TKL.filter(t => t.under === id).length, TKA = id => (TKL.find(t => t.id === id) || {}).area;
   const tkRow = (t, sub) => `<div class="tkr ${sub ? "sub" : ""}"><span class="tid ${kindOf(t)}">${esc(t.id)}</span><span>${esc(t.title)}</span>
-    ${t.new ? `<span class="new">new</span>` : ""}${t.head ? `<span class="tag">heading only</span>` : `${t.milestone ? `<span class="tag">${esc(t.milestone)}</span>` : ""}${t.area ? `<span class="tag">${esc(t.area)}</span>` : ""}`}</div>
+    ${t.new ? `<span class="new">new</span>` : ""}${t.head ? `<span class="tag">parent · ${TKN(t.id)} task${TKN(t.id) === 1 ? "" : "s"}</span>` : ""}${t.area && !(sub && t.area === TKA(t.under)) ? `<span class="tag">${esc(t.area)}</span>` : ""}</div>
     ${(t.checklist || []).length ? `<ul class="tkc">${t.checklist.map(c => `<li>☐ ${esc(c)}</li>`).join("")}</ul>` : ""}`;
   function ticketTree(TK) {
+    TKL = TK;
     const subs = id => TK.filter(t => t.under === id);
     return TK.filter(t => !t.under || !TK.some(h => h.id === t.under)).map(t => tkRow(t, false) + subs(t.id).map(c => tkRow(c, true)).join("")).join("");
   }
-  function ticketBoard(TK) {
-    const work = TK.filter(t => !t.head), ms = [...new Set(work.map(t => t.milestone).filter(Boolean))], ar = [...new Set(work.map(t => t.area).filter(Boolean))];
+  function ticketBoard(TK) {   /* D-125: each area, with a parent's tasks under it (a task without an area takes its parent's) */
+    TKL = TK;
+    const areaOf = t => t.area || TKA(t.under) || "", top = TK.filter(t => !t.under || !TK.some(h => h.id === t.under));
+    const ar = [...new Set(top.map(areaOf))];
     const chip = t => `<div class="mk-card"><span class="mk-id ${kindOf(t)}">${esc(t.id)}</span> ${esc(t.title)}</div>`;
-    const grp = (cls, h, n, items) => `<div class="grp ${cls} ${items.length ? "hit" : ""}"><div class="gh">${esc(h)}<small>${items.length ? `+${n} here` : ""}</small></div>${items.map(chip).join("")}</div>`;
-    return `<div class="pbd">${ms.map(m => { const it = work.filter(t => t.milestone === m); return grp("ms", "Milestone " + m, it.length, it); }).join("")}
-      ${ar.map(a => { const it = work.filter(t => t.area === a); return grp("", "Area " + a, it.length, it); }).join("")}
-      ${work.some(t => !t.area) ? grp("", "No area", work.filter(t => !t.area).length, work.filter(t => !t.area)) : ""}</div>`;
+    const sub = t => `<div class="mk-card" style="margin-left:12px"><span class="mk-id ${kindOf(t)}">${esc(t.id)}</span> ${esc(t.title)}</div>`;
+    const grp = (h, items) => { const n = items.reduce((k, t) => k + (t.head ? TKN(t.id) : 1), 0);
+      return `<div class="grp hit"><div class="gh">${esc(h)}<small>+${n} here</small></div>${items.map(t => chip(t) + TK.filter(c => c.under === t.id).map(sub).join("")).join("")}</div>`; };
+    return `<div class="pbd">${ar.map(a => grp(a ? "Area " + a : "No area", top.filter(t => areaOf(t) === a))).join("")}</div>`;
   }
   /* FEAT-017: each D-NNN in a ref opens that decision under the line (read through the Tracker's server) */
   const DOPEN = {};
@@ -473,7 +477,7 @@
   function planHtml() {
     const P = ROUND.plan; if (!P) return "";
     const qn = id => ROUND.questions.findIndex(q => q.id === id) + 1;
-    const n = P.milestones.length;
+    const PCS = P.pieces || P.milestones || [], n = PCS.length;   /* D-125: the big pieces (old pages: milestones) */
     return `
       <div class="sech">1 · Vision</div>
       <div class="card"><p class="vision">${esc(P.vision)}</p>
@@ -491,15 +495,15 @@
       <div class="sech">3 · How it fits together</div>
       <div class="card arch">${P.arch}<p class="archnote">${esc(P.archNote)}</p></div>
 
-      <div class="sech">4 · Roadmap</div>
+      <div class="sech">4 · The big pieces of work (each becomes a parent item in its area, with its tasks under it)</div>
       <div class="card">
-        <div class="road" style="--n:${n}"><span class="ln-name">Milestone</span>${P.milestones.map((m, i) => `<div class="mh ${i === 0 ? "first" : ""}">${m.id}<small>${esc(m.proto)}</small></div>`).join("")}
+        <div class="road" style="--n:${n}"><span class="ln-name">Piece</span>${PCS.map((m, i) => `<div class="mh ${i === 0 ? "first" : ""}">${m.id}<small>${esc(m.proto)}</small></div>`).join("")}
           ${P.lanes.map(l => `<span class="ln-name">${esc(l.name)}</span>` + (() => { let cells = "", c = 0;
             l.items.forEach(([f, t, label, cls]) => { if (f > c) cells += `<span style="grid-column:span ${f - c}"></span>`; cells += `<div class="bar2 ${cls}" style="grid-column:span ${t - f + 1}">${esc(label)}</div>`; c = t + 1; });
             if (c < n) cells += `<span style="grid-column:span ${n - c}"></span>`; return cells; })()).join("")}
         </div>
-        <div class="mss">${P.milestones.map((m, i) => `<div class="ms ${i === 0 ? "first" : ""} ${S.flag[m.id] ? "flagged" : ""}"><h3><span class="mid">${m.id}</span>${esc(m.name)}${flagBtn(m.id, m.id + " " + m.name)}</h3>
-          <h4>${esc(P.msLabel || "New in the engine")}</h4><ul>${m.engine.map(x => `<li>${esc(x)}</li>`).join("")}</ul>
+        <div class="mss">${PCS.map((m, i) => `<div class="ms ${i === 0 ? "first" : ""} ${S.flag[m.id] ? "flagged" : ""}"><h3><span class="mid">${m.id}</span>${esc(m.name)}${m.area ? ` <small>· area ${esc(m.area)}</small>` : ""}${flagBtn(m.id, m.id + " " + m.name)}</h3>
+          <h4>${esc(P.msLabel || "Its tasks")}</h4><ul>${(m.tasks || m.engine || []).map(x => `<li>${esc(x)}</li>`).join("")}</ul>
           <h4>Done when</h4><ul class="done">${m.done.map(x => `<li>${esc(x)}</li>`).join("")}</ul>${flagNote(m.id)}</div>`).join("")}</div>
       </div>
 
@@ -642,9 +646,9 @@
     if (T("missed")) L.push(`## You should also ask about`, T("missed"), "");
     if (IA) { L.push("## The plan (as shown on the page)"); (IA.lines || []).forEach(l => L.push(`- ${l}`));
       if ((IA.decisions || []).length) { L.push("", "### Design decisions"); IA.decisions.forEach(d => L.push(`- ${d.text}${d.ref ? ` (${d.ref})` : ""}`)); }
-      if ((IA.tickets || []).length) { L.push("", "### The tickets"); IA.tickets.forEach(t => { L.push(`- ${t.under ? "  " : ""}${t.id} ${t.title}${t.head ? " (heading only)" : ` → ${[t.milestone || "no milestone", t.area || "no area"].join(" · ")}`}${t.new ? " (new)" : ""}`);
+      if ((IA.tickets || []).length) { L.push("", "### The tickets"); IA.tickets.forEach(t => { L.push(`- ${t.under ? "  " : ""}${t.id} ${t.title}${t.head ? " (parent)" : ""} → ${t.area || (IA.tickets.find(h => h.id === t.under) || {}).area || "no area"}${t.new ? " (new)" : ""}`);
         (t.checklist || []).forEach(c => L.push(`${t.under ? "    " : "  "}- [ ] ${c}`)); }); }
-      if (IA.diff) L.push("", "```diff", String(IA.diff).trim(), "```"); L.push(""); }
+      L.push(""); }
     const nx = NEXT.find(([k]) => k === S.next);
     L.push(`## Next step: ${nx ? `${nx[1].toUpperCase()}: ${nx[2]}` : "(not chosen; ask the user before doing anything big)"}`);
     return L.join("\n");

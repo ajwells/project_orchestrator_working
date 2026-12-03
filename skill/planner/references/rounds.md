@@ -95,18 +95,23 @@ approve / revise / back to Explore.
 ```js
 plan: {
   root: "One line: what the thing is",               // top of the requirement tree
-  msLabel: "What gets built",                        // heading inside milestone cards
+  msLabel: "Its tasks",                              // heading inside each big piece's card
   vision: "One or two sentences.",
-  facts: [["6", "milestones"], ["3", "open decisions"]],
+  facts: [["6", "big pieces"], ["3", "open decisions"]],
   tree: [{ id: "R1", title: "Group", items: [["R1.1", "Requirement", "ok|dv|as|op", "source or Q1"]] }],
   arch: `<svg viewBox="0 0 900 300">…</svg>`,         // classes: box acc ok ln, text.m; marker id "ah"
   archNote: "One line under the diagram.",
-  milestones: [{ id: "T0", name: "…", proto: "short tag", engine: ["builds …"], done: ["done when …"] }],
+  pieces: [{ id: "P1", name: "…", area: "engine", proto: "short tag", tasks: ["builds …"], done: ["done when …"] }],
+                                                      // each big piece becomes a parent item in its area, its tasks under it
   lanes: [{ name: "Lane", items: [[fromIdx, toIdx, "label", "acc|warn|good"]] }],
   defaults: [["D1", "Default you'll use unless they object"]],
   risks: [["K1", "Risk", "Mitigation"]]
 }
 ```
+
+When the plan is approved, write the `pieces` as `seed --plan` JSON (`title` = name, `area`, `done`, `tasks`) and run
+`planner.py seed --repo . --plan <file>`: each piece is a parent item (`status: split`) in its area with its tasks as
+child items (`part_of:`). There are no milestones. An old page with `milestones:` still renders.
 
 Tags: `ok` confirmed (cite the round), `dv` follows from scope, `as` assumption, `op` open decision (cite `Qn`).
 Every item gets a ✎ flag the user can use; flagged items arrive in the feedback.
@@ -117,9 +122,9 @@ For one new feature on the Tracker (the user pressed **Run a discovery round** o
 round page, kept short. `id: "<ID>-discover"`, `label` naming the item, playback of what the item
 says so far, 2–4 questions about the feature only, and `nextOptions` that fit: usually
 `[["ask", "Keep asking", "Another small round."], ["plan", "Propose the plan", "A plan page for you to approve."]]`.
-An answer like "look into it later" goes in the plan change's `## Later` (a backlog feature), not into the milestone.
-The answers become a plan change, not a plan page: see `references/tracker.md`,
-"A feature's discovery round".
+An answer like "look into it later" becomes a backlog feature (`status: later`), not part of this one.
+The answers become the feature's plan page (`thePlan`): one piece of work, or a parent item with its tasks.
+See `references/tracker.md`, "A feature's discovery round".
 
 ## 6. Timeline
 
