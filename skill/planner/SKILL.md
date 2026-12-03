@@ -91,8 +91,9 @@ Then do what the user chose:
 - **Explore** → options side by side (`options` questions, with drawn `mock` sketches for UI).
 - **Draft the plan** → a plan page (`plan` block); unanswered questions become open
   decisions that use your pick.
-- **Approve** → set up the Tracker from the plan (`references/tracker.md`) and start
-  the first milestone.
+- **Approve** → set up the Tracker from the plan (`references/tracker.md`): each big piece
+  of work becomes a parent item in its area with its tasks under it (`planner.py seed --plan`),
+  then start the first task. There are no milestones: work is grouped by area.
 
 Finish with `--state ready --next <page>.html` (the page opens the next one by itself)
 or `--state done` (your answer is in the terminal).
@@ -131,7 +132,7 @@ Fixes are only written when the user asks (Propose a fix or the chat).
 
 - `scripts/serve_board.py`: page server (Send, Explain, live status, Tracker files) and the event waiter.
 - `scripts/build_round.py`: ROUND data → page.
-- `scripts/planner.py`: `init`, `seed`, `session-start`, `hook`, `review` (an item branch's diff for its page), `failure` (a test failure outside your item → inbox), `worktree` (parallel work), `plan-change` (an approved plan change → milestones, tasks, backlog; tasks take the feature's area), `plan-feature` (a one-piece feature → planned in its area, `--area`, optionally an open milestone) and `areas-migrate` (once: T0–T6 → closed M1, an area on every item).
+- `scripts/planner.py`: `init`, `seed`, `session-start`, `hook`, `review` (an item branch's diff for its page), `failure` (a test failure outside your item → inbox), `worktree` (parallel work), `plan-feature` (an approved feature plan → planned in its area; `--split`: a big feature becomes a parent item with its tasks as child items) and `areas-migrate` (old projects only). `plan-change` is retired.
 - `assets/round.html`: the one renderer behind every round, explore and plan page.
 - `assets/tracker.html`: the Tracker.
 - `references/rounds.md`: ROUND fields, question types, sketches, plan pages.
