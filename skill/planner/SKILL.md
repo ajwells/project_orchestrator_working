@@ -109,7 +109,7 @@ suggestion. It appears in the card without losing their answers.
 
 Read `references/tracker.md` before working with `.planner/`. In short: items are
 Markdown files with a small header, the page shows a roadmap, "Needs you" (reviews
-and triage), a board, requirements and activity. You propose: triage suggestions
+and triage), requirements and activity. You propose: triage suggestions
 (`suggest_*` fields), done with evidence, reorders. The user decides: planned,
 verified, links, order.
 
