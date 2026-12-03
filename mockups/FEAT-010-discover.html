@@ -48,6 +48,31 @@
   .mini.on.n { background: var(--bad); color: #fff; border-color: var(--bad); }
   .pbfix { width: 100%; margin-top: 8px; font: 14px var(--ui); padding: 7px 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--soft); color: var(--ink); }
   .conf { margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--line); font-size: 13.5px; color: var(--muted); }
+  .conf.nx { margin: 2px 0 12px; padding-top: 0; border-top: 0; }
+  /* BUG-023: what pressing the plan option does, exactly (it is the approval) */
+  .ifacc { border: 1px solid color-mix(in srgb, #3fa46a 50%, transparent); border-left: 4px solid #3fa46a; background: color-mix(in srgb, #3fa46a 8%, transparent);
+    border-radius: 10px; padding: 10px 14px; margin: 0 0 12px; font-size: 13.5px; }
+  .ifacc .ifh { color: #3fa46a; font-size: 11.5px; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; margin-bottom: 4px; }
+  .ifacc ul { margin: 4px 0; padding-left: 20px; } .ifacc li { margin: 2px 0; }
+  .ifacc pre { margin: 6px 0 0; padding: 8px 10px; border-radius: 8px; background: var(--card); font-size: 12px; overflow-x: auto; white-space: pre-wrap; }
+  .ifacc pre .add { color: #3fa46a; } .ifacc pre .del { color: #d9534f; }
+  /* FEAT-017: the plan page's overview: design decisions, the result, the tickets (tree and board) */
+  .pdec { list-style: none; padding: 0; margin: 4px 0 0; } .pdec li { padding: 5px 0; border-top: 1px solid var(--line); display: flex; gap: 10px; align-items: baseline; }
+  .pdec li:first-child { border-top: 0; } .pdec .ref { margin-left: auto; flex: none; font: 600 11px var(--mono); color: var(--muted); }
+  .pres { border: 1px dashed var(--line); border-radius: 10px; padding: 10px 12px; background: var(--soft); } .pres svg { display: block; max-width: 100%; max-height: 280px; margin: 0 auto; }
+  .ptk { margin: 6px 0 2px; } .ptk .tkh { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); margin: 8px 0 4px; }
+  .tkr { display: flex; gap: 8px; align-items: baseline; padding: 4px 8px; border: 1px solid var(--line); border-radius: 7px; background: var(--card); margin: 3px 0; font-size: 13px; }
+  .tkr.sub { margin-left: 22px; } .tkr .tid { font: 600 11px var(--mono); } .tkr .tid.bug { color: var(--bad); } .tkr .tid.feat { color: var(--accent); } .tkr .tid.task { color: var(--muted); }
+  .tkr .tag { margin-left: auto; flex: none; font-size: 11px; color: var(--muted); border: 1px solid var(--line); border-radius: 9px; padding: 0 7px; }
+  .tkr .tag + .tag { margin-left: 4px; } .tkr .new { color: #3fa46a; font-size: 10.5px; font-weight: 700; flex: none; }
+  .ifacc .tkc { list-style: none; margin: 0 0 4px 30px; padding-left: 0; font-size: 12px; color: var(--muted); } .ifacc .tkc li { margin: 1px 0; }
+  .ifacc .tkr.sub + .tkc { margin-left: 52px; }
+  .pdec li { flex-wrap: wrap; } .dref { color: var(--accent); cursor: pointer; text-decoration: underline dotted; background: none; border: 0; padding: 0; font: inherit; }
+  .dbox { flex-basis: 100%; margin: 6px 0 2px; padding: 8px 10px; border-left: 3px solid var(--accent); border-radius: 6px; background: var(--soft); font-size: 12.5px; white-space: pre-wrap; }
+  .pbd { display: grid; gap: 6px; } .pbd .grp { border: 1px solid var(--line); border-radius: 8px; padding: 6px 8px; background: var(--card); }
+  .pbd .gh { font-size: 12px; font-weight: 600; margin-bottom: 3px; } .pbd .gh small { color: var(--muted); font-weight: 400; margin-left: 6px; }
+  .pbd .grp.ms { border-left: 3px solid var(--accent); } .pbd .hit { border-color: #3fa46a; box-shadow: 0 0 0 1px #3fa46a55; }
+  .ifacc details { margin-top: 8px; } .ifacc summary { cursor: pointer; font-size: 12.5px; color: var(--muted); }   /* BUG-020: in "What next?", right above the choices */
   .meter { display: inline-block; width: 120px; height: 6px; border-radius: 3px; background: var(--line); vertical-align: middle; margin: 0 8px; overflow: hidden; }
   .meter i { display: block; height: 100%; background: var(--accent); border-radius: 3px; }
 
@@ -192,6 +217,7 @@
 .tl .dot.now { background: var(--accent); opacity: 1; animation: tlp 1.6s ease-in-out infinite; }
 @keyframes tlp { 50% { box-shadow: 0 0 0 4px color-mix(in srgb, var(--accent) 25%, transparent); } }
 .tl .none { font-size: 11px; color: var(--muted); }
+.tl .tlnew { font-size: 12px; color: var(--muted); margin-top: 7px; } .tl .tlnew a { color: var(--accent); font-weight: 600; }
 .tl .tip { position: absolute; top: 12px; left: 50%; transform: translateX(-50%); display: none; white-space: nowrap; font: 11.5px var(--ui); color: var(--ink); background: var(--card); border: 1px solid var(--line); border-radius: 6px; padding: 4px 7px; box-shadow: 0 4px 14px rgba(0,0,0,.12); }
 .tl .dot:hover .tip, .tl .dot:focus .tip { display: block; }
 @media (prefers-reduced-motion: reduce) { .tl .dot.now { animation: none; } }
@@ -431,6 +457,63 @@ const ROUND = {
   const NEXT = ROUND.nextOptions || [["ask", "Keep asking", "Another round of questions, based on these answers."],
                                      ["plan", "I'm ready: draft the plan", "Move on to requirements and a plan with what you know."]];
   const save = () => { localStorage.setItem(KEY, JSON.stringify(S)); summary(); };
+  /* BUG-023: a plan page (after a discovery round's Propose the plan) carries ROUND.thePlan = { title?, lines: [...],
+     diff?: "unified diff text" }: exactly what Approve the plan writes. For a one-piece feature, the item planned with
+     its checklist; for a split or a new milestone, the milestone diff too. */
+  const IA = ROUND.thePlan || ROUND.ifAccept || null;
+  function ifAcceptHtml() {
+    if (!IA) return "";
+    const pk = (NEXT.find(([k]) => k === "approve" || k === "plan") || [])[1] || "approving it";
+    const diff = IA.diff ? `<pre>${String(IA.diff).split("\n").map(l => `<span class="${/^\+(?!\+\+)/.test(l) ? "add" : /^-(?!--)/.test(l) ? "del" : ""}">${esc(l)}</span>`).join("\n")}</pre>` : "";
+    const TK = IA.tickets || [];
+    if (!TK.length) return `<div class="ifacc"><div class="ifh">${esc(IA.title || `The plan · what ${pk} writes`)}</div>${(IA.lines || []).length ? `<ul>${IA.lines.map(l => `<li>${esc(l)}</li>`).join("")}</ul>` : ""}${diff}</div>`;
+    /* FEAT-017: the tickets, as a tree and as a board, then the exact file changes folded */
+    return `<div class="ifacc"><div class="ifh">${esc(IA.title || `The plan · what ${pk} writes`)}</div>
+      ${(IA.lines || []).length ? `<ul>${IA.lines.map(l => `<li>${esc(l)}</li>`).join("")}</ul>` : ""}
+      <div class="ptk"><div class="tkh">The tickets</div>${ticketTree(TK)}<div class="tkh">Where they land</div>${ticketBoard(TK)}</div>
+      ${IA.diff ? `<details><summary>Exact file changes</summary>${diff}</details>` : ""}</div>`;
+  }
+  /* FEAT-017: ROUND.thePlan may also carry
+       decisions: [{ text, ref }]          the design decisions (ref: "D-107", or where it was said: "chat 08:24")
+       example:   { title?, html }         one final example: a drawn sketch (.mk-* classes) or an <svg> flow diagram
+       tickets:   [{ id, title, kind, milestone?, area?, new?, head?, under?, checklist?: [...] }]
+     A head (the feature a split hangs under) has head: true; its tasks have under: <its id>. */
+  const kindOf = t => t.kind || (/^BUG/.test(t.id) ? "bug" : /^FEAT/.test(t.id) ? "feat" : "task");
+  const tkRow = (t, sub) => `<div class="tkr ${sub ? "sub" : ""}"><span class="tid ${kindOf(t)}">${esc(t.id)}</span><span>${esc(t.title)}</span>
+    ${t.new ? `<span class="new">new</span>` : ""}${t.head ? `<span class="tag">heading only</span>` : `${t.milestone ? `<span class="tag">${esc(t.milestone)}</span>` : ""}${t.area ? `<span class="tag">${esc(t.area)}</span>` : ""}`}</div>
+    ${(t.checklist || []).length ? `<ul class="tkc">${t.checklist.map(c => `<li>☐ ${esc(c)}</li>`).join("")}</ul>` : ""}`;
+  function ticketTree(TK) {
+    const subs = id => TK.filter(t => t.under === id);
+    return TK.filter(t => !t.under || !TK.some(h => h.id === t.under)).map(t => tkRow(t, false) + subs(t.id).map(c => tkRow(c, true)).join("")).join("");
+  }
+  function ticketBoard(TK) {
+    const work = TK.filter(t => !t.head), ms = [...new Set(work.map(t => t.milestone).filter(Boolean))], ar = [...new Set(work.map(t => t.area).filter(Boolean))];
+    const chip = t => `<div class="mk-card"><span class="mk-id ${kindOf(t)}">${esc(t.id)}</span> ${esc(t.title)}</div>`;
+    const grp = (cls, h, n, items) => `<div class="grp ${cls} ${items.length ? "hit" : ""}"><div class="gh">${esc(h)}<small>${items.length ? `+${n} here` : ""}</small></div>${items.map(chip).join("")}</div>`;
+    return `<div class="pbd">${ms.map(m => { const it = work.filter(t => t.milestone === m); return grp("ms", "Milestone " + m, it.length, it); }).join("")}
+      ${ar.map(a => { const it = work.filter(t => t.area === a); return grp("", "Area " + a, it.length, it); }).join("")}
+      ${work.some(t => !t.area) ? grp("", "No area", work.filter(t => !t.area).length, work.filter(t => !t.area)) : ""}</div>`;
+  }
+  /* FEAT-017: each D-NNN in a ref opens that decision under the line (read through the Tracker's server) */
+  const DOPEN = {};
+  const refHtml = (ref, i) => esc(ref).replace(/D-\d+/g, d => `<button class="dref" data-dref="${d}" data-di="${i}" title="Show this decision">${d}</button>`);
+  async function showDecision(id, i) {
+    if (DOPEN[i] && DOPEN[i].startsWith(id + ":")) { delete DOPEN[i]; render(); return; }
+    let text = "";
+    try { const r = await fetch("/__fs/read?path=" + encodeURIComponent("decisions/" + id + ".md")); if (r.ok) text = (await r.json()).text || ""; } catch {}
+    if (!text) { DOPEN[i] = id + ": open the Tracker's Decisions tab to read it (this page isn't served by the Tracker)."; render(); return; }
+    const f = k => ((text.match(new RegExp("^" + k + ":\\s*(.*)$", "m")) || [])[1] || "").trim();
+    const sec = h => ((text.split(new RegExp("^## " + h + "\\s*$", "m"))[1] || "").split(/^## /m)[0] || "").trim();
+    DOPEN[i] = `${id}: ${f("title")}${f("status") ? ` · ${f("status")}` : ""}${sec("Why") ? "\n\n" + sec("Why") : ""}`;
+    render();
+  }
+  function overviewHtml() {   /* FEAT-017: decisions, then the result, above the plan */
+    if (!IA || !(IA.decisions || IA.example)) return "";
+    const D = IA.decisions || [], X = IA.example;
+    return `${D.length ? `<div class="card"><h2>Design decisions</h2><p class="why">What was decided across the rounds, and where.</p>
+        <ul class="pdec">${D.map((d, i) => `<li><span>${esc(d.text)}</span>${d.ref ? `<span class="ref">${refHtml(d.ref, i)}</span>` : ""}${DOPEN[i] ? `<div class="dbox">${esc(DOPEN[i])}</div>` : ""}</li>`).join("")}</ul></div>` : ""}
+      ${X ? `<div class="card"><h2>${esc(X.title || "The result")}</h2><div class="pres">${X.html || ""}</div></div>` : ""}`;
+  }
   document.title = `${ROUND.project} · ${ROUND.label}`;
 
 
@@ -482,13 +565,31 @@ const ROUND = {
   function timelineHtml() {
     const T = ROUND.timeline; if (!T) return "";
     const ci = T.stages.findIndex(st => st.rounds.some(r => r.id === ROUND.id)); if (ci < 0) return "";
-    const total = T.stages.reduce((n, st) => n + st.rounds.length, 0);
+    const all = T.stages.flatMap(st => st.rounds), total = all.length, pos = all.findIndex(r => r.id === ROUND.id) + 1, nw = T.newest;   // BUG-031: this page's own number, of all rounds
     const cols = T.stages.map(st => st.rounds.length ? `${Math.max(st.rounds.length, 2)}fr` : "minmax(150px,1.6fr)").join(" ");
-    return `<nav class="tl" aria-label="Planning timeline"><div class="tlh"><span><b>Round ${total}</b> · stage ${ci + 1} of ${T.stages.length}: <b>${esc(T.stages[ci].name)}</b></span><span>${T.stages.map((st, i) => `${esc(st.name)} ${st.rounds.length}`).join(" · ")}</span></div>
-      <div class="stages" style="--cols:${cols}">${T.stages.map((st, i) => `<div class="stg ${i === ci ? "cur" : i > ci ? "fut" : ""}">
+    return `<nav class="tl" aria-label="Planning timeline"><div class="tlh"><span><b>Round ${pos}${pos < total ? ` of ${total}` : ""}</b> · stage ${ci + 1} of ${T.stages.length}: <b>${esc(T.stages[ci].name)}</b></span><span>${T.stages.map((st, i) => `${esc(st.name)} ${st.rounds.length}`).join(" · ")}</span></div>
+      <div class="stages" style="--cols:${cols}">${T.stages.map((st, i) => `<div class="stg ${i === ci ? "cur" : i > ci && !st.rounds.length ? "fut" : ""}">
         <div class="sn">${i + 1} · ${esc(st.name)}<span>${st.rounds.length ? st.rounds.length + (st.rounds.length === 1 ? " round" : " rounds") : esc(st.note)}</span></div>
         <div class="dots">${st.rounds.length ? st.rounds.map((r, j) => { const now = r.id === ROUND.id;
-          return `<a class="dot ${now ? "now" : ""} ${r.skipped ? "skip" : ""}" ${now ? "" : `href="${esc(r.page)}"`} aria-label="${esc(st.name)} round ${j + 1}: ${esc(r.topic)}"><span class="tip">${j + 1} · ${esc(r.topic)}${now ? " (this round)" : r.skipped ? " (partly skipped, re-asked)" : ""}</span></a>`; }).join("") : `<span class="none">${i > ci ? "not started" : ""}</span>`}</div></div>`).join("")}</div></nav>`;
+          return `<a class="dot ${now ? "now" : ""} ${r.skipped ? "skip" : ""}" ${now ? "" : `href="${esc(r.page)}"`} aria-label="${esc(st.name)} round ${j + 1}: ${esc(r.topic)}"><span class="tip">${j + 1} · ${esc(r.topic)}${now ? " (this round)" : r.skipped ? " (partly skipped, re-asked)" : r.newer ? " (newer)" : ""}</span></a>`; }).join("") : `<span class="none">${i > ci ? "not started" : ""}</span>`}</div></div>`).join("")}</div>
+      ${nw ? `<div class="tlnew">This is round ${pos}. There's a newer round: <a href="${esc(nw.page)}">${esc(nw.id)} · ${esc(nw.topic)} →</a></div>` : ""}</nav>`;
+  }
+  /* BUG-031: served pages ask which rounds of the item exist now, so an older round links to newer ones */
+  const shortTopic = l => l.split(": ").slice(1).join(": ") || l;
+  function newerRounds() {
+    const T = ROUND.timeline, item = (String(ROUND.id).match(/^([A-Z]+-\d+)-(?:discover|plan)/) || [])[1];
+    if (!T || !item || !/^https?:$/.test(location.protocol) || !T.stages.some(st => st.rounds.some(r => r.id === ROUND.id))) return;
+    fetch("/__rounds?item=" + encodeURIComponent(item)).then(r => r.ok ? r.json() : null).then(j => {
+      const list = (j && j.rounds) || [], known = new Set(T.stages.flatMap(st => st.rounds.map(r => r.id)));
+      if (!list.some(r => r.id === ROUND.id)) return;
+      list.forEach(r => { if (known.has(r.id)) return;
+        let st = T.stages.find(s => s.name === r.stage);
+        if (!st) { st = { name: r.stage, note: "", rounds: [] }; const b = T.stages.findIndex(s => s.name === "Build"); T.stages.splice(b < 0 ? T.stages.length : b, 0, st); }
+        st.rounds.push({ id: r.id, page: r.page, topic: shortTopic(r.label || r.id), newer: true }); });
+      const last = list[list.length - 1];
+      if (last.id !== ROUND.id) T.newest = { id: last.id, page: last.page, topic: shortTopic(last.label || last.id) };
+      const nav = $("nav.tl"); if (nav) nav.outerHTML = timelineHtml();
+    }).catch(() => {});
   }
   function render() {
     const P = ROUND.playback;
@@ -498,9 +599,9 @@ const ROUND = {
         ${P.items.map((t, i) => { const v = S.pb[i]; return `<div class="pb ${v === "y" ? "yes" : v === "n" ? "no" : ""}">
           <div class="t">${esc(t)}${v === "n" ? `<input class="pbfix" data-fix="${i}" placeholder="What's actually true?" value="${esc(S.pbfix[i] || "")}">` : ""}</div>
           <div class="pbb"><button class="mini y ${v === "y" ? "on" : ""}" data-pb="${i}" data-v="y">✓ right</button><button class="mini n ${v === "n" ? "on" : ""}" data-pb="${i}" data-v="n">✕ wrong</button></div></div>`; }).join("")}
-        <div class="conf">How well I understand the project: <span class="meter"><i style="width:${P.confidence}%"></i></span>${P.confidence < 50 ? "not enough to plan yet" : P.confidence < 80 ? "getting there" : "I think I could suggest a plan"}<br>${esc(P.gaps)}</div>
       </div>
       ${planHtml()}
+      ${overviewHtml()}
       ${ROUND.questions.map((q, i) => `<div class="card" id="card-${q.id}"><h2><span class="num">${i + 1}</span>${esc(q.title)}
           <button class="xbtn" data-x="${q.id}" ${S.xpending[q.id] ? "disabled" : ""} title="Claude adds a deeper explanation here, with visuals where they help">${S.explain[q.id] ? "Explain even more" : "Explain more"}</button></h2>
         <p class="why"><b>Why I'm asking:</b> ${esc(q.why)}</p>${q.figure ? `<div class="fig">${q.figure}</div>` : ""}
@@ -524,7 +625,9 @@ const ROUND = {
           ${q.other ? `<input type="text" data-a="${q.id}" placeholder="Other, or a note…" value="${esc(S.a[q.id] || "")}">` : ""}`
           : `<textarea class="${q.mono ? "mono" : ""}" data-a="${q.id}" placeholder="${esc(q.placeholder || "")}">${esc(S.a[q.id] || "")}</textarea>`}</div>`).join("")}
       <div class="card"><h2>${esc(ROUND.missed)}</h2><textarea data-a="missed" placeholder="Optional">${esc(S.a.missed || "")}</textarea></div>
-      <div class="card"><h2>What next?</h2><p class="why">${esc(ROUND.nextWhy || "I'll tell you when I think I understand enough to plan, but you decide when that happens.")}</p>
+      <div class="card"><h2>What next?</h2><p class="why">${esc(ROUND.nextWhy || (IA ? "Approving writes exactly what's shown below, and nothing else." : "I'll tell you when I think I understand enough to plan, but you decide when that happens."))}</p>
+        ${typeof P.confidence === "number" ? `<div class="conf nx">How well I understand the project: <span class="meter"><i style="width:${P.confidence}%"></i></span>${P.confidence < 50 ? "not enough to plan yet" : P.confidence < 80 ? "getting there" : "I think I could suggest a plan"}${P.gaps ? `<br>${esc(P.gaps)}` : ""}</div>` : ""}
+        ${ifAcceptHtml()}
         <div class="next" style="grid-template-columns:repeat(${NEXT.length},1fr)">${NEXT.map(([k, t, s]) =>
           `<button class="opt ${S.next === k ? "sel" : ""}" data-next="${k}"><b>${esc(t)}</b><small>${esc(s)}</small></button>`).join("")}
         </div></div>
@@ -535,6 +638,7 @@ const ROUND = {
   document.addEventListener("click", e => {
     const t = e.target.closest("button"); if (!t) return;
     const d = t.dataset;
+    if (d.dref) { showDecision(d.dref, d.di); return; }
     if (d.x) { askExplain(d.x); return; }
     if (d.fl) { S.flag[d.fl] = !S.flag[d.fl]; save(); render(); if (S.flag[d.fl]) { const f = document.querySelector(`[data-fn="${d.fl}"]`); f && f.focus(); } return; }
     if (d.pb !== undefined) { S.pb[d.pb] = S.pb[d.pb] === d.v ? "" : d.v; }
@@ -587,6 +691,11 @@ const ROUND = {
       fl.forEach(k => L.push(`- ${PL[k] || k}${(S.fnote[k] || "").trim() ? `\n    change: ${S.fnote[k].trim()}` : ""}`));
       L.push(""); }
     if (T("missed")) L.push(`## You should also ask about`, T("missed"), "");
+    if (IA) { L.push("## The plan (as shown on the page)"); (IA.lines || []).forEach(l => L.push(`- ${l}`));
+      if ((IA.decisions || []).length) { L.push("", "### Design decisions"); IA.decisions.forEach(d => L.push(`- ${d.text}${d.ref ? ` (${d.ref})` : ""}`)); }
+      if ((IA.tickets || []).length) { L.push("", "### The tickets"); IA.tickets.forEach(t => { L.push(`- ${t.under ? "  " : ""}${t.id} ${t.title}${t.head ? " (heading only)" : ` → ${[t.milestone || "no milestone", t.area || "no area"].join(" · ")}`}${t.new ? " (new)" : ""}`);
+        (t.checklist || []).forEach(c => L.push(`${t.under ? "    " : "  "}- [ ] ${c}`)); }); }
+      if (IA.diff) L.push("", "```diff", String(IA.diff).trim(), "```"); L.push(""); }
     const nx = NEXT.find(([k]) => k === S.next);
     L.push(`## Next step: ${nx ? `${nx[1].toUpperCase()}: ${nx[2]}` : "(not chosen; ask the user before doing anything big)"}`);
     return L.join("\n");
@@ -683,6 +792,7 @@ const ROUND = {
   document.addEventListener("pointercancel", endDrag);
 
   render();
+  newerRounds();
 })();
 </script>
 </body>
