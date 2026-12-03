@@ -2,13 +2,11 @@
 id: FEAT-018
 type: feature
 title: Remove the Build stage from the rounds
-status: done
+status: verified
 source: you
 created: 2026-12-02
 round: FEAT-018-plan.html
 area: features
-rank: 1
-branch: item/FEAT-018-no-build-stage
 ---
 
 ## What it is
@@ -56,3 +54,5 @@ From round FEAT-018-plan:
 - 2026-12-02 18:31 you pressed Start
 - 2026-12-02 18:31 Claude started it on item/FEAT-018-no-build-stage
 - 2026-12-02 18:37 Claude built it: docs, 39 pages rebuilt, 2 edited by hand; done, waiting for your review
+- 2026-12-02 20:34 you verified it
+- 2026-12-02 20:35 merged to main by Claude (you pressed Merge & done)
