@@ -132,7 +132,7 @@ Fixes are only written when the user asks (Propose a fix or the chat).
 
 - `scripts/serve_board.py`: page server (Send, Explain, live status, Tracker files) and the event waiter.
 - `scripts/build_round.py`: ROUND data → page.
-- `scripts/planner.py`: `init`, `seed`, `session-start`, `hook`, `review` (an item branch's diff for its page), `failure` (a test failure outside your item → inbox), `worktree` (parallel work), `plan-feature` (an approved feature plan → planned in its area; `--split`: a big feature becomes a parent item with its tasks as child items) and `areas-migrate` (old projects only). `plan-change` is retired.
+- `scripts/planner.py`: `init`, `seed`, `session-start`, `hook`, `review` (an item branch's diff for its page), `failure` (a test failure outside your item → inbox), `worktree` (parallel work), `plan-feature` (an approved feature plan → planned in its area; `--split`: a big feature becomes a parent item with its tasks as child items) and `areas-migrate` (old projects only). `plan-change` is retired, and `save-plan` (an approved plan page → `plans/<ID>.json`, or `--project` → `plans/project.json`, for the Plan tab's living plan).
 - `assets/round.html`: the one renderer behind every round, explore and plan page.
 - `assets/tracker.html`: the Tracker.
 - `references/rounds.md`: ROUND fields, question types, sketches, plan pages.
