@@ -908,7 +908,7 @@ def session_start(args):
                 ts = kids(f)
                 k = sum(1 for t in ts if t.get("status") in ("verified", "merged"))
                 out.append(f"    - parent {f['id']} {f.get('title', '')}: {k}/{len(ts)} tasks verified")
-        none = [h for h in work if not h.get("area") and h.get("status") not in ("dismissed", "merged")]
+        none = [h for h in work if not h.get("area") and h.get("status") in ("inbox", "planned", "doing", "done")]
         if none:
             out.append(f"- no area yet: {len(none)} item(s)" + (f" ({', '.join(h['id'] for h in none)})" if len(none) <= 3 else ""))
         if not named and not none:

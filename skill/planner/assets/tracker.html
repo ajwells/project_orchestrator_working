@@ -410,6 +410,12 @@
   .areash span { font-weight: 400; text-transform: none; letter-spacing: 0; margin-left: 8px; }
   .ms.area { padding: 12px 18px; } .ms.area .mid { color: var(--muted); min-width: 64px; } .ms.area.noarea { border-style: dashed; }
   .msdone { margin-top: 22px; } .msin { margin: 10px 0 0; } .msin .ms { margin-bottom: 8px; }
+  /* FEAT-022 (D-131): a parent item in its area, with its progress and its tasks folded under it */
+  .rr.par .it { border-style: solid; background: var(--soft); } .rr.par .pbar { flex: 0 0 90px; max-width: 90px; margin-left: 0; }
+  .rr.par .ptog { border: 0; background: none; color: var(--muted); font-size: 12.5px; cursor: pointer; padding: 0 4px; white-space: nowrap; }
+  .rr.par .ptog:hover { color: var(--ink); }
+  .hist .hrow { display: flex; gap: 10px; align-items: baseline; font-size: 13.5px; padding: 3px 0; }
+  .hist .hrow .mid { min-width: 64px; } .hist .hrow .cnt { margin-left: auto; }
   /* connect */
   .connect { max-width: 560px; margin: 90px auto; background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: 28px 30px; }
   .connect h1 { font-size: 22px; margin: 0 0 8px; letter-spacing: -.01em; }
@@ -506,7 +512,7 @@
   let flashMsg = "", flashErr = false;
 
   async function load(force) {
-    const [mf, itf, df, xf, cf, rf] = await Promise.all([FS.list("milestones"), FS.list("items"), FS.list("decisions"), FS.list("explain").catch(() => []), FS.list("chat").catch(() => []), FS.list("review").catch(() => [])]);
+    const [mf, itf, df, xf, cf, rf] = await Promise.all([FS.list("milestones").catch(() => []), FS.list("items"), FS.list("decisions"), FS.list("explain").catch(() => []), FS.list("chat").catch(() => []), FS.list("review").catch(() => [])]);
     const dpf = await FS.list("drops").catch(() => []), rqf = await FS.list("requirements").catch(() => []);
     const af = await FS.list("areas").catch(() => []);   /* TASK-030: areas never close; every item has one */
     const pcf = (await FS.list("plan-changes").catch(() => [])).filter(f => f.name.endsWith(".md"));
@@ -550,7 +556,8 @@
       if (!d || !d.h.id) { bad.push(p); return null; }
       d.file = p; return d;
     }))).filter(Boolean);
-    M = (await readAll("milestones", mf)).sort((a, b) => (+a.h.order || 0) - (+b.h.order || 0) || a.h.id.localeCompare(b.h.id));
+    M = (await readAll("milestones", mf))   /* D-125: milestones are history: shown under History only */
+      .sort((a, b) => (+a.h.order || 0) - (+b.h.order || 0) || a.h.id.localeCompare(b.h.id));
     A = (await readAll("areas", af)).sort((a, b) => (+a.h.order || 0) - (+b.h.order || 0) || a.h.id.localeCompare(b.h.id));
     I = (await readAll("items", itf)).sort((a, b) => a.h.id.localeCompare(b.h.id, undefined, { numeric: true }));
     D = (await readAll("decisions", df)).sort((a, b) => a.h.id.localeCompare(b.h.id, undefined, { numeric: true }));
@@ -757,8 +764,8 @@
   const CLOSED = ["done", "verified"];
   const LIFE = ["inbox", "planned", "doing", "done", "verified"];
   const typeOf = i => (i.h.type in PREFIX ? i.h.type : "task");
-  /* BUG-018: a feature split into tasks (status split, or an older feature whose tasks: exist) is only their heading:
-     no Start, not counted in its milestone, and it closes by itself when you verify its last task */
+  /* BUG-018 / D-127: a parent (a feature split into tasks: status split, or an older feature whose tasks: exist) is only
+     their heading: no Start, its tasks are the work, and it closes by itself when you verify its last task */
   const partOf = (t, f) => t !== f && f.h.type === "feature" && (t.h.part_of === f.h.id || list(f.h.tasks).includes(t.h.id));
   const tasksOf = f => I.filter(t => partOf(t, f) && t.h.status !== "dismissed");
   const isHead = i => i.h.type === "feature" && (i.h.status === "split" || tasksOf(i).length > 0);
@@ -863,12 +870,11 @@
   }
   function details(i) {
     const body = i.body.replace(/^##\s+History[\s\S]*$/mi, "").trim();
-    const ms = M.find(m => list(i.h.links).includes(m.h.id));
     const chips = [i.h.status === "done" ? "waiting for your review" : i.h.status, i.h.priority && i.h.priority + " priority", i.h.effort && "effort " + i.h.effort,
       i.h.rank && i.h.status === "planned" && "#" + i.h.rank + " in line", i.h.links && "links " + i.h.links].filter(Boolean);
     return `<div class="det"><div class="chips2">${chips.map(c => `<span>${esc(c)}</span>`).join("")}</div>
       ${body ? `<div class="md">${mdLite(body)}</div>` : `<p class="none" style="margin:4px 0">No description yet. Explain more asks Claude for one.</p>`}
-      ${ms && bullets(ms.body, "Done when").length ? `<p class="foot" style="margin:6px 0 0"><b>${esc(ms.h.id)} is done when:</b> ${bullets(ms.body, "Done when").map(esc).join(" · ")}</p>` : ""}
+      ${headOf(i) && bullets(headOf(i).body, "Done when").length ? `<p class="foot" style="margin:6px 0 0"><b>${esc(headOf(i).h.id)} is done when:</b> ${bullets(headOf(i).body, "Done when").map(esc).join(" · ")}</p>` : ""}
       ${explainBox(i)}${workBox(i)}</div>`;
   }
   /* Investigate / Propose a fix / Gather evidence: Claude works on an item without changing code.
@@ -1106,11 +1112,11 @@
     }
     return out.join("");
   }
-  function msBox(x, cur) {
+  function msBox(x, cur) {   /* History only (D-125): an old milestone, read-only */
     const pct = x.total ? Math.round(100 * x.closed.length / x.total) : 0;
     const dw = bullets(x.m.body, "Done when");
     const fo = UI.open[x.m.h.id];
-    return `<div class="ms ${x === cur ? "cur" : ""} ${x.total && !x.open.length ? "complete" : ""}">
+    return `<div class="ms ${x.total && !x.open.length ? "complete" : ""}">
         <div class="mh"><span class="mid">${esc(x.m.h.id)}</span><span class="mname">${esc(x.m.h.name)}</span>
           <span class="bar"><i style="width:${pct}%"></i></span><span class="cnt">${x.total ? `${x.closed.length} / ${x.total} closed` : "no items"}</span></div>
         ${dw.length ? `<div class="dw"><b>Done when:</b> ${dw.map(esc).join(" · ")}</div>` : ""}
@@ -1118,39 +1124,59 @@
           ${x.closed.some(i => !x.shown.has(i)) ? `<button class="fold" data-fold="${esc(x.m.h.id)}">${fo ? "▾" : "▸"} ${x.closed.filter(i => !x.shown.has(i)).length} closed</button>${fo ? groupRows(x.closed.filter(i => !x.shown.has(i))) : ""}` : ""}</div>` : ""}
       </div>`;
   }
+  /* FEAT-022 (D-131): a parent with its progress; its open tasks folded under it (▸ / ▾), its closed ones behind "N closed" */
+  const headArea = f => f.h.area || (tasksOf(f)[0] || { h: {} }).h.area || "";
+  function parentRow(f, ord) {
+    const s = headState(f), ts = tasksOf(f), pct = s.n ? Math.round(100 * s.k / s.n) : 0;
+    const open = ts.filter(t => !CLOSED.includes(t.h.status) && !T_DONE.includes(t.h.status)).sort((a, b) => ord(a) - ord(b));
+    const shut = ts.filter(t => !open.includes(t));
+    const hid = !!UI.open["__pf:" + f.h.id], fc = UI.open["__pc:" + f.h.id];
+    return `<div class="rr head par"><div class="rrr"><button class="it" data-item="${esc(f.h.id)}" title="Open ${esc(f.h.id)}: its plan, chat and tasks"><span class="iid feature">${esc(f.h.id)}</span><span class="t">${esc(f.h.title)}</span>
+        <span class="bar pbar" title="${s.k} of ${s.n} tasks verified"><i style="width:${pct}%"></i></span><span class="st ${s.st}">${esc(s.label)}</span></button>
+        <button class="ptog" data-fold="__pf:${esc(f.h.id)}" title="${hid ? "Show its tasks" : "Fold its tasks"}">${hid ? `▸ ${s.n} task${s.n === 1 ? "" : "s"}` : "▾ tasks"}</button></div>
+      ${hid ? "" : `<div class="grp">${open.map(roadRow).join("")}${shut.length ? `<button class="fold" data-fold="__pc:${esc(f.h.id)}">${fc ? "▾" : "▸"} ${shut.length} closed</button>${fc ? shut.map(roadRow).join("") : ""}` : ""}</div>`}</div>`;
+  }
+  function historySection() {   /* D-125: old milestones (M1, M2 …) and plan changes (PC-NNN), read-only */
+    if (!M.length && !PC.length) return "";
+    const fo = UI.open.__hist;
+    const ms = M.map(m => {
+      const its = I.filter(i => !["inbox", "later", "dismissed", "merged", "split"].includes(i.h.status) && !isHead(i) && list(i.h.links).includes(m.h.id));
+      const closed = its.filter(i => CLOSED.includes(i.h.status));
+      return { m, open: its.filter(i => !CLOSED.includes(i.h.status)), closed, total: its.length };
+    });
+    const pcRow = p => `<div class="hrow"><span class="mid">${esc(p.h.id)}</span><span>${esc(p.h.title || "")}${p.h.item ? ` · <button class="lnk" data-item="${esc(p.h.item)}">${esc(p.h.item)}</button>` : ""}</span><span class="cnt">${esc(p.h.status || "")}</span></div>`;
+    return `<div class="ms lat msdone hist"><div class="mh"><span class="mid">⟲</span><span class="mname">History</span><span class="cnt">${[M.length && `${M.length} milestone${M.length === 1 ? "" : "s"}`, PC.length && `${PC.length} plan change${PC.length === 1 ? "" : "s"}`].filter(Boolean).join(" · ")}</span></div>
+      <div class="dw">From before areas and parent items. Read-only: new work goes to an area, and a big feature becomes a parent with its tasks.</div>
+      <div class="items"><button class="fold" data-fold="__hist">${fo ? "▾" : "▸"} ${fo ? "hide" : "show"}</button></div>
+      ${fo ? `<div class="msin">${ms.map(x => msBox(x)).join("")}${PC.length ? `<div class="ms"><div class="mh"><span class="mid">PC</span><span class="mname">Plan changes</span></div><div class="items">${PC.map(pcRow).join("")}</div></div>` : ""}</div>` : ""}</div>`;
+  }
   function roadmap() {
-    const placed = new Set();
+    /* FEAT-022 (D-125, D-131): every area with its open work; a parent shows once in its area with its progress, its
+       tasks folded under it. Areas never close. Old milestones and plan changes sit under History at the bottom. */
     const shows = i => !["inbox", "later", "dismissed", "merged", "split"].includes(i.h.status) && !isHead(i);
     const ord = i => (i.h.status === "doing" ? 0 : 1e6) + (+i.h.rank || 1e5);
-    const ms = M.map(m => {
-      const its = I.filter(i => shows(i) && list(i.h.links).includes(m.h.id));
-      its.forEach(i => placed.add(i.h.id));
-      const closed = its.filter(i => CLOSED.includes(i.h.status));
-      return { m, open: its.filter(i => !CLOSED.includes(i.h.status)).sort((a, b) => ord(a) - ord(b)), closed, total: its.length };
-    });
-    const cur = ms.find(x => x.open.length) || ms.find(x => !x.total);
-    const loose = I.filter(i => shows(i) && !placed.has(i.h.id) && !CLOSED.includes(i.h.status));
-    if (!M.length && !A.length) return sinceBox() + `<div class="later">No milestones yet. Add files to <code>.planner/milestones/</code>, or let Claude seed them from the plan.</div>`;
-    if (!A.length) return sinceBox() + upNext() + ms.map(x => msBox(x, cur)).join("")
-      + (loose.length ? `<div class="ms"><div class="mh"><span class="mid">—</span><span class="mname">Not on a milestone</span></div><div class="items">${groupRows(loose)}</div></div>` : "")
-      + laterSection();
-    /* TASK-031 (D-088): open milestones on top, then every area with its open work, closed milestones folded at the bottom.
-       A milestone's open tasks also show under their area ("a big milestone's tasks show in two places") */
-    const live = ms.filter(x => x.open.length || !x.total), done = ms.filter(x => x.total && !x.open.length);
     const open = I.filter(i => shows(i) && !CLOSED.includes(i.h.status)).sort((a, b) => ord(a) - ord(b));
+    const heads = I.filter(f => isHead(f) && !["verified", "dismissed", "merged"].includes(f.h.status));
     const known = new Set(A.map(a => a.h.id));
-    const areaBox = (id, name, its, cls = "", tip = "") => `<div class="ms area ${cls}"><div class="mh"><span class="mid">${esc(id)}</span><span class="mname" ${tip ? `title="${esc(tip)}"` : ""}>${esc(name)}</span>
-        <span class="cnt">${its.length ? `${its.length} open` : "nothing open"}</span></div>${its.length ? `<div class="items">${groupRows(its)}</div>` : ""}</div>`;
-    const noArea = open.filter(i => !known.has(i.h.area));
-    const fo = UI.open.__closedms;
-    return sinceBox() + upNext() + live.map(x => msBox(x, cur)).join("")
-      + `<h3 class="areash">Areas <span>never close · open work in each</span></h3>`
-      + A.map(a => areaBox(a.h.id, a.h.name || a.h.id, open.filter(i => i.h.area === a.h.id), "", bullets(a.body, "What's in it").join(" · "))).join("")
-      + (noArea.length ? areaBox("—", "No area yet", noArea, "noarea") : "")
-      + (done.length ? `<div class="ms lat msdone"><div class="mh"><span class="mid">✓</span><span class="mname">Closed milestones</span><span class="cnt">${done.length} closed</span></div>
-        <div class="items"><button class="fold" data-fold="__closedms">${fo ? "▾" : "▸"} ${fo ? "hide" : "show"} ${done.length}</button></div>
-        ${fo ? `<div class="msin">${done.map(x => msBox(x, cur)).join("")}</div>` : ""}</div>` : "")
-      + laterSection();
+    const extra = [...new Set([...open.filter(i => !headOf(i)).map(i => i.h.area), ...heads.map(headArea)].filter(a => a && !known.has(a)))];
+    const areaIds = [...A.map(a => a.h.id), ...extra];
+    const pOrd = f => Math.min(1e7, ...tasksOf(f).filter(t => !CLOSED.includes(t.h.status)).map(ord));
+    const areaBox = (id, name, cls = "", tip = "") => {
+      const loose = open.filter(i => !headOf(i) && (id === "—" ? !areaIds.includes(i.h.area) : i.h.area === id));
+      const ps = heads.filter(f => (id === "—" ? !areaIds.includes(headArea(f)) : headArea(f) === id));
+      const n = loose.length + ps.reduce((k, f) => k + tasksOf(f).filter(t => !CLOSED.includes(t.h.status) && !T_DONE.includes(t.h.status)).length, 0);
+      const rows = [...ps.map(f => [pOrd(f), parentRow(f, ord)]), ...loose.map(i => [ord(i), roadRow(i)])].sort((a, b) => a[0] - b[0]).map(r => r[1]);
+      if (id === "—" && !rows.length) return "";
+      return `<div class="ms area ${cls}"><div class="mh"><span class="mid">${esc(id)}</span><span class="mname" ${tip ? `title="${esc(tip)}"` : ""}>${esc(name)}</span>
+        <span class="cnt">${n ? `${n} open` : "nothing open"}${ps.length ? ` · ${ps.length} parent${ps.length === 1 ? "" : "s"}` : ""}</span></div>${rows.length ? `<div class="items">${rows.join("")}</div>` : ""}</div>`;
+    };
+    if (!areaIds.length && !open.length && !heads.length) return sinceBox() + `<div class="later">Nothing planned yet. Claude seeds the first plan: each big piece of work becomes a parent item in its area, with its tasks under it.</div>` + historySection() + laterSection();
+    return sinceBox() + upNext()
+      + `<h3 class="areash">Areas <span>never close · open work in each; a parent shows its tasks' progress</span></h3>`
+      + A.map(a => areaBox(a.h.id, a.h.name || a.h.id, "", bullets(a.body, "What's in it").join(" · "))).join("")
+      + extra.map(a => areaBox(a, a)).join("")
+      + areaBox("—", "No area yet", "noarea")
+      + laterSection() + historySection();
   }
   function laterSection() {
     const lat = I.filter(i => i.h.status === "later");
@@ -1177,7 +1203,6 @@
   }
   function editForm(i, compact) {
     const sel = (k, opts, v) => `<select data-f="${k}">${opts.map(o => `<option value="${o}" ${o === (v || "") ? "selected" : ""}>${o || "—"}</option>`).join("")}</select>`;
-    const ms = M.map(m => m.h.id).join(", ");
     return `<form class="ef" data-edit="${esc(i.h.id)}">
       <label>Title<input data-f="title" value="${esc(i.h.title)}"></label>
       <div class="efr"><label>Type${sel("type", ["bug", "feature", "task"], i.h.type)}</label>
@@ -1185,7 +1210,7 @@
         <label>Priority${sel("priority", ["", "high", "medium", "low"], i.h.priority || i.h.suggest_priority)}</label>
         <label>Effort${sel("effort", ["", "S", "M", "L"], i.h.effort)}</label>
         ${A.length || i.h.area ? `<label>Area<select data-f="area">${["", ...new Set([...A.map(a => a.h.id), ...(i.h.area ? [i.h.area] : [])])].map(o => `<option value="${esc(o)}" ${o === (i.h.area || i.h.suggest_area || "") ? "selected" : ""}>${o ? esc(areaName(o)) : "—"}</option>`).join("")}</select></label>` : ""}</div>
-      <label>Links <small>milestones ${esc(ms)} · requirements like R2.2</small><input data-f="links" value="${esc(i.h.links || i.h.suggest_links || "")}" placeholder="M1, R2.2"></label>
+      <label>Links <small>requirements like R2.2, other items</small><input data-f="links" value="${esc(i.h.links || i.h.suggest_links || "")}" placeholder="R2.2"></label>
       <div class="efb"><button class="btn primary">Save</button>${compact ? `<button class="btn" data-plan title="Save, and move it to planned">Save &amp; plan</button>` : ""}<button type="button" class="btn" data-cancel>Cancel</button></div></form>`;
   }
   /* Claude's own calls and lessons (TASK-017): proposed decisions wait in Needs you until you OK them */
