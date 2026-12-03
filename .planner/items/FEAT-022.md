@@ -2,7 +2,7 @@
 id: FEAT-022
 type: feature
 title: Drop milestones: work is grouped by area, big features become parent items
-status: doing
+status: done
 source: you
 created: 2026-12-02
 round: FEAT-022-plan.html
@@ -37,9 +37,25 @@ From round FEAT-022-plan.html:
 - [ ] The docs (SKILL.md, tracker.md, rounds.md) describe areas and parent items only
 - [ ] Done when: no planning command asks for or writes a milestone; the Tracker shows areas with M1/M2 only under History; the docs describe areas and parent items only; a big feature's plan approves into a parent with tasks; a new project's first build works without milestones
 
+## Summary
+- Planning no longer uses milestones. Approving a big feature's plan (`plan-feature --split`) makes it a parent item in its area, with each build line as a planned child task. A new project's first plan (`seed --plan`) does the same for each big piece of work. `plan-change` is retired.
+- The roadmap shows each area with its open work. A parent appears once, with a progress bar, and its tasks are folded under it. M1, M2 and the old plan changes show only in a folded History box at the bottom. The Links field no longer offers milestones, and a project with no milestones loads fine.
+- Plan pages tag a parent ticket "parent · N tasks" and group "Where they land" by area. The milestone tags and the milestone diff are gone.
+- The docs describe only areas and parent items. Old milestones and plan changes are described as read-only history.
+
+## Evidence
+- A fresh project with `init` then `seed --plan` (3 areas, 3 pieces): 2 parents and 4 planned tasks, no milestones folder. A rerun adds nothing.
+- `plan-feature --split` on an inbox feature: it becomes a parent with 2 child tasks in its area. A rerun keeps it as is.
+- `--milestone` is rejected as an unknown option, and `plan-change` prints its retired message.
+- The Tracker on a copy of this project's data plus a test parent with 3 tasks: the parent appears once, with its tasks under it; M1, M2 and PC-001…006 only under History; 0 script errors.
+- The FEAT-022, FEAT-016 and first project plan pages rebuilt with the new round.html: 0 script errors. A parent ticket shows "parent · 3 tasks" and no diff.
+
+**To check:** open the roadmap. Each area should show its open work, and M1/M2 should appear only under History at the bottom.
+
 ## History
 - 2026-12-02 20:39 made from your answer in FEAT-019's round 3 ("two items"); in the inbox
 - 2026-12-02 20:57 you pressed Propose a fix on this feature; as you decided in BUG-032 (features get a plan), Claude drafted the plan page FEAT-022-plan straight away, no questions
 - 2026-12-02 21:02 planned through round FEAT-022-plan.html (you approved the plan): area features, 6 build line(s) as its checklist; no milestone change
 - 2026-12-02 21:03 you pressed Start (in parallel with FEAT-019)
 - 2026-12-02 21:03 you asked for it in parallel with FEAT-019; Claude started it in its own worktree on item/FEAT-022-drop-milestones-work-is-groupe
+- 2026-12-02 22:27 Claude built it (in its worktree); done, waiting for your review. Merge after FEAT-019, before FEAT-021
