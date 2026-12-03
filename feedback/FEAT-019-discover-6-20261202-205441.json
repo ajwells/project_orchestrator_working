@@ -1,0 +1,22 @@
+{
+  "pb": {},
+  "pbfix": {},
+  "a": {
+    "q1": "provide a mockup of living to confirm"
+  },
+  "chips": {
+    "q2": [
+      "stay"
+    ],
+    "q1": [
+      "living"
+    ]
+  },
+  "next": "ask",
+  "flag": {},
+  "fnote": {},
+  "rank": {},
+  "pairs": {},
+  "explain": {},
+  "xpending": {}
+}
