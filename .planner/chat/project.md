@@ -167,3 +167,9 @@ It's easy to share. The whole skill is the one folder `skill/planner/` (SKILL.md
 **Before sharing, a few things are worth tidying.** This repo also holds this project's own `.planner/`, `mockups/` and `feedback/`. Those are your data, so share only `skill/planner`, not the whole repo. A short README (what it is, the requirements, how to start) would help, and the skill has none yet.
 
 This repo has no git remote yet, so nothing has been shared. If you'd like, I can make an item to package it, with the README and the plugin manifest. Say so here.
+
+## you · 2026-12-02 18:38
+make an item to package it with readme and plugin manifest
+
+## Claude · 2026-12-02 18:38
+Done: it's **FEAT-021**, "Package the skill to share: a README and a plugin manifest", and it's in the inbox. Triage suggests the other area, medium priority. The open questions are on the item: this repo or a separate one, the name and version, which screenshots, and how much the README covers. **Run a discovery round** on its card asks them.
