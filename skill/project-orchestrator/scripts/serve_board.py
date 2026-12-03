@@ -9,7 +9,7 @@ Two commands, both run by Claude as background tasks:
            GET  /__ping                    -> {"ok": true, "live": true}
            POST /__feedback  {board, text, state}
                 writes <out>/<board>-<ts>.md + .json and an event file; with --orchestrator it also
-                logs the answers as decisions in <planner>/decisions (orchestrator.py log-round)
+                logs the answers as decisions in <orchestrator>/decisions (orchestrator.py log-round)
            POST /__explain   {board, qid, question, level, state}
                 writes an event file and returns {"ok": true, "id": ...};
                 Claude answers by writing <out>/explain/<id>.html
@@ -27,8 +27,8 @@ Two commands, both run by Claude as background tasks:
                 user pasted or dropped; PNG or JPEG only, into .orchestrator/shots/<ID>/ only, up to 5 MB
            POST /__fs/write {path, text}   -> writes inside .orchestrator only
            POST /__planner_event {event, item, note} -> an event that wakes Claude, or, when no session
-                is listening, a request in <planner>/queue that the next session's `wait` runs first
-                (folder-mode pages write <planner>/events/*.json instead; wait --orchestrator picks those up)
+                is listening, a request in <orchestrator>/queue that the next session's `wait` runs first
+                (folder-mode pages write <orchestrator>/events/*.json instead; wait --orchestrator picks those up)
 
   wait   Blocks until new event files appear in <out>/events, moves them to
          <out>/events/handled/, prints their paths, and exits 0. Exiting is what
@@ -155,7 +155,7 @@ STATUS_LOCK_STALE = 5.0  # s: a lock older than this was left by a crashed write
 
 
 def _status_lock(lock):
-    """Take <planner>/status/claude.lock (created exclusively). True when taken; False if it couldn't
+    """Take <orchestrator>/status/claude.lock (created exclusively). True when taken; False if it couldn't
     be had within ~10 s (the update then goes ahead without it rather than block forever)."""
     end = time.time() + 2 * STATUS_LOCK_STALE
     while True:
@@ -181,7 +181,7 @@ def _status_lock(lock):
 
 
 def update_status(planner, change):
-    """BUG-016: the one way every writer updates <planner>/status/claude.json. Under a short lock
+    """BUG-016: the one way every writer updates <orchestrator>/status/claude.json. Under a short lock
     (status/claude.lock): read the file, `change(st)` it in place (return False to leave it as it
     was), write it to a unique temp file and replace, retrying while Windows says it's in use.
     Returns the new status. Raises only if the replace still fails after the retries."""
@@ -229,7 +229,7 @@ def set_status(out, board, message, state, nxt=None, reset=False):
 
 
 def log_answers(planner, feedback_md, pages):
-    """T4: log a sent round's answers as decisions in <planner>/decisions (orchestrator.py log_round).
+    """T4: log a sent round's answers as decisions in <orchestrator>/decisions (orchestrator.py log_round).
     Never lets a problem here break the send: returns the new IDs, or [] on any error."""
     if not planner:
         return []
@@ -447,7 +447,7 @@ def serve(args):
 
 
 def claude_status(planner, **fields):
-    """Write <planner>/status/claude.json so the Tracker can show whether Claude is listening."""
+    """Write <orchestrator>/status/claude.json so the Tracker can show whether Claude is listening."""
     if not planner:
         return
     update_status(planner, lambda st: st.update(fields, heartbeat=int(time.time() * 1000)))
@@ -497,8 +497,8 @@ def wait(args):
             else:
                 waiter_status(planner, state="listening", step="", item="")
             beat = time.time()
-        # folder-mode pages (no server) drop their events into <planner>/events; requests made while
-        # no session was listening wait in <planner>/queue. Both are handed to Claude here, oldest first.
+        # folder-mode pages (no server) drop their events into <orchestrator>/events; requests made while
+        # no session was listening wait in <orchestrator>/queue. Both are handed to Claude here, oldest first.
         for sub in ("queue", "events"):
             src = os.path.join(planner, sub) if planner else None
             if src and os.path.isdir(src):

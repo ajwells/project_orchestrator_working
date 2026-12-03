@@ -1,5 +1,5 @@
 ---
-name: planner
+name: project-orchestrator
 description: Visual, discovery-first planning and project tracking in local web pages instead of terminal text. Use this whenever the user wants to plan software (a new project, a feature, a redesign), asks for a plan or design, enters or mentions plan mode, wants requirements or a roadmap, or wants to track bugs, features, issues or tasks for a project in progress, even if they don't name it (e.g. "start project orchestrator"). Claude asks in short visual rounds (playback ✓/✕, 2–4 questions, examples and sketches), the user answers in the browser and presses Send, and nothing gets built until the user approves the plan.
 ---
 

@@ -801,7 +801,7 @@ STATUS_LOCK_STALE = 5.0  # s: a lock older than this was left by a crashed write
 
 
 def _status_lock(lock):
-    """Take <planner>/status/claude.lock (created exclusively). True when taken; False if it couldn't
+    """Take <orchestrator>/status/claude.lock (created exclusively). True when taken; False if it couldn't
     be had within ~10 s (the update then goes ahead without it rather than block forever)."""
     end = time.time() + 2 * STATUS_LOCK_STALE
     while True:
@@ -827,7 +827,7 @@ def _status_lock(lock):
 
 
 def update_status(planner, change):
-    """BUG-016: the one way every writer updates <planner>/status/claude.json (as in serve_board.py).
+    """BUG-016: the one way every writer updates <orchestrator>/status/claude.json (as in serve_board.py).
     Under a short lock (status/claude.lock): read the file, `change(st)` it in place (return False to
     leave it as it was), write it to a unique temp file and replace, retrying while Windows says it's
     in use. Returns the new status. Raises only if the replace still fails after the retries."""
