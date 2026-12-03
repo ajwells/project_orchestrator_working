@@ -1,15 +1,13 @@
 ---
 id: FEAT-021
 type: feature
-title: Package the skill to share: a README and a plugin manifest
-status: inbox
+title: Package the skill to share as project-orchestrator
+status: planned
 source: you
 created: 2026-12-02
-suggest_area: other
-suggest_priority: medium
-suggest_type: feature
-suggest_why: It's packaging, not part of the Tracker or the rounds, so it goes in other. Medium: nothing is broken, but it's what lets anyone else use the skill.
-round: FEAT-021-plan.html
+round: FEAT-021-plan-2.html
+area: other
+rank: 1
 ---
 
 ## What it is
@@ -28,9 +26,20 @@ From your project chat (2026-12-02 18:35 "how can I share this skill with others
 
 Note: there's no git remote yet, so publishing needs one (you'd create it; I won't push without asking).
 
+## What gets built
+From round FEAT-021-plan-2.html:
+- [ ] Rename to project-orchestrator everywhere: the skill (SKILL.md name and wording), the scripts (planner.py → orchestrator.py), page titles, and each project's folder (.planner/ → .orchestrator/)
+- [ ] A one-time move command for existing projects (moves .planner/ to .orchestrator/ and fixes the paths inside); run it on this project
+- [ ] One command builds the package folder: .claude-plugin/plugin.json and marketplace.json (name project-orchestrator, version 0.1.0), skills/project-orchestrator/, README.md, and nothing from this project's data
+- [ ] The README: what it is, what you need, the 3 ways to install, how to start, a short tour of the Tracker's buttons, screenshots of the Tracker and a round, and how it stores things
+- [ ] Done when: a fresh folder with only the package installs and starts it; the README alone is enough to get going; none of this project's data is in the package; one command rebuilds the package
+
 ## History
 - 2026-12-02 18:38 made from your project chat; in the inbox
 - 2026-12-02 20:40 Claude made discovery round 1 (FEAT-021-discover): which repo, name and version, README contents, done-when
 - 2026-12-02 20:50 you answered round 1 (separate repo, all 7 README parts, 4 done-when lines; D-132..D-135) and asked for a new name; Claude made round 2 (FEAT-021-discover-2)
 - 2026-12-02 20:54 you answered round 2: rename everything with a move for old projects (D-139), and suggested 'Claude Code Project Orchestrator'; Claude made round 3 (FEAT-021-discover-3)
 - 2026-12-02 20:56 you answered round 3 (project-orchestrator, D-142) and chose Propose the plan; Claude made the plan page FEAT-021-plan
+- 2026-12-02 20:59 you asked on the plan page how the marketplace finds the skill; Claude answered it on a revised plan page (FEAT-021-plan-2), plan unchanged
+- 2026-12-02 21:00 planned through round FEAT-021-plan-2.html (you approved the plan): area other, 5 build line(s) as its checklist; no milestone change
+- 2026-12-02 21:01 you pressed Start

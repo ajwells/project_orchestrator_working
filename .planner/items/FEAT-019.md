@@ -1,15 +1,13 @@
 ---
 id: FEAT-019
 type: feature
-title: The Plan tab shows the plan as it stands now
-status: inbox
+title: The Plan tab shows one living plan
+status: planned
 source: you
 created: 2026-12-02
-suggest_area: features
-suggest_priority: medium
-suggest_type: feature
-suggest_why: It's a Tracker page, so it goes in features. Medium: the Plan tab is one of the four tabs, and today it mostly shows history (a stale link, approved changes), so you can't read the current plan there.
-round: FEAT-019-discover-7.html
+round: FEAT-019-plan.html
+area: features
+rank: 2
 ---
 
 ## What it is
@@ -30,6 +28,15 @@ From your project chat (2026-12-02 17:25: "should the plan page just show the fi
 
 Open questions for a discovery round: what "next" means per area (ranked planned items?), whether milestones and areas sit side by side or stacked, and where the settings go.
 
+## What gets built
+From round FEAT-019-plan.html:
+- [ ] Approving a plan page also saves what it shows (its decisions, result and tickets) to .planner/plans/<ID>.json, so the Tracker can show it; the project's own plan (vision, defaults, risks) is saved the same way
+- [ ] The Plan tab: the project's plan on top (vision, defaults, risks), then each area with its approved feature plans, each shown as its plan page shows it (decisions, result, ticket), folded except the newest
+- [ ] Built features stay in the plan, marked built ✓; no progress ticks
+- [ ] History at the bottom: the first build (M1, T0–T6), the approved plan changes and the old project plan pages; the stale track-plan-2 link goes
+- [ ] This project's existing approved plans (FEAT-017, FEAT-018, and the first project plan's vision, defaults and risks) are saved once so the tab isn't empty
+- [ ] Done when (Claude's picks; you skipped this question): the tab shows the project's plan then each area's approved plans; approving a plan adds it by itself; each plan shows as its plan page does; built features stay, marked ✓; the old plan and plan changes are under History
+
 ## History
 - 2026-12-02 18:32 made from your project chat ("make an item"); in the inbox
 - 2026-12-02 18:36 Claude made discovery round 1 (FEAT-019-discover): layout, what 'next' means, what happens to today's parts, done-when
@@ -40,3 +47,6 @@ Open questions for a discovery round: what "next" means per area (ranked planned
 - 2026-12-02 20:46 you answered round 4: keep the Plan tab as a summary showing the final approved plan (your note), requirements optional, parent items nested (D-129..D-131); Claude made round 5 (FEAT-019-discover-5)
 - 2026-12-02 20:53 you answered round 5 with two notes (project plan vs feature plans; show the whole plan, no progress); Claude made round 6 (FEAT-019-discover-6)
 - 2026-12-02 20:56 you answered round 6: one living plan, finished parts stay (D-140, D-141), and asked for a mockup; Claude made round 7 with it (FEAT-019-discover-7, FEAT-019-mock-living)
+- 2026-12-02 21:00 you confirmed the mockup (D-143) and chose Propose the plan; Claude made the plan page FEAT-019-plan (done-when: Claude's picks, the question was skipped)
+- 2026-12-02 21:01 planned through round FEAT-019-plan.html (you approved the plan): area features, 6 build line(s) as its checklist; no milestone change
+- 2026-12-02 21:01 you pressed Start
