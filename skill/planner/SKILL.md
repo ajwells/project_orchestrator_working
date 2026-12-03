@@ -34,7 +34,7 @@ the calls themselves.
 
 Stages: **Discover** (questions) → **Explore** (concrete options side by side, your pick
 marked but never pre-selected) → **Plan** (requirements, architecture, roadmap, defaults,
-risks, open decisions; every item flaggable) → **Build** (tracked in the Tracker).
+risks, open decisions; every item flaggable). Then it's built and tracked in the Tracker, not on round pages: a round's timeline ends at Plan.
 
 ## Setting up (once per project)
 

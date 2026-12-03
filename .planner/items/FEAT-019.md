@@ -1,0 +1,36 @@
+---
+id: FEAT-019
+type: feature
+title: The Plan tab shows the plan as it stands now
+status: inbox
+source: you
+created: 2026-12-02
+suggest_area: features
+suggest_priority: medium
+suggest_type: feature
+suggest_why: It's a Tracker page, so it goes in features. Medium: the Plan tab is one of the four tabs, and today it mostly shows history (a stale link, approved changes), so you can't read the current plan there.
+round: FEAT-019-discover-2.html
+---
+
+## What it is
+The Tracker's **Plan** tab mostly shows history today:
+- a link to `/track-plan-2.html`, a round page from the first T0–T6 planning, now out of date;
+- the plan changes, all 6 already approved;
+- the read-order setting;
+- the milestones in brief, with nothing about the areas.
+
+Make it **the plan as it stands now**, in one view:
+- the open milestones, with their goal ("Done when") and progress;
+- each area, with what's open and what's next;
+- a plan change on top only while one is waiting for your approval;
+- approved changes and closed milestones folded under "History";
+- the stale link replaced by this view, and the read-order setting moved to a small settings corner.
+
+From your project chat (2026-12-02 17:25: "should the plan page just show the final approved plan? It doesn't really seem useful currently", then "make an item" at 18:32).
+
+Open questions for a discovery round: what "next" means per area (ranked planned items?), whether milestones and areas sit side by side or stacked, and where the settings go.
+
+## History
+- 2026-12-02 18:32 made from your project chat ("make an item"); in the inbox
+- 2026-12-02 18:36 Claude made discovery round 1 (FEAT-019-discover): layout, what 'next' means, what happens to today's parts, done-when
+- 2026-12-02 20:33 you sent round 1 with no choices and asked "are milestones really needed?"; Claude made round 2 (FEAT-019-discover-2) starting from that

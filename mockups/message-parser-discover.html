@@ -48,7 +48,7 @@
   /* intro */
   .intro h1 { font: 700 54px/1.05 var(--hand); margin: 0 0 6px; }
   .intro .sub { font: 17px/1.4 var(--hand); margin: 0 0 18px; color: var(--muted); }
-  .stepper { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-bottom: 18px; }
+  .stepper { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 18px; }
   .step { border: 2px solid var(--panel-line); border-radius: 10px; padding: 8px 10px; opacity: .6; }
   .step b { display: inline-grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; background: var(--panel-line); color: var(--ink); font-size: 13px; margin-right: 6px; }
   .step span { font: 700 15px var(--hand); }
@@ -195,7 +195,7 @@
 
 <div id="toolbar" class="panel">
   <span class="ttl" id="tbTitle"></span>
-  <span class="stage">Stage 1 of 4 · Discover</span>
+  <span class="stage">Stage 1 of 3 · Discover</span>
   <button class="tb" id="prev" title="Previous section (←)">◀</button>
   <select class="tb" id="jump"></select>
   <button class="tb" id="next" title="Next section (→)">▶</button>
@@ -405,8 +405,7 @@ const DATA = {
       <div class="stepper">
         <div class="step on"><b>1</b><span>Discover</span><small>what &amp; why · you are here</small></div>
         <div class="step"><b>2</b><span>Explore</span><small>compare approaches where it matters</small></div>
-        <div class="step"><b>3</b><span>Plan</span><small>milestones, tasks, tests</small></div>
-        <div class="step"><b>4</b><span>Build</span><small>implement, step by step</small></div></div>
+        <div class="step"><b>3</b><span>Plan</span><small>milestones, tasks, tests</small></div></div>
       <div class="howto"><b>This is a working session, not a plan.</b> Nothing has been decided.
         <ul><li><span class="demo-dashed">Dashed notes</span> are my guesses. Keep or dismiss them, or click the text to rewrite it.</li>
         <li>Skip anything you're unsure about. A question left unanswered tells me something too.</li>

@@ -144,3 +144,32 @@ What I'd make it, if you want it: **the plan as it stands now**, in one view.
 - The stale track-plan-2 link replaced by that view itself. The read-order setting moves to a small settings corner.
 
 I haven't changed anything. Say "make it an item" and I'll add it to the inbox, and you can run a discovery round on it.
+
+## you · 2026-12-02 18:32
+make an item
+
+## Claude · 2026-12-02 18:32
+Done: it's **FEAT-019**, "The Plan tab shows the plan as it stands now", and it's in the inbox. Triage suggests the features area and medium priority. **Run a discovery round** is on its card. The open questions are what "next" means per area, the layout of milestones and areas, and where the settings go.
+
+## you · 2026-12-02 18:35
+how can I share this skill with others?
+
+## Claude · 2026-12-02 18:35
+It's easy to share. The whole skill is the one folder `skill/planner/` (SKILL.md, references, scripts, assets). There are no hardcoded paths to your machine, and the scripts use only Python's standard library, so there's nothing to install.
+
+**What someone needs:** Claude Code, Python 3, and a browser. It won't work in the claude.ai chat app: the Tracker and round pages need the local server, and they need Claude reading and writing the project's files.
+
+**Three ways, simplest first:**
+1. **Send the folder.** Zip `skill/planner`. They unzip it to `~/.claude/skills/planner/`, so it works in all their projects, or to `<their repo>/.claude/skills/planner/`, so it works just in that repo. Then they restart Claude Code and say "start planning skill" (or ask for a plan).
+2. **Share it with a team through a repo.** Commit it under `.claude/skills/planner/` in a shared repo, and everyone who opens that repo in Claude Code gets it. Updates come with `git pull`.
+3. **Publish it as a plugin.** Put it in a GitHub repo with a small plugin manifest (`.claude-plugin/plugin.json` plus a marketplace file). People then add it with `/plugin marketplace add <you>/<repo>` and `/plugin install planner`. This is the tidiest for strangers, and they get updates.
+
+**Before sharing, a few things are worth tidying.** This repo also holds this project's own `.planner/`, `mockups/` and `feedback/`. Those are your data, so share only `skill/planner`, not the whole repo. A short README (what it is, the requirements, how to start) would help, and the skill has none yet.
+
+This repo has no git remote yet, so nothing has been shared. If you'd like, I can make an item to package it, with the README and the plugin manifest. Say so here.
+
+## you · 2026-12-02 18:38
+make an item to package it with readme and plugin manifest
+
+## Claude · 2026-12-02 18:38
+Done: it's **FEAT-021**, "Package the skill to share: a README and a plugin manifest", and it's in the inbox. Triage suggests the other area, medium priority. The open questions are on the item: this repo or a separate one, the name and version, which screenshots, and how much the README covers. **Run a discovery round** on its card asks them.

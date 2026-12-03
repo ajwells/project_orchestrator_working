@@ -227,7 +227,7 @@ project's shape: built in the first long discovery, and after that it only chang
    `<ID>-discover.html`), and link it from the item: `round: <ID>-discover.html` in the header, plus a
    history line. Tell the user in a line or two where the round is.
    A discovery round's choices are `nextOptions: [["ask", "Keep asking", "…"], ["plan", "Propose the plan", "…"]]`, and
-   it shows no plan. Name the round's stages `Discover` → `Plan` (note: "you approve it") → `Build`.
+   it shows no plan. Name the round's stages `Discover` → `Plan` (note: "you approve it"). No Build stage: building is tracked in the Tracker (FEAT-018).
    Always set `round:` on the item as soon as a round is ready, including a follow-up round (`<ID>-discover-2.html`, …): the newest round wins, and the page's "Open the discovery round" link and waiting line go by it.
 2. **When a discovery round is sent** (`feedback-<ID>-discover…`): handle it as any sent round (status messages
    while you work). Then go by its `## Next step` line: only `PROPOSE THE PLAN` leads on; anything else means

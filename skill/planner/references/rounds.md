@@ -128,9 +128,10 @@ Every page shows where the project is. List every round so far, including this o
 timeline: { stages: [
   { name: "Discover", note: "what & why", rounds: [{ id: "track-d1", page: "track-d1.html", topic: "What tracking means" }] },
   { name: "Explore", note: "design options", rounds: [] },
-  { name: "Plan", note: "you start it", rounds: [] },
-  { name: "Build", note: "", rounds: [] } ] }
+  { name: "Plan", note: "you start it", rounds: [] } ] }
 ```
+
+The timeline ends at Plan: there's no Build stage. Building happens in the Tracker (▶ Start, its live steps, review), not on round pages (FEAT-018).
 
 A round the user skipped questions in gets `skipped: true`.
 
