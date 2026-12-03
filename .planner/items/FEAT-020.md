@@ -2,7 +2,7 @@
 id: FEAT-020
 type: feature
 title: current task is unselectable in claude status bar if only one task is occuring
-status: done
+status: verified
 source: you
 created: 2026-12-02
 suggest_area: triage
@@ -11,7 +11,6 @@ suggest_type: bug
 suggest_why: It's the Claude strip at the top of the Tracker, which goes with Needs you and triage. It's really a bug: with 2+ tasks each one opens on click, with 1 it doesn't. Low: the item is one click away in the Board or Needs you, so it's an inconvenience, not a blocker.
 round: FEAT-020-discover.html
 approved: Proposed fix · 2026-12-02 18:36
-rank: 1
 branch: item/FEAT-020-strip-one-task-link
 base: main
 ---
@@ -67,3 +66,4 @@ base: main
 - 2026-12-02 20:33 you approved Claude's fix (Proposed fix · 2026-12-02 18:36)
 - 2026-12-02 20:34 Claude started it (you approved the fix) on item/FEAT-020-strip-one-task-link, built on FEAT-018 (not merged yet)
 - 2026-12-02 20:38 Claude built it; done, waiting for your review
+- 2026-12-02 20:43 you verified it
