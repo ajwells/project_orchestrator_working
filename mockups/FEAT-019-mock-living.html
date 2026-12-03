@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Mockup · FEAT-019 · the Plan tab as one living plan</title>
+<style>
+  :root { --bg:#141416; --card:#1d1d20; --line:#2e2e33; --fg:#e8e8ea; --dim:#9a9aa3; --accent:#7c8cff; --ok:#3fa46a; --ui: system-ui, -apple-system, "Segoe UI", sans-serif; }
+  * { box-sizing: border-box; } body { margin:0; background:var(--bg); color:var(--fg); font:14px/1.5 var(--ui); }
+  .top { display:flex; gap:8px; align-items:center; padding:14px 28px; border-bottom:1px solid var(--line); }
+  .top b { font-size:16px; margin-right:14px; } .tab { padding:5px 12px; border-radius:8px; color:var(--dim); } .tab.on { background:var(--card); color:var(--fg); border:1px solid var(--line); }
+  .mock { margin-left:auto; font-size:12px; color:#e0b050; border:1px dashed #e0b050; border-radius:999px; padding:2px 10px; }
+  main { max-width:980px; margin:22px auto; padding:0 24px; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:16px 20px; margin-bottom:14px; }
+  h2 { margin:0 0 4px; font-size:19px; } h3 { margin:0; font-size:15px; } .dim { color:var(--dim); font-size:12.5px; }
+  .vision { font-size:15px; margin:8px 0 12px; }
+  .two { display:grid; grid-template-columns:1fr 1fr; gap:14px; } ul { margin:6px 0 0; padding-left:18px; } li { margin:2px 0; font-size:13px; }
+  .k { font:600 11px ui-monospace, monospace; color:var(--accent); margin-right:4px; }
+  .area { border-left:3px solid var(--accent); }
+  .ah { display:flex; align-items:baseline; gap:10px; margin-bottom:8px; } .ah .n { font-size:12px; color:var(--dim); }
+  details.plan { border:1px solid color-mix(in srgb, var(--ok) 45%, var(--line)); background:color-mix(in srgb, var(--ok) 6%, var(--card)); border-radius:10px; padding:10px 14px; margin:8px 0; }
+  details.plan summary { cursor:pointer; list-style:none; display:flex; gap:8px; align-items:baseline; } details.plan summary::-webkit-details-marker { display:none; }
+  .id { font:600 12px ui-monospace, monospace; color:var(--ok); } .st { font-size:11.5px; color:var(--dim); margin-left:auto; } .built { color:var(--ok); }
+  .sec { font:600 11px var(--ui); letter-spacing:.06em; text-transform:uppercase; color:var(--dim); margin:12px 0 4px; }
+  .dec { display:flex; justify-content:space-between; gap:12px; font-size:13px; padding:4px 0; border-bottom:1px solid var(--line); } .dec:last-child { border:0; } .dec a { color:var(--accent); font:12px ui-monospace, monospace; }
+  .strip { display:grid; gap:5px; font-size:11px; margin:4px 0; } .sc { border:1px solid var(--line); border-radius:6px; padding:4px 8px; } .sc.live { border-color:var(--accent); }
+  .tk { border:1px solid var(--line); border-radius:8px; padding:8px 10px; font-size:13px; } .tk ul { list-style:none; padding-left:4px; } .tk li { color:var(--dim); font-size:12.5px; }
+  .none { color:var(--dim); font-size:13px; font-style:italic; }
+  details.hist { margin-top:6px; } details.hist summary { cursor:pointer; color:var(--dim); font-size:13px; }
+</style></head>
+<body>
+<div class="top"><b>Planner</b><span class="tab on">Plan</span><span class="tab">Tracker</span><span class="tab">Decisions</span><span class="tab">Ask Claude</span><span class="mock">MOCKUP · FEAT-019</span></div>
+<main>
+  <div class="card">
+    <h2>The plan</h2>
+    <div class="dim">One living plan: the project's own plan on top, then every approved feature plan under its area. Approving a plan adds it here.</div>
+    <div class="vision">One local page per repo where you plan a project, see where it stands, and hand work to Claude with a button, while every call stays yours and every item, decision and change lives in git beside the code.</div>
+    <div class="two">
+      <div><div class="sec">Defaults</div><ul>
+        <li><span class="k">D1</span>Nothing to install: plain HTML / JS / CSS; the server is stdlib Python</li>
+        <li><span class="k">D2</span>The page gets data from the server and re-renders live</li>
+        <li><span class="k">D3</span>Item IDs count per type (BUG-014, FEAT-018, TASK-004)</li>
+        <li><span class="dim">+ 4 more ▸</span></li></ul></div>
+      <div><div class="sec">Risks</div><ul>
+        <li><span class="k">K1</span>Item files and the page drift → files are the source of truth</li>
+        <li><span class="k">K2</span>Merging from the page hits conflicts → Merge &amp; done refuses on conflict</li>
+        <li><span class="k">K3</span>Many small decision files become noise → grouped by area</li>
+        <li><span class="dim">+ 1 more ▸</span></li></ul></div>
+    </div>
+  </div>
+
+  <div class="card area">
+    <div class="ah"><h3>Features</h3><span class="n">discovery, plan pages, plan changes · 2 approved plans</span></div>
+    <details class="plan" open>
+      <summary><span class="id">FEAT-018</span><b>Remove the Build stage from the rounds</b><span class="st built">approved 2 Dec · built ✓</span></summary>
+      <div class="sec">Design decisions</div>
+      <div class="dec"><span>Restart: drop the embedded build view and remove the Build stage from the rounds</span><a>note, round 3</a></div>
+      <div class="dec"><span>No round has a Build stage, item or project</span><a>D-122</a></div>
+      <div class="dec"><span>The 36 round pages already made are rebuilt without it</span><a>D-121</a></div>
+      <div class="dec"><span>The two older hand-made pages get the Build step removed by hand</span><a>D-124</a></div>
+      <div class="sec">The result</div>
+      <div class="strip" style="grid-template-columns:1fr 1fr"><div class="sc">1 · Discover</div><div class="sc live">2 · Plan</div></div>
+      <div class="strip" style="grid-template-columns:1fr 1fr 1fr"><div class="sc">1 · Discover</div><div class="sc">2 · Explore</div><div class="sc live">3 · Plan</div></div>
+      <div class="sec">The ticket</div>
+      <div class="tk"><span class="id">FEAT-018</span> Remove the Build stage from the rounds
+        <ul><li>☐ rounds.md and tracker.md: a round's timeline ends at Plan</li><li>☐ The 36 round pages are rebuilt without Build; saved answers stay</li><li>☐ message-parser-discover and msgdef-discover-r2: Build step removed by hand</li><li>☐ Done when: no round page shows a Build stage …</li></ul></div>
+    </details>
+    <details class="plan">
+      <summary><span class="id">FEAT-017</span><b>An overview of the whole plan on the plan page</b><span class="st built">approved 2 Dec · built ✓</span></summary>
+    </details>
+  </div>
+
+  <div class="card area">
+    <div class="ah"><h3>Bugs + proof</h3><span class="n">0 approved plans</span></div>
+    <div class="none">No plans here yet: bugs go through a proposed fix, not a plan.</div>
+  </div>
+  <div class="card area">
+    <div class="ah"><h3>Triage + Needs you</h3><span class="n">0 approved plans</span></div>
+    <div class="none">No plans here yet.</div>
+  </div>
+  <div class="card area">
+    <div class="ah"><h3>Starting, branches, merging</h3><span class="n">0 approved plans</span></div>
+    <div class="none">No plans here yet.</div>
+  </div>
+  <div class="card area">
+    <div class="ah"><h3>Everything else</h3><span class="n">0 approved plans</span></div>
+    <div class="none">No plans here yet. FEAT-021 (packaging) lands here once its plan is approved.</div>
+  </div>
+
+  <details class="hist card"><summary>▸ History: the first build (M1, T0–T6), 6 approved plan changes, the old project plan pages</summary></details>
+</main>
+</body></html>

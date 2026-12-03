@@ -1,0 +1,19 @@
+{
+  "pb": {},
+  "pbfix": {},
+  "a": {
+    "q1": "is Claude Code Project Orchestrator or something similar appropriate?"
+  },
+  "chips": {
+    "q2": [
+      "all"
+    ]
+  },
+  "next": "ask",
+  "flag": {},
+  "fnote": {},
+  "rank": {},
+  "pairs": {},
+  "explain": {},
+  "xpending": {}
+}
