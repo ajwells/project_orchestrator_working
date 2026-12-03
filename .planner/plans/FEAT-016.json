@@ -1,0 +1,24 @@
+{
+ "kind": "feature",
+ "id": "FEAT-016",
+ "title": "Areas that never close, milestones that close once",
+ "area": "features",
+ "approved": "2026-12-02 08:18",
+ "page": "FEAT-016-plan.html",
+ "label": "The plan · FEAT-016: areas that never close, milestones that close once",
+ "heard": [
+  "Milestones do two jobs today, so small work keeps reopening closed ones. It splits into Areas, which never close (every item has one), and milestones, goals that close once and hold only big work.",
+  "5 areas, named by a short word: triage (Triage + Needs you), branches (Starting, branches, merging), bugs (Bugs + proof), features (discovery, plan pages, plan changes), other (Everything else, to split later).",
+  "Milestones get M IDs: T0–T6 become one closed M1 First build, and this work is M2. The roadmap shows the current milestone on top, the areas below, and closed milestones folded.",
+  "A new milestone with 3 tasks, each reviewed on its own: areas, the roadmap, then the planning commands and the move."
+ ],
+ "decisions": [],
+ "example": null,
+ "lines": [
+  "New milestone M2 Areas and milestones (plan change PC-006, shown below), with your 5 Done when lines.",
+  "FEAT-016 splits into 3 planned tasks in M2: ① Areas: area files, area: <word> on items, triage suggests one ② Roadmap with areas: the milestone on top, areas below, closed ones folded ③ Planning commands use areas: seed, plan-feature, plan-change, the session summary, and the move of T0–T6 into M1 plus an area on every item",
+  "FEAT-016 itself becomes their heading (split), and the Plan tab's change log gets one line.",
+  "T0–T6 aren't touched by this change: moving them into M1 is task ③'s work, which you'll review."
+ ],
+ "tickets": []
+}

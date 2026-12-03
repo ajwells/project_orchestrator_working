@@ -1,0 +1,58 @@
+{
+ "kind": "feature",
+ "id": "FEAT-021",
+ "title": "Package the skill to share as project-orchestrator",
+ "area": "other",
+ "approved": "2026-12-02 21:00",
+ "page": "FEAT-021-plan-2.html",
+ "label": "The plan · FEAT-021, revised: how the marketplace finds the skill",
+ "heard": [
+  "Through two small files that point to each other. marketplace.json is the list: one entry, project-orchestrator, whose source is the repo itself (\"./\"). plugin.json says what the plugin is (name, version, description).",
+  "Inside a plugin, Claude Code looks for skills in a fixed place: skills/<name>/SKILL.md. So skills/project-orchestrator/SKILL.md is found without being listed anywhere. The scripts and pages it uses sit next to it in that folder.",
+  "So for someone else: /plugin marketplace add <you>/project-orchestrator reads marketplace.json from your GitHub repo; /plugin install project-orchestrator copies the plugin, and the skill is there. I'll check this on a fresh folder as part of the done-when (installs and starts from a clean folder)."
+ ],
+ "decisions": [
+  {
+   "text": "A separate repo with only the skill, laid out as a plugin",
+   "ref": "D-132"
+  },
+  {
+   "text": "Name it project-orchestrator ('Claude Code' left out of the name itself)",
+   "ref": "D-142, D-138"
+  },
+  {
+   "text": "The rename goes everywhere, with a one-time move for existing projects",
+   "ref": "D-139"
+  },
+  {
+   "text": "The README covers all 7 parts you picked",
+   "ref": "D-134"
+  },
+  {
+   "text": "Done when: installs from a fresh folder; the README is enough; no project data; one command rebuilds it",
+   "ref": "D-135"
+  }
+ ],
+ "example": {
+  "title": "The result: the package",
+  "html": "<svg viewBox=\"0 0 760 210\" width=\"100%\" style=\"max-height:230px\"><defs><marker id=\"m21\" viewBox=\"0 0 10 10\" refX=\"9\" refY=\"5\" markerWidth=\"7\" markerHeight=\"7\" orient=\"auto\"><path d=\"M0,0 L10,5 L0,10 z\" fill=\"currentColor\"/></marker></defs>\n<rect x=\"10\" y=\"20\" width=\"200\" height=\"58\" rx=\"8\" fill=\"none\" stroke=\"currentColor\"/><text x=\"22\" y=\"44\" fill=\"currentColor\" font-size=\"13\">/plugin marketplace add</text><text x=\"22\" y=\"64\" fill=\"currentColor\" font-size=\"12\" opacity=\".7\">&lt;you&gt;/project-orchestrator</text>\n<path d=\"M210,49 L278,49\" stroke=\"currentColor\" marker-end=\"url(#m21)\"/>\n<rect x=\"280\" y=\"20\" width=\"220\" height=\"58\" rx=\"8\" fill=\"none\" stroke=\"#7c8cff\"/><text x=\"292\" y=\"44\" fill=\"currentColor\" font-size=\"13\">.claude-plugin/marketplace.json</text><text x=\"292\" y=\"64\" fill=\"currentColor\" font-size=\"12\" opacity=\".7\">project-orchestrator → source \"./\"</text>\n<path d=\"M390,78 L390,118\" stroke=\"currentColor\" marker-end=\"url(#m21)\"/>\n<rect x=\"280\" y=\"120\" width=\"220\" height=\"58\" rx=\"8\" fill=\"none\" stroke=\"#7c8cff\"/><text x=\"292\" y=\"144\" fill=\"currentColor\" font-size=\"13\">.claude-plugin/plugin.json</text><text x=\"292\" y=\"164\" fill=\"currentColor\" font-size=\"12\" opacity=\".7\">name · version 0.1.0 · description</text>\n<path d=\"M500,149 L548,149\" stroke=\"currentColor\" marker-end=\"url(#m21)\"/>\n<rect x=\"550\" y=\"120\" width=\"200\" height=\"58\" rx=\"8\" fill=\"none\" stroke=\"#3fa46a\"/><text x=\"562\" y=\"144\" fill=\"#3fa46a\" font-size=\"13\">skills/project-orchestrator/</text><text x=\"562\" y=\"164\" fill=\"#3fa46a\" font-size=\"12\">SKILL.md · found by its place</text></svg><pre style=\"font-size:12px;margin:0;line-height:1.5\">project-orchestrator/              <- the separate repo (you create it on GitHub and push)\n  .claude-plugin/plugin.json        name: project-orchestrator · version 0.1.0\n  .claude-plugin/marketplace.json\n  skills/project-orchestrator/      <- built from skill/ by one command\n  README.md                         what it is · needs · install · start · tour · screenshots · storage\n</pre><div style=\"font-size:12px;margin-top:8px;opacity:.85\">Someone else: <code>/plugin marketplace add &lt;you&gt;/project-orchestrator</code> then <code>/plugin install project-orchestrator</code>, and \"start project orchestrator\" in their repo.</div>"
+ },
+ "lines": [
+  "FEAT-021 becomes planned in the other area, retitled \"Package the skill to share as project-orchestrator\", with the checklist below.",
+  "Nothing is pushed anywhere: you create the GitHub repo and push when you're ready."
+ ],
+ "tickets": [
+  {
+   "id": "FEAT-021",
+   "title": "Package the skill to share as project-orchestrator",
+   "area": "other",
+   "checklist": [
+    "Rename to project-orchestrator everywhere: the skill (SKILL.md name and wording), the scripts (planner.py → orchestrator.py), page titles, and each project's folder (.planner/ → .orchestrator/)",
+    "A one-time move command for existing projects (moves .planner/ to .orchestrator/ and fixes the paths inside); run it on this project",
+    "One command builds the package folder: .claude-plugin/plugin.json and marketplace.json (name project-orchestrator, version 0.1.0), skills/project-orchestrator/, README.md, and nothing from this project's data",
+    "The README: what it is, what you need, the 3 ways to install, how to start, a short tour of the Tracker's buttons, screenshots of the Tracker and a round, and how it stores things",
+    "Done when: a fresh folder with only the package installs and starts it; the README alone is enough to get going; none of this project's data is in the package; one command rebuilds the package"
+   ]
+  }
+ ]
+}

@@ -2,12 +2,12 @@
 id: FEAT-019
 type: feature
 title: The Plan tab shows one living plan
-status: planned
+status: verified
 source: you
 created: 2026-12-02
 round: FEAT-019-plan.html
 area: features
-rank: 2
+branch: item/FEAT-019-living-plan
 ---
 
 ## What it is
@@ -37,6 +37,20 @@ From round FEAT-019-plan.html:
 - [ ] This project's existing approved plans (FEAT-017, FEAT-018, and the first project plan's vision, defaults and risks) are saved once so the tab isn't empty
 - [ ] Done when (Claude's picks; you skipped this question): the tab shows the project's plan then each area's approved plans; approving a plan adds it by itself; each plan shows as its plan page does; built features stay, marked ✓; the old plan and plan changes are under History
 
+## Summary
+- The Plan tab is now one living plan. The project's own plan is on top: the vision, the defaults and risks (3 shown, the rest behind "more"), and the 32 requirements folded. Under it, every area lists its approved feature plans, each shown the way its plan page showed it: design decisions, the result, what approving wrote, and the ticket.
+- The newest plan is open and the others are folded. Built features stay, marked **built ✓**, with no progress ticks.
+- Approving a plan page now also saves it (`planner.py save-plan` writes `plans/<ID>.json`), so it shows up by itself. I saved this project's 7 approved plans and the first project plan once.
+- The first plan page, the 2 milestones and the 6 plan changes are under **History** at the bottom. Removing milestones elsewhere is FEAT-022's job.
+
+## Evidence
+- Headless test on a copy of this project's data: 8 plans loaded (7 features and the project), sorted into their areas (Bugs + proof 1, Features 5, Everything else 1, the rest "No plans here yet"). The newest, FEAT-022, is open. 4 are marked built (FEAT-014, -016, -017, -018). Clicking a folded one opens it. History reads "the first plan page, 2 milestones, 6 plan changes". 0 script errors.
+  ![The Plan tab: the project's plan, then each area's approved plans](shots/FEAT-019/222418-plan.png)
+- `save-plan` read every plan page, including the hand-written first project plan (unquoted keys, backtick strings), through its JS-literal reader.
+- Older plan pages without decisions or tickets (FEAT-014, -016, -017) show what they settled, the lines, and the item's checklist instead.
+
+**To check:** open the Plan tab. The project's plan should be on top, then the areas, with FEAT-022 open under Features and History folded at the bottom.
+
 ## History
 - 2026-12-02 18:32 made from your project chat ("make an item"); in the inbox
 - 2026-12-02 18:36 Claude made discovery round 1 (FEAT-019-discover): layout, what 'next' means, what happens to today's parts, done-when
@@ -50,3 +64,6 @@ From round FEAT-019-plan.html:
 - 2026-12-02 21:00 you confirmed the mockup (D-143) and chose Propose the plan; Claude made the plan page FEAT-019-plan (done-when: Claude's picks, the question was skipped)
 - 2026-12-02 21:01 planned through round FEAT-019-plan.html (you approved the plan): area features, 6 build line(s) as its checklist; no milestone change
 - 2026-12-02 21:01 you pressed Start
+- 2026-12-02 21:02 Claude started it on item/FEAT-019-living-plan (before FEAT-022: the Plan tab work doesn't need milestones gone first)
+- 2026-12-02 22:24 Claude built it; done, waiting for your review
+- 2026-12-03 05:53 you verified it
