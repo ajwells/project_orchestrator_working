@@ -227,3 +227,12 @@ None did: the two pages have looked alike from the start. When the skill was pac
 - **TASK-031:** the roadmap's area cards.
 
 If you're seeing something new that looks like a round page right now, tell me where and I'll trace it.
+
+## you · 2026-12-03 17:56
+where does the skill live?
+
+## Claude · 2026-12-03 17:56
+In this repo, in the **`skill/planner/`** folder (D:\claude\planning_skill\skill\planner): `SKILL.md`, `scripts/` (planner.py, serve_board.py, build_round.py), `assets/` (this Tracker page and the round page) and `references/` (tracker.md and the rest).
+- **It isn't installed in Claude Code.** It isn't in your skills folder (~/.claude/skills) or in a plugin. Sessions here use it straight from the repo: the start-of-session hook in `.claude/settings.local.json` runs `skill/planner/scripts/planner.py`, and the start note tells Claude to read its tracker.md. Each change you merge to main is live at once, with no reinstall.
+- **After FEAT-021 merges**, the folder is `skill/project-orchestrator/`, and the hooks are rewritten to point there. The project's data moves from `.planner/` to `.orchestrator/`.
+- **For other repos or other people**, FEAT-021 also adds a plugin marketplace. Once this repo is on GitHub: `/plugin marketplace add <github-user>/project-orchestrator` then `/plugin install project-orchestrator@project-orchestrator`, then restart Claude Code. The installed copy then lives in Claude Code's plugins folder.
