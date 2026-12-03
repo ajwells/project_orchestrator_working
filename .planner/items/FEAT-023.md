@@ -2,12 +2,11 @@
 id: FEAT-023
 type: feature
 title: move the settings to a settings menu in the top right of the page
-status: done
+status: verified
 source: you
 created: 2026-12-03
 round: FEAT-023-plan.html
 area: other
-rank: 1
 branch: item/FEAT-023-settings-menu
 ---
 
@@ -38,3 +37,4 @@ From round FEAT-023-plan.html:
 - 2026-12-03 07:43 you pressed Start
 - 2026-12-03 07:44 Claude started it on item/FEAT-023-settings-menu
 - 2026-12-03 07:52 Claude built it; done, waiting for your review
+- 2026-12-03 07:45 you verified it
