@@ -1,0 +1,289 @@
+{
+ "kind": "project",
+ "approved": "2026-11-29 21:27",
+ "page": "track-plan-2.html",
+ "title": "Planner: plan, track and hand work to Claude from one local page",
+ "vision": "One local page per repo where you plan a project, see where it stands, and hand work to Claude with a button, while every call stays yours and every item, decision and change lives in git beside the code.",
+ "defaults": [
+  [
+   "D1",
+   "Nothing to install: plain HTML / JS / CSS, no build step, no CDN; the server (if kept) is stdlib Python"
+  ],
+  [
+   "D2",
+   "The page gets data from the server's JSON API and re-renders live; no page is regenerated per change"
+  ],
+  [
+   "D3",
+   "Item IDs count per type (BUG-014, FEAT-018, TASK-004); decisions are D-001 onwards"
+  ],
+  [
+   "D4",
+   "Branches are named item/<ID>; parallel workers use git worktrees under .planner/worktrees/ (git-ignored)"
+  ],
+  [
+   "D5",
+   "The status strip uses the same status files as these round pages"
+  ],
+  [
+   "D6",
+   "Built inside this planning skill: the round pages and the Tracker share one stylesheet and one server"
+  ],
+  [
+   "D7",
+   "The server, if kept, listens on 127.0.0.1 only and serves all your repos"
+  ]
+ ],
+ "risks": [
+  [
+   "K1",
+   "Item files and the page drift (edited by hand, merge conflicts)",
+   "Files are the source of truth; the page re-reads on change and shows a warning for files it can't parse"
+  ],
+  [
+   "K2",
+   "Merging from the page hits conflicts",
+   "Merge & done refuses on conflict and offers “Ask Claude to resolve” instead of a half-merged state"
+  ],
+  [
+   "K3",
+   "Many small decision files become noise",
+   "Decisions tab groups by area, and sessions read only the top of your order; the rest is searched"
+  ],
+  [
+   "K4",
+   "Claude's suggestions in triage get rubber-stamped",
+   "Each card shows Claude's reason; nothing Claude proposes counts until you accept it"
+  ]
+ ],
+ "requirements": [
+  {
+   "id": "R1",
+   "title": "Items and files",
+   "items": [
+    [
+     "R1.1",
+     "Everything lives in .planner/ in the repo, versioned in git. One project per repo, no external sync",
+     "ok",
+     "rounds 2, 3"
+    ],
+    [
+     "R1.2",
+     "Bugs, features and tasks: basics plus repro, root cause, evidence, commits, related items and an effort guess",
+     "ok",
+     "round 4"
+    ],
+    [
+     "R1.3",
+     "Lifecycle: inbox → planned → doing → done → verified, with full history",
+     "ok",
+     "round 2"
+    ],
+    [
+     "R1.4",
+     "Item files in Markdown with a small header",
+     "ok",
+     "plan draft 1"
+    ],
+    [
+     "R1.5",
+     "Inbox sources: quick-add, dropped logs / captures / screenshots, chat, Claude's own finds, failing tests",
+     "ok",
+     "rounds 1, 2, 6"
+    ]
+   ]
+  },
+  {
+   "id": "R2",
+   "title": "The Tracker page",
+   "items": [
+    [
+     "R2.1",
+     "Three tabs: Plan, Tracker, Decisions",
+     "ok",
+     "Explore 1"
+    ],
+    [
+     "R2.2",
+     "Opens on the roadmap, with Needs you, Board, Requirements and Activity beside it",
+     "ok",
+     "Explore 1, 2"
+    ],
+    [
+     "R2.3",
+     "Needs you: reviews, then decisions to confirm, then triage; card at a time with a table toggle",
+     "ok",
+     "Explore 2"
+    ],
+    [
+     "R2.4",
+     "Items open as a full page (revisit against drawer / expand at the end of T2)",
+     "ok",
+     "Explore 1"
+    ],
+    [
+     "R2.5",
+     "Claude status strip on every tab: step, queue, “since you were last here”",
+     "ok",
+     "Explore 1"
+    ],
+    [
+     "R2.6",
+     "Ordered lists are drag-and-drop; you order the planned column",
+     "ok",
+     "rounds 4, 7"
+    ],
+    [
+     "R2.7",
+     "Works without Claude running: view, quick-add, triage, reorder, merge",
+     "ok",
+     "round 3"
+    ],
+    [
+     "R2.8",
+     "Runs on a small local server that starts with the first session and outlives it",
+     "op",
+     "Q1"
+    ]
+   ]
+  },
+  {
+   "id": "R3",
+   "title": "Handing work to Claude",
+   "items": [
+    [
+     "R3.1",
+     "Seven buttons, built in your order: start, investigate, propose a fix, gather evidence, draft from a log, discovery round, explain",
+     "ok",
+     "rounds 4, 5"
+    ],
+    [
+     "R3.2",
+     "A branch per item; nothing reaches main until you merge",
+     "ok",
+     "round 5"
+    ],
+    [
+     "R3.3",
+     "One worker by default, “Start in parallel” adds a worktree",
+     "ok",
+     "round 5"
+    ],
+    [
+     "R3.4",
+     "Claude takes the top planned item and suggests reorders you accept with a click; it never reorders itself",
+     "ok",
+     "round 4"
+    ],
+    [
+     "R3.5",
+     "Queued requests wait; a SessionStart hook announces them",
+     "ok",
+     "plan draft 1"
+    ],
+    [
+     "R3.6",
+     "Claude keeps a progress note on the item it's working on",
+     "ok",
+     "round 8"
+    ]
+   ]
+  },
+  {
+   "id": "R4",
+   "title": "Review and proof",
+   "items": [
+    [
+     "R4.1",
+     "Review on the item page: summary and evidence first, diff below",
+     "ok",
+     "Explore 2"
+    ],
+    [
+     "R4.2",
+     "Merge & done merges at once; a conflict aborts cleanly and goes to Claude",
+     "ok",
+     "plan draft 1"
+    ],
+    [
+     "R4.3",
+     "Verified needs evidence Claude proposes and you accept (test, capture replay, interop, by hand)",
+     "ok",
+     "round 3"
+    ],
+    [
+     "R4.4",
+     "Failures from tests Claude runs land in the inbox; external CI later",
+     "ok",
+     "round 6"
+    ]
+   ]
+  },
+  {
+   "id": "R5",
+   "title": "Decisions and memory",
+   "items": [
+    [
+     "R5.1",
+     "One file per decision: options, reasons, what it affects, superseded links",
+     "ok",
+     "round 7"
+    ],
+    [
+     "R5.2",
+     "All six kinds logged; yours directly, Claude's choices and bug lessons wait for your OK",
+     "ok",
+     "rounds 7, 8"
+    ],
+    [
+     "R5.3",
+     "Decisions tab grouped by area",
+     "ok",
+     "Explore 2"
+    ],
+    [
+     "R5.4",
+     "New sessions read .planner in your order: queue, plan, in progress, open decisions, gotchas, decisions",
+     "ok",
+     "rounds 7, 8"
+    ],
+    [
+     "R5.5",
+     "Planner round answers become decision files automatically",
+     "dv",
+     "R5.2 applied to these rounds"
+    ]
+   ]
+  },
+  {
+   "id": "R6",
+   "title": "Tracking ↔ the plan",
+   "items": [
+    [
+     "R6.1",
+     "Features take a mini discovery round between inbox and planned",
+     "ok",
+     "round 2"
+    ],
+    [
+     "R6.2",
+     "Accepted features change the plan as a diff you approve; the plan keeps a change log",
+     "ok",
+     "rounds 1, 4"
+    ],
+    [
+     "R6.3",
+     "Only you change what an item links to",
+     "ok",
+     "round 2"
+    ],
+    [
+     "R6.4",
+     "An existing project starts from its plan's milestones and its TODO / FIXME comments",
+     "ok",
+     "round 6"
+    ]
+   ]
+  }
+ ]
+}

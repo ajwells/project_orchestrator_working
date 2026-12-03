@@ -1,0 +1,67 @@
+{
+ "kind": "feature",
+ "id": "FEAT-022",
+ "title": "Drop milestones: work is grouped by area, big features become parent items",
+ "area": "features",
+ "approved": "2026-12-02 21:02",
+ "page": "FEAT-022-plan.html",
+ "label": "The plan · FEAT-022: drop milestones (proposed without questions)",
+ "heard": [
+  "Drop milestones: work is grouped by area only; a big feature becomes a parent item with its tasks (D-125, D-127), decided in FEAT-019's rounds 2–3.",
+  "Parents show with their progress and their tasks folded under them (D-131). M1, M2 and T0–T6 stay as read-only history.",
+  "Parent items already exist in the Tracker (a feature split into tasks closes by itself when its last task is verified, BUG-018), so this reuses them rather than inventing a new kind."
+ ],
+ "decisions": [
+  {
+   "text": "Drop milestones; group work by area only",
+   "ref": "D-125"
+  },
+  {
+   "text": "A separate item from the Plan tab (FEAT-019 builds on this)",
+   "ref": "D-126"
+  },
+  {
+   "text": "A big feature's plan approves into a parent item with child tasks",
+   "ref": "D-127"
+  },
+  {
+   "text": "Parents show with progress, tasks folded under them",
+   "ref": "D-131"
+  },
+  {
+   "text": "Done when: the five lines you picked",
+   "ref": "D-128"
+  },
+  {
+   "text": "Requirements stay optional (only shown when a project has them)",
+   "ref": "D-130"
+  },
+  {
+   "text": "Open decision, my pick: plan changes are retired; the old ones go under History",
+   "ref": "Claude's pick"
+  }
+ ],
+ "example": {
+  "title": "The result: the roadmap with a parent item",
+  "html": "<div style=\"font-size:11px;font-weight:600;margin-bottom:4px;opacity:.8\">The roadmap, after</div><div class=\"mk-card\" style=\"font-size:11.5px;\"><b>features</b> · 3 open</div><div class=\"mk-card\" style=\"font-size:11.5px;margin-left:14px;border-color:#7c8cff\"><b>FEAT-030</b> Sync with the cloud · <span style='opacity:.7'>1 of 3 ✓ ▸</span><br>&nbsp;&nbsp;└ TASK-040 auth ✓ · TASK-041 upload ▶ · TASK-042 conflicts</div><div class=\"mk-card\" style=\"font-size:11.5px;margin-left:14px\">FEAT-019 The Plan tab shows the plan as it stands now</div><div style=\"font-size:11px;opacity:.7;margin-top:6px\">▸ History: M1 First build (T0–T6) · M2 Areas and milestones · 6 plan changes</div>"
+ },
+ "lines": [
+  "FEAT-022 becomes planned in the features area, first in line, with the checklist below.",
+  "Build order to know: FEAT-022, then FEAT-019 (the Plan tab), then FEAT-021 (the rename touches the same files)."
+ ],
+ "tickets": [
+  {
+   "id": "FEAT-022",
+   "title": "Drop milestones: work is grouped by area, big features become parent items",
+   "area": "features",
+   "checklist": [
+    "planner.py: plan-feature writes a big feature as a parent (status: split) with its tasks as child items (part_of:), in its area; no command asks for or writes a milestone (seed, plan-feature, the session summary); plan-change is retired",
+    "A new project's first plan (seed) writes parent items per big piece of work instead of milestones T0…",
+    "The Tracker: the roadmap shows areas, each parent with its progress and its tasks folded under it (D-131); milestones M1/M2 and old plan changes only under History; the item's Links field no longer offers milestones",
+    "The plan page (round.html): tickets show a parent with its tasks; the milestone-file diff is gone",
+    "The docs (SKILL.md, tracker.md, rounds.md) describe areas and parent items only",
+    "Done when: no planning command asks for or writes a milestone; the Tracker shows areas with M1/M2 only under History; the docs describe areas and parent items only; a big feature's plan approves into a parent with tasks; a new project's first build works without milestones"
+   ]
+  }
+ ]
+}

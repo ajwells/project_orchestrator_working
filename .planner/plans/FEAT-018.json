@@ -1,0 +1,60 @@
+{
+ "kind": "feature",
+ "id": "FEAT-018",
+ "title": "Remove the Build stage from the rounds",
+ "area": "features",
+ "approved": "2026-12-02 18:30",
+ "page": "FEAT-018-plan.html",
+ "label": "The plan · FEAT-018: remove Build from the rounds",
+ "heard": [
+  "Rounds 1–3 worked on showing the build inside round pages. In round 3 you restarted it: just remove Build from the rounds.",
+  "One small piece of work, in the features area, with no milestone. Building stays in the Tracker."
+ ],
+ "decisions": [
+  {
+   "text": "Restart: drop the embedded build view and remove the Build stage from the rounds",
+   "ref": "note, round 3"
+  },
+  {
+   "text": "No round has a Build stage, item or project",
+   "ref": "D-122"
+  },
+  {
+   "text": "The 36 round pages already made are rebuilt without it",
+   "ref": "D-121"
+  },
+  {
+   "text": "The two older hand-made pages get the Build step removed by hand",
+   "ref": "D-124"
+  },
+  {
+   "text": "Done when: no page shows Build; new timelines end at Plan; saved answers survive; the docs don't mention it",
+   "ref": "D-123"
+  },
+  {
+   "text": "The build view decisions from rounds 1–3 are superseded by the restart",
+   "ref": "D-114, D-115, D-116, D-117, D-118, D-119"
+  }
+ ],
+ "example": {
+  "title": "The result: the timeline strip",
+  "html": "<div style=\"font-size:11px;font-weight:600;margin:8px 0 4px;opacity:.8\">Before: every item round</div><div style=\"display:grid;grid-template-columns:repeat(3,1fr);gap:5px;font-size:11px\"><div class=\"mk-card\">1 · Discover</div><div class=\"mk-card\">2 · Plan</div><div class=\"mk-card\">3 · Build <span style=\"opacity:.6\">not started</span></div></div><div style=\"font-size:11px;font-weight:600;margin:8px 0 4px;opacity:.8\">After: an item round</div><div style=\"display:grid;grid-template-columns:repeat(2,1fr);gap:5px;font-size:11px\"><div class=\"mk-card\">1 · Discover</div><div class=\"mk-card live\">2 · Plan</div></div><div style=\"font-size:11px;font-weight:600;margin:8px 0 4px;opacity:.8\">After: a project round</div><div style=\"display:grid;grid-template-columns:repeat(3,1fr);gap:5px;font-size:11px\"><div class=\"mk-card\">1 · Discover</div><div class=\"mk-card\">2 · Explore</div><div class=\"mk-card live\">3 · Plan</div></div>"
+ },
+ "lines": [
+  "FEAT-018 is renamed \"Remove the Build stage from the rounds\", its \"What it is\" rewritten to match, and it becomes planned in the features area with no milestone. No milestone file changes.",
+  "D-114 to D-119 (the build view, rounds 1–3) are marked superseded, pointing to D-122."
+ ],
+ "tickets": [
+  {
+   "id": "FEAT-018",
+   "title": "Remove the Build stage from the rounds",
+   "area": "features",
+   "checklist": [
+    "rounds.md and tracker.md: a round's timeline ends at Plan (an item: Discover → Plan; the project: Discover → Explore → Plan), and neither mentions a Build stage any more",
+    "The 36 round pages made from data are rebuilt without Build, from the data inside each page; answers you saved on them stay, because a page keeps them under its round ID",
+    "message-parser-discover and msgdef-discover-r2: the fixed \"4 · Build\" step removed by hand",
+    "Done when: no round page shows a Build stage; new timelines end at Plan; answers saved on old pages are still there after rebuilding; rounds.md and tracker.md no longer mention Build"
+   ]
+  }
+ ]
+}
