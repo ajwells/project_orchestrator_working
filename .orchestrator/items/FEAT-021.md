@@ -67,3 +67,4 @@ From round FEAT-021-plan-2.html:
 - 2026-12-02 21:03 you asked for it in parallel with FEAT-019; Claude started it in its own worktree on item/FEAT-021-package-the-skill-to-share-as
 - 2026-12-02 22:25 Claude built it (in its worktree); done, waiting for your review. Merge it last: it reruns the rename on top of FEAT-019 and FEAT-022
 - 2026-12-03 05:53 you verified it
+- 2026-12-03 17:58 merged to main by Claude (you pressed Merge & done at 05:53; held back until now, the rename rerun on main's newer skill)

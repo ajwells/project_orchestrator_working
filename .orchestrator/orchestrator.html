@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Planner</title>
+<title>Project Orchestrator</title>
 <style>
   :root {
     --bg: #f7f7f5; --card: #ffffff; --ink: #1d1d1f; --muted: #6b6b70; --line: #e2e2de; --soft: #f1f1ee;
@@ -400,7 +400,7 @@
   .mdt { border-collapse: collapse; font-size: 13px; width: 100%; }
   .mdt th, .mdt td { text-align: left; vertical-align: top; padding: 6px 9px; border-bottom: 1px solid var(--line); }
   .mdt th { font-size: 12px; color: var(--muted); font-weight: 600; }
-  /* chat about an item: .planner/chat/<ID>.md */
+  /* chat about an item: .orchestrator/chat/<ID>.md */
   .chat { border: 1px solid var(--line); border-radius: 10px; margin: 14px 0 4px; background: var(--soft); }
   .chat.proj .msgs { max-height: 62vh; }
   .chat .askmore { margin: 8px 14px 0; }
@@ -589,7 +589,7 @@
       c = c || {};
     }
     if (c) c.__s = ssig;
-    /* BUG-011: the usage % saved by the status line (planner.py usage). A new number only redraws the strip;
+    /* BUG-011: the usage % saved by the status line (orchestrator.py usage). A new number only redraws the strip;
        the limit being reached or not (__lim) redraws the page: Up next and the title show it */
     const ut = await FS.read("status/usage.json").catch(() => null);
     if (ut !== load.ut) { load.ut = ut; try { U = ut ? JSON.parse(ut) : null; } catch { U = null; } }
@@ -777,7 +777,7 @@
     if (c.status && c.status !== "planned") c.rank = null;
     await saveItem(i, c, why || `you changed ${describe(c)}`);
   }
-  /* ask Claude for something; it wakes Claude's waiter (server) or lands in .planner/events (folder) */
+  /* ask Claude for something; it wakes Claude's waiter (server) or lands in .orchestrator/events (folder) */
   async function askClaude(event, item, note) {
     try {
       if (FS.kind === "server") await fetch("/__planner_event", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ event, item, note: note || "" }) });
@@ -800,7 +800,7 @@
     if (re) await askClaude("retype", i.h.id);
   }
   /* BUG-024: a new type means a new ID (BUG-023 -> FEAT-015). The page can't move files, so Claude renames it
-     (planner.py retype); until then the item carries renaming: <prefix>. Not for an item with a branch or work under way. */
+     (orchestrator.py retype); until then the item carries renaming: <prefix>. Not for an item with a branch or work under way. */
   function retyping(i, c) {
     if (!c.type || c.type === i.h.type || !(c.type in PREFIX) || i.h.id.startsWith(PREFIX[c.type] + "-")) return false;
     if (i.h.branch || ["doing", "done", "verified"].includes(i.h.status)) return false;
@@ -868,7 +868,7 @@
       <button class="rbtn" data-reopenask="${esc(i.h.id)}" title="Send it back to doing">Reopen</button></div>
       ${UI.reopening === i.h.id ? reopenForm(i) : ""}</div>`;
   }
-  /* saved explanations: .planner/explain/<ID>.md, one section per ask.
+  /* saved explanations: .orchestrator/explain/<ID>.md, one section per ask.
      "## Level N · time": the whole item (Explain more, on inbox / planned items; once it starts they fold under "Earlier explanation").
      FEAT-014: "## On <answer> · Level N · time": one of Claude's answers, shown inside that answer. <answer> is the answer's own heading
      ("Proposed fix · 2026-12-01 20:28", "Findings · …", "Evidence gathered · …"), "Claude · <time>" for a chat reply,
@@ -901,7 +901,7 @@
       ${ms.length ? `<div class="msgs">${ms.map((m, k) => `<div class="msg ${m.who === "you" ? "you" : "cl"}"><div class="who">${m.who === "you" ? "You" : "Claude"} · ${esc(m.when)}</div>${m.who === "you" ? `<div>${esc(m.body).replace(/!\[([^\]]*)\]\((shots\/[^)\s]+\.(?:png|jpe?g))\)/gi, (x, cap, p) => shotHtml(p)).replace(/\n/g, "<br>")}</div>${proj ? `<button class="mkitem" data-mkitem="${hid + k}" title="Put this message in the Tracker's quick-add box">Make it an item</button>` : ""}` : `<div class="md">${proj ? idLinks(mdLite(m.body)) : mdLite(m.body)}</div>${proj ? "" : answerExplain(i, "Claude · " + m.when)}`}</div>`).join("")}</div>` : ""}
       ${waiting ? `<span class="xwait">${claudeOn() ? "Claude is replying…" : "Sent. Claude replies when a session connects to this project"}</span>` : ""}
       <form class="chatf" data-chat="${esc(id)}"><textarea data-chatin rows="1" maxlength="4000" placeholder="${ms.length ? "Reply…" : proj ? "Ask about the plan, what's next, why something is the way it is…" : "Ask about this, add detail, or push back on Claude's suggestion…"}"></textarea><button class="btn primary">Send</button></form>
-      ${attsHtml(id, "sent with your message")}<div class="foot" style="margin:-4px 14px 8px">Enter sends · Shift+Enter for a new line · paste or drop a picture to attach it · ${proj ? "saved in .planner/chat/project.md" : "saved with the item"}</div></div>`;
+      ${attsHtml(id, "sent with your message")}<div class="foot" style="margin:-4px 14px 8px">Enter sends · Shift+Enter for a new line · paste or drop a picture to attach it · ${proj ? "saved in .orchestrator/chat/project.md" : "saved with the item"}</div></div>`;
   }
   function explainBox(i) {
     const lv = levels(i.h.id), pend = UI.pending[i.h.id];
@@ -944,7 +944,7 @@
   const workSecs = (i, sec) => (i.body.match(new RegExp("^##\\s+" + sec + "\\b.*$", "gmi")) || []);
   /* BUG-014: Run a discovery round -> "Claude is making it" -> Open the discovery round (newest round: wins), with its state.
      Answered = the round's answers were logged as decisions (source: round:<board>#n); the feedback files
-     themselves usually sit outside .planner, where the page can't read them. */
+     themselves usually sit outside .orchestrator, where the page can't read them. */
   const roundOf = i => String(i.h.round || "").trim().split(/[\\/]/).pop();
   function discoverBit(i) {
     const id = i.h.id, r = roundOf(i), w = (UI.discovering || {})[id];
@@ -959,7 +959,7 @@
         : made ? `<span class="dstate done">answered at ${esc(when)}</span>` : `<span class="dstate">waiting for your answers</span>`;
       const open = isPlan ? "Open the plan →" : "Open the discovery round →";
       const pages = String((P && P.h.pages) || "").trim().replace(/\\/g, "/").replace(/^\.\//, "").replace(/\/+$/, "");
-      const inPlanner = !pages || /^\.planner(\/|$)/.test(pages);
+      const inPlanner = !pages || /^\.orchestrator(\/|$)/.test(pages);
       const link = FS && FS.kind === "server"
         ? `<a class="rbtn dround" href="/${encodeURIComponent(r)}" target="_blank" rel="noopener" title="${esc(r)}">${open}</a>`
         : inPlanner ? `<button class="rbtn dround" data-roundopen="${esc(id)}" title="${esc(r)}">${open}</button>`
@@ -1049,7 +1049,7 @@
     const stale = Date.now() - last.at > 15 * 60e3;
     return `<button class="wline ${stale ? "stale" : ""}" data-item="${esc(i.h.id)}" title="Open the task's live panel"><span class="wdot"></span>${esc(last.step)} · step ${run.length} · ${mins(Date.now() - run[0].at)}${stale ? " · no update for " + mins(Date.now() - last.at) : ""}</button>`;
   }
-  /* BUG-011: Claude's usage, saved by the status line (planner.py usage) to status/usage.json */
+  /* BUG-011: Claude's usage, saved by the status line (orchestrator.py usage) to status/usage.json */
   let U = null, QT = 0;   /* usage.json; when the oldest request in queue/ was written */
   const USE_WIN = [["five_hour", "5-hour"], ["seven_day", "weekly"]];
   const atTime = ms => (new Date(ms).toDateString() === new Date().toDateString() ? "" : new Date(ms).toLocaleDateString([], { weekday: "short" }) + " ") + hhmm(ms);
@@ -1327,7 +1327,7 @@
     </div>`;
   }
   /* ---------- Board, Requirements, Activity, since you were last here (TASK-023) ---------- */
-  /* requirements: .planner/requirements/R1.md (id, title, then "- R1.1 text" bullets), and items' links: R1.1 */
+  /* requirements: .orchestrator/requirements/R1.md (id, title, then "- R1.1 text" bullets), and items' links: R1.1 */
   const RID = /^R\d+(?:\.\d+)*$/;
   const byNum = (a, b) => a.localeCompare(b, undefined, { numeric: true });
   function reqs() {
@@ -1346,7 +1346,7 @@
     }
     const intro = `<p class="foot" style="margin-top:0">Each requirement with the items that link to it (<code>links: R2.2</code>). Done counts closed items: done (in review) or verified.</p>`;
     if (!groups.size) return `<div class="card2"><h3>No requirements yet</h3>
-      <p class="none">They come from the plan's requirement tree: one file per group in <code>.planner/requirements/</code>, such as <code>R2.md</code> with <code>id: R2</code>, <code>title: Raw bytes to fields</code> and a bullet per requirement (<code>- R2.2 Checksums: CRC-16, …</code>). Items point at them with <code>links: R2.2</code>.</p>
+      <p class="none">They come from the plan's requirement tree: one file per group in <code>.orchestrator/requirements/</code>, such as <code>R2.md</code> with <code>id: R2</code>, <code>title: Raw bytes to fields</code> and a bullet per requirement (<code>- R2.2 Checksums: CRC-16, …</code>). Items point at them with <code>links: R2.2</code>.</p>
       <p class="none">Ask Claude to write them from the approved plan. Until then, linking an item to an ID like <code>R2.2</code> is enough to start the tree.</p></div>`;
     const count = its => { const c = its.filter(i => CLOSED.includes(i.h.status)).length; return { c, n: its.length }; };
     const bar = ({ c, n }) => `<span class="bar"><i style="width:${n ? Math.round(100 * c / n) : 0}%"></i></span><span class="cnt">${n ? `${c} / ${n} done` : "no items"}</span>`;
@@ -1496,7 +1496,7 @@
   /* a git diff as one collapsible block per file, lines coloured */
   function diffHtml(diff) {
     const files = diff.split(/^(?=diff --git )/m).filter(s => s.startsWith("diff --git"));
-    if (!files.length) return `<p class="none">No changes outside <code>.planner</code>.</p>`;
+    if (!files.length) return `<p class="none">No changes outside <code>.orchestrator</code>.</p>`;
     const many = files.length > 4;
     return files.map(f => {
       const lines = f.replace(/\n$/, "").split("\n");
@@ -1588,9 +1588,9 @@
         ${i.h.status === "done" && UI.editing !== i.h.id ? reviewPanel(i)
           : `<div class="md">${bodyHtml(i, i.body) || `<p class="none">No details yet.</p>`}</div>`}
         ${workBox(i)}${(x => x ? `<h4 style="margin:18px 0 4px;font-size:14px">Claude's explanation</h4>${x}` : "")(explainBox(i))}${chatBox(i)}
-        <p class="foot">File: <code>.planner/${esc(i.file)}</code>${R[i.h.id] ? ` · changes: <code>.planner/review/${esc(i.h.id)}.md</code>` : ""}</p></div>`;
+        <p class="foot">File: <code>.orchestrator/${esc(i.file)}</code>${R[i.h.id] ? ` · changes: <code>.orchestrator/review/${esc(i.h.id)}.md</code>` : ""}</p></div>`;
   }
-  /* TASK-019: the order a new Claude session reads .planner in (planner.py session-start), kept as read_order: in project.md */
+  /* TASK-019: the order a new Claude session reads .orchestrator in (orchestrator.py session-start), kept as read_order: in project.md */
   const RO_DEF = ["progress", "waiting", "queue", "decisions", "plan"];
   const RO_TXT = {
     progress: ["In progress", "tasks being worked on, with their progress note; done tasks not merged yet"],
@@ -1641,7 +1641,7 @@
     const o = readOrder(), custom = !!(P && P.h.read_order) && o.join() !== RO_DEF.join();
     return `<div class="card2 ro"><div class="rbar"><h3 style="flex:1">What a new Claude session reads first</h3>
         <button class="btn" data-roreset ${custom ? "" : "disabled"} title="Back to the default order: ${RO_DEF.map(k => RO_TXT[k][0]).join(", ")}">Reset</button></div>
-        <p class="foot">When a session starts here, it gets the commands, then these, top first. Drag to change the order; it's saved as <code>read_order:</code> in <code>.planner/project.md</code>.</p>
+        <p class="foot">When a session starts here, it gets the commands, then these, top first. Drag to change the order; it's saved as <code>read_order:</code> in <code>.orchestrator/project.md</code>.</p>
         <ol class="rolist">${o.map((k, n) => `<li class="rorow" draggable="true" data-rodrag="${k}"><span class="grip">⋮⋮</span><span class="rn">${n + 1}</span><b>${esc(RO_TXT[k][0])}</b><span class="rd">${esc(RO_TXT[k][1])}</span></li>`).join("")}</ol></div>`;
   }
   /* TASK-020: a feature's discovery round ends in a plan change (plan-changes/PC-NNN.md): a diff of the milestone files
@@ -1657,7 +1657,7 @@
       return `<div class="pc"><div class="pc-h"><span class="iid task">${esc(p.h.id)}</span><b>${esc(p.h.title || (it ? it.h.title : ""))}</b>
           ${p.h.item ? `<span>from <button class="lnk" data-item="${esc(p.h.item)}">${esc(p.h.item)}</button></span>` : ""}<span class="sp"></span><small>proposed ${esc(p.h.made || "")}</small></div>
         ${why ? `<div class="md">${mdLite(why.text)}</div>` : ""}
-        <div class="chg">${fence && fence[2].trim() ? diffHtml(asGit(fence[2])) : `<p class="none" style="margin:8px 12px">No diff in <code>.planner/${esc(p.file)}</code>.</p>`}</div>
+        <div class="chg">${fence && fence[2].trim() ? diffHtml(asGit(fence[2])) : `<p class="none" style="margin:8px 12px">No diff in <code>.orchestrator/${esc(p.file)}</code>.</p>`}</div>
         <div class="ract"><span>Nothing in the plan changes until you approve. Claude then applies it to the milestones and logs it.</span><span class="sp"></span>
           <button class="rbtn ok" data-pcok="${esc(p.h.id)}">✓ Approve</button><button class="rbtn" data-pcno="${esc(p.h.id)}" title="Turn it down with a note for Claude">Not this…</button></div>
         ${UI.pcnoting === p.h.id ? `<form class="rnote" data-pcreject="${esc(p.h.id)}"><input data-rnote placeholder="What's wrong with it? Claude gets this note" maxlength="500" autofocus>
@@ -1666,10 +1666,10 @@
     return `<div class="card2"><h3>Plan changes</h3>
         ${open.length ? open.map(one).join("") : `<p class="none">No plan changes waiting. A discovery round ends in a plan page, and <b>Approve the plan</b> there is the approval: a small feature is planned straight away, and a big one's milestone change is applied and logged below.</p>`}
         <h4 class="ch4">Change log</h4>
-        ${log.length ? `<ul class="pclog">${log.map(l => `<li>${idLinks(esc(l))}</li>`).join("")}</ul>` : `<p class="none">Nothing changed in the plan yet. Approved changes are listed here, newest first (<code>.planner/plan-changes/CHANGELOG.md</code>).</p>`}</div>`;
+        ${log.length ? `<ul class="pclog">${log.map(l => `<li>${idLinks(esc(l))}</li>`).join("")}</ul>` : `<p class="none">Nothing changed in the plan yet. Approved changes are listed here, newest first (<code>.orchestrator/plan-changes/CHANGELOG.md</code>).</p>`}</div>`;
   }
   /* FEAT-019: the Plan tab is one living plan: the project's own plan on top (plans/project.json), then every approved
-     feature plan under its area (plans/<ID>.json, saved by planner.py save-plan when you approve a plan page), shown
+     feature plan under its area (plans/<ID>.json, saved by orchestrator.py save-plan when you approve a plan page), shown
      the way its plan page shows it. Built features stay, marked built. The old plan page, milestones and plan
      changes are under History. */
   const plDate = s => { const m = /^(\d{4})-(\d\d)-(\d\d)/.exec(String(s || "")); return m ? `${+m[3]} ${["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"][+m[2] - 1]}` : ""; };
@@ -1677,7 +1677,7 @@
   function plFold(key, dflt) { if (!(key in UI.open)) UI.open[key] = dflt; return !!UI.open[key]; }
   function projectCard() {
     const p = PLANS.project;
-    if (!p) return `<div class="card2"><h3>The plan</h3><p class="none">No project plan saved yet. When you approve the project's plan page, Claude saves it here (<code>planner.py save-plan --project</code>).</p></div>`;
+    if (!p) return `<div class="card2"><h3>The plan</h3><p class="none">No project plan saved yet. When you approve the project's plan page, Claude saves it here (<code>orchestrator.py save-plan --project</code>).</p></div>`;
     const list = (rows, key, label, fmt) => {
       if (!rows.length) return "";
       const all = plFold("pl:" + key, false), shown = all ? rows : rows.slice(0, 3);
@@ -1762,7 +1762,7 @@
   const dReplacedBy = d => [...new Set([...list(d.h.superseded_by), ...D.filter(x => list(x.h.supersedes).includes(d.h.id)).map(x => x.h.id)])];
   const dReplaces = d => [...new Set([...list(d.h.supersedes), ...D.filter(x => list(x.h.superseded_by).includes(d.h.id)).map(x => x.h.id)])];
   function decisionsTab() {
-    if (!D.length) return `<p class="none">No decisions recorded yet. Round answers, your calls and Claude's (once you OK them) land in <code>.planner/decisions/</code>.</p>`;
+    if (!D.length) return `<p class="none">No decisions recorded yet. Round answers, your calls and Claude's (once you OK them) land in <code>.orchestrator/decisions/</code>.</p>`;
     const f = DFILTERS.some(([k]) => k === UI.dfilter) ? UI.dfilter : "all";
     const keep = d => f === "all" ? dStatus(d) !== "superseded" : dStatus(d) === f;
     const n = k => D.filter(d => k === "all" ? dStatus(d) !== "superseded" : dStatus(d) === k).length;
@@ -1800,7 +1800,7 @@
           ${rest.length ? mdLite(joinSecs(rest)) : ""}
           ${!ss.some(s => s !== hist) ? `<p class="none">No details written.</p>` : ""}</div>
         ${hist ? `<details class="dhist" open><summary>History</summary><div class="md">${mdLite(hist.text)}</div></details>` : ""}
-        <p class="foot">File: <code>.planner/${esc(d.file)}</code></p></div>`;
+        <p class="foot">File: <code>.orchestrator/${esc(d.file)}</code></p></div>`;
   }
   function stripRuns(its) {   /* BUG-009: every running task (doing, or a fresh entry in claude.items), its latest step, stale after 15 min */
     const ids = [...new Set([...I.filter(i => i.h.status === "doing").map(i => i.h.id), ...its.map(([k]) => k)])];
@@ -1892,7 +1892,7 @@
   }
   const VIEWS = [["roadmap", "Roadmap"], ["needs", "Needs you"], ["reqs", "Requirements"], ["activity", "Activity"]];
   function render() {
-    const name = (P && P.h.name) || "Planner";
+    const name = (P && P.h.name) || "Project Orchestrator";
     document.title = (waitingOn() ? "⚠ " : limitHit() ? "⏸ " : "") + name + " · " + ({ plan: "Plan", tracker: "Tracker", decisions: "Decisions", ask: "Ask Claude" }[UI.tab] || "Tracker");
     const inbox = I.filter(i => i.h.status === "inbox").length, review = I.filter(i => i.h.status === "done").length + proposedDecs().length;
     const focus = document.activeElement && document.activeElement.id === "qat";
@@ -2417,14 +2417,14 @@
         await askClaude("discover", d.discover);
       }, (fromLater ? `${d.discover} moved to the inbox; ` : "") + (claudeOn() ? `asked Claude for a discovery round on ${d.discover}` : `the discovery round on ${d.discover} is queued until a Claude session connects`).replace(/^./, c => fromLater ? c : c.toUpperCase()));
     }
-    else if (d.roundopen) {   /* BUG-014: folder mode: open the round from .planner/rounds (or the pages: folder inside .planner) */
+    else if (d.roundopen) {   /* BUG-014: folder mode: open the round from .orchestrator/rounds (or the pages: folder inside .orchestrator) */
       const i = I.find(x => x.h.id === d.roundopen); if (!i) return;
       const r = roundOf(i), pages = String((P && P.h.pages) || "").trim().replace(/\\/g, "/").replace(/^\.\//, "").replace(/\/+$/, "");
-      const dir = pages ? pages.replace(/^\.planner\/?/, "") : "rounds", w = window.open("", "_blank");
+      const dir = pages ? pages.replace(/^\.orchestrator\/?/, "") : "rounds", w = window.open("", "_blank");
       FS.url((dir ? dir + "/" : "") + r).then(u => {
         if (u) { if (w) w.location.href = u; else window.open(u, "_blank"); return; }
         if (w) w.close();
-        flashMsg = `Couldn't find ${r} in .planner/${dir || ""}: open it from the server`; flashErr = true; render();
+        flashMsg = `Couldn't find ${r} in .orchestrator/${dir || ""}: open it from the server`; flashErr = true; render();
         setTimeout(() => { flashMsg = ""; render(); }, 4000);
       });
     }
@@ -2461,11 +2461,11 @@
   /* ---------- connecting ---------- */
   function showConnect(mode, handle, back) {
     const text = {
-      pick: `<p>Pick your repo's <code>.planner</code> folder (or the repo itself). The page reads and writes the files there directly, with no server. Your browser will ask for permission once.</p>
+      pick: `<p>Pick your repo's <code>.orchestrator</code> folder (or the repo itself). The page reads and writes the files there directly, with no server. Your browser will ask for permission once.</p>
              <button class="btn primary" id="pick">Choose folder…</button>${back ? ` <button class="btn" id="cback">Cancel, stay on ${esc(back.name === "server" || back.kind === "server" ? "the server" : back.name)}</button>` : ""}`,
       reconnect: `<p>The browser needs your OK again to open <code>${esc(handle && handle.name)}</code>.</p>
              <button class="btn primary" id="again">Open ${esc(handle && handle.name)}</button> <button class="btn" id="pick">Choose another folder…</button>`,
-      unsupported: `<p>This browser can't open folders from a web page. Open this page in Chrome or Edge, or start the local server:<br><code>py serve_board.py serve … --planner &lt;repo&gt;/.planner</code> and go to <code>/planner</code>.</p>`
+      unsupported: `<p>This browser can't open folders from a web page. Open this page in Chrome or Edge, or start the local server:<br><code>py serve_board.py serve … --orchestrator &lt;repo&gt;/.orchestrator</code> and go to <code>/orchestrator</code>.</p>`
     }[mode];
     app.innerHTML = `<div class="connect"><h1>Open a project</h1>${text}<div class="flash err" id="cerr"></div></div>`;
     const err = m => { document.getElementById("cerr").textContent = m; };
@@ -2476,9 +2476,9 @@
       try {
         let d = await window.showDirectoryPicker({ mode: "readwrite", id: "planner" });
         const label = d.name;
-        if (d.name !== ".planner") {
-          try { d = await d.getDirectoryHandle(".planner"); }
-          catch { if (!confirm(`There's no .planner folder in “${d.name}”. Create one?`)) return; d = await d.getDirectoryHandle(".planner", { create: true }); }
+        if (d.name !== ".orchestrator") {
+          try { d = await d.getDirectoryHandle(".orchestrator"); }
+          catch { if (!confirm(`There's no .orchestrator folder in “${d.name}”. Create one?`)) return; d = await d.getDirectoryHandle(".orchestrator", { create: true }); }
         }
         idbSet("root", d).catch(() => {}); /* remembering is a bonus: never wait on it */
         try { localStorage.setItem("planner-folder", label); } catch {}
@@ -2498,8 +2498,8 @@
       try { p = await (await fetch("/__ping", { cache: "no-store" })).json(); } catch {}
       if (p && p.planner) { FS = HttpFS; return start(); }
       app.innerHTML = `<div class="connect"><h1>Connecting to the server…</h1>
-        <p>${p ? `The server is running but has no project attached. Restart it with <code>--planner &lt;repo&gt;/.planner</code>.`
-               : `The planner server at <code>${esc(location.host)}</code> isn't answering. Retrying every 2 seconds; this page connects by itself once it's back.`}</p>
+        <p>${p ? `The server is running but has no project attached. Restart it with <code>--orchestrator &lt;repo&gt;/.orchestrator</code>.`
+               : `The Project Orchestrator server at <code>${esc(location.host)}</code> isn't answering. Retrying every 2 seconds; this page connects by itself once it's back.`}</p>
         ${"showDirectoryPicker" in window ? `<button class="btn" id="usefolder">Use a folder instead…</button>` : ""}</div>`;
       const uf = document.getElementById("usefolder");
       if (uf) uf.onclick = () => { connect.folder = true; clearTimeout(connect.t); showConnect("pick"); };
