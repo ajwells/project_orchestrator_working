@@ -16,6 +16,9 @@ Two commands, both run by Claude as background tasks:
            GET  /__explain?id=<id>         -> {"ready": bool, "html": "..."}
            GET  /__status?board=<board>    -> what Claude is doing with a sent round:
                 {"state": "sent"|"thinking"|"ready"|"done", "log": [{t, m}], "next": page}
+           GET  /__rounds?item=<ID>        -> BUG-031: the item's round pages in --dir (<ID>-discover[-N].html,
+                <ID>-plan[-N].html), in round order, so an older round can link to newer ones:
+                {"rounds": [{page, id, stage: "Discover"|"Plan", label}]}  (read-only)
          With --planner <repo>/.planner it also serves the Tracker:
            GET  /planner                   -> the Tracker page (assets/tracker.html)
            GET  /__fs/list?dir=items       -> {"files": [{name, mtime}]}  (.md / .json only)
@@ -51,6 +54,7 @@ Binds to 127.0.0.1 only.
 """
 import argparse
 import functools
+import html
 import json
 import os
 import re
@@ -67,6 +71,43 @@ SAFE = re.compile(r"[^A-Za-z0-9_.-]")
 PAGE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "assets", "tracker.html")
 FS_EXT = (".md", ".json")  # the only files the page may list, read or write inside .planner
 IMG_EXT = (".png", ".jpg", ".jpeg")  # FEAT-006: screenshots in .planner/shots/ (listed and read, never written by the page)
+ITEM_ID = re.compile(r"^[A-Z]+-\d+$")  # BUG-031: an item ID, e.g. FEAT-018
+ROUND_LABEL = re.compile(r'["\']?label["\']?\s*:\s*"((?:[^"\\]|\\.)*)"')  # the label in the page's ROUND data
+
+
+def item_rounds(root, item):
+    """BUG-031: an item's discover/plan round pages in the pages folder, in round order
+    (Discover before Plan, then by round number; the file time only breaks ties, since a
+    git checkout resets it). Strict names only: <ID>-discover.html, <ID>-discover-2.html,
+    <ID>-plan.html, <ID>-plan-2.html; not <ID>-plan-demo.html or other pages."""
+    if not ITEM_ID.match(item or ""):
+        return []
+    name_re = re.compile("^" + re.escape(item) + r"-(discover|plan)(?:-(\d+))?\.html$")
+    out = []
+    for n in os.listdir(root):
+        m = name_re.match(n)
+        p = os.path.join(root, n)
+        if not m or not os.path.isfile(p):
+            continue
+        try:
+            with open(p, encoding="utf-8", errors="replace") as f:
+                text = f.read()
+        except OSError:
+            continue
+        data = text.split("ROUND DATA", 1)[-1].split("generic round renderer", 1)[0]
+        lm = ROUND_LABEL.search(data)
+        label = ""
+        if lm:
+            try:
+                label = json.loads('"' + lm.group(1) + '"')
+            except ValueError:
+                label = lm.group(1)
+        if not label:
+            tm = re.search(r"<title>(.*?)</title>", text, re.S)
+            label = html.unescape(tm.group(1).strip()) if tm else ""
+        out.append(((m.group(1) == "plan", int(m.group(2) or 1), os.path.getmtime(p), n),
+                    {"page": n, "id": n[:-5], "stage": "Plan" if m.group(1) == "plan" else "Discover", "label": label}))
+    return [r for _, r in sorted(out, key=lambda x: x[0])]
 
 
 def stamp():
@@ -288,6 +329,8 @@ def serve(args):
                 self.send_header("Content-Length", str(len(body)))
                 self.end_headers()
                 return self.wfile.write(body)
+            if u.path == "/__rounds":   # BUG-031: an item's round pages, so older rounds can link to newer ones
+                return self._json(200, {"rounds": item_rounds(root, (q.get("item") or [""])[0])})
             if u.path == "/__fs/list":
                 d = self._fs_path((q.get("dir") or [""])[0])
                 if not d or not os.path.isdir(d):
