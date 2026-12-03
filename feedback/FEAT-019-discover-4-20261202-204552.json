@@ -1,0 +1,25 @@
+{
+  "pb": {},
+  "pbfix": {},
+  "a": {
+    "q1": "the plan tab should have the final approved plan just like it now shows in the round cards before one is approved"
+  },
+  "chips": {
+    "q1": [
+      "summary"
+    ],
+    "q2": [
+      "optional"
+    ],
+    "q3": [
+      "nested"
+    ]
+  },
+  "next": "ask",
+  "flag": {},
+  "fnote": {},
+  "rank": {},
+  "pairs": {},
+  "explain": {},
+  "xpending": {}
+}
