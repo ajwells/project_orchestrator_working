@@ -26,3 +26,4 @@ From round FEAT-024-plan.html:
 - 2026-12-03 07:46 you answered round 1 (a Done view, by date, rows and search, done-when: D-144..D-147) and asked for more; Claude made round 2 (FEAT-024-discover-2)
 - 2026-12-03 08:07 you answered round 2 (D-148..D-150) and chose Propose the plan; Claude made the plan page FEAT-024-plan
 - 2026-12-03 08:28 planned through round FEAT-024-plan.html (you approved the plan): area other, 6 build line(s) as its checklist
+- 2026-12-03 08:28 you pressed Start
