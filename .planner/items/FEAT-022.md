@@ -2,12 +2,11 @@
 id: FEAT-022
 type: feature
 title: Drop milestones: work is grouped by area, big features become parent items
-status: done
+status: verified
 source: you
 created: 2026-12-02
 round: FEAT-022-plan.html
 area: features
-rank: 2
 branch: item/FEAT-022-drop-milestones-work-is-groupe
 worktree: D:\claude\planning_skill-worktrees\FEAT-022
 ---
@@ -59,3 +58,4 @@ From round FEAT-022-plan.html:
 - 2026-12-02 21:03 you pressed Start (in parallel with FEAT-019)
 - 2026-12-02 21:03 you asked for it in parallel with FEAT-019; Claude started it in its own worktree on item/FEAT-022-drop-milestones-work-is-groupe
 - 2026-12-02 22:27 Claude built it (in its worktree); done, waiting for your review. Merge after FEAT-019, before FEAT-021
+- 2026-12-03 05:53 you verified it

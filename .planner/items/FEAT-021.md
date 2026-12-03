@@ -2,12 +2,11 @@
 id: FEAT-021
 type: feature
 title: Package the skill to share as project-orchestrator
-status: done
+status: verified
 source: you
 created: 2026-12-02
 round: FEAT-021-plan-2.html
 area: other
-rank: 1
 branch: item/FEAT-021-package-the-skill-to-share-as
 worktree: D:\claude\planning_skill-worktrees\FEAT-021
 ---
@@ -67,3 +66,4 @@ From round FEAT-021-plan-2.html:
 - 2026-12-02 21:03 you started it now, in parallel with FEAT-019
 - 2026-12-02 21:03 you asked for it in parallel with FEAT-019; Claude started it in its own worktree on item/FEAT-021-package-the-skill-to-share-as
 - 2026-12-02 22:25 Claude built it (in its worktree); done, waiting for your review. Merge it last: it reruns the rename on top of FEAT-019 and FEAT-022
+- 2026-12-03 05:53 you verified it
