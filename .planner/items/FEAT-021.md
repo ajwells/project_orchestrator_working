@@ -2,7 +2,7 @@
 id: FEAT-021
 type: feature
 title: Package the skill to share as project-orchestrator
-status: doing
+status: done
 source: you
 created: 2026-12-02
 round: FEAT-021-plan-2.html
@@ -36,6 +36,24 @@ From round FEAT-021-plan-2.html:
 - [ ] The README: what it is, what you need, the 3 ways to install, how to start, a short tour of the Tracker's buttons, screenshots of the Tracker and a round, and how it stores things
 - [ ] Done when: a fresh folder with only the package installs and starts it; the README alone is enough to get going; none of this project's data is in the package; one command rebuilds the package
 
+## Summary
+- The skill is renamed **project-orchestrator** on its branch: the folder `skill/project-orchestrator`, `orchestrator.py`, "Project Orchestrator" in page titles, and `.orchestrator/` for each project's data. Old commands keep working: `--planner` and `/planner` are still accepted.
+- `migrate_folder.py --repo .` moves an existing project over once. It moves `.planner/` to `.orchestrator/` and fixes the paths inside, the hooks, the status line and `.gitignore`. It's safe to run again and has `--dry-run`. It hasn't been run on this project yet; that happens at merge.
+- `py tools/build_package.py --out <dir>` builds the shareable package in one command: the plugin manifest and marketplace file (version 0.1.0), the skill, the README and its 2 screenshots. It refuses to include any project data.
+- The README covers all 7 parts you picked, including the 3 ways to install and "start project orchestrator".
+
+## Evidence
+- The package was built to a scratch folder: 14 files, with no `.planner`, `.orchestrator`, mockups or feedback in it.
+- A fresh folder with only the packaged skill installed: init and serve worked, the Tracker opened with 0 script errors, and `session-start` printed the new commands.
+- The move command, on a copy of this repo's data: the folder moved, and all 6 hook and status-line commands now point at `orchestrator.py`. A second run says "already moved".
+- The rename is one script, `tools/rename_to_orchestrator.py`. A second run says "nothing to change". A rehearsed merge against fake FEAT-019 edits cleared every conflict by rerunning it.
+
+**To check:**
+- The README screenshots show this project's own Tracker, with its item titles. Retake them if that shouldn't be public.
+- marketplace.json's owner is your git name; `--owner` changes it.
+- The README uses `<github-user>` until the GitHub repo exists.
+- Merging this renames the live skill folder, so the server and waiter restart afterwards. It merges last, after FEAT-019 and FEAT-022.
+
 ## History
 - 2026-12-02 18:38 made from your project chat; in the inbox
 - 2026-12-02 20:40 Claude made discovery round 1 (FEAT-021-discover): which repo, name and version, README contents, done-when
@@ -48,3 +66,4 @@ From round FEAT-021-plan-2.html:
 - 2026-12-02 21:02 you pressed Start while FEAT-019 was in progress; Claude queued it after FEAT-019 (the rename touches the same files)
 - 2026-12-02 21:03 you started it now, in parallel with FEAT-019
 - 2026-12-02 21:03 you asked for it in parallel with FEAT-019; Claude started it in its own worktree on item/FEAT-021-package-the-skill-to-share-as
+- 2026-12-02 22:25 Claude built it (in its worktree); done, waiting for your review. Merge it last: it reruns the rename on top of FEAT-019 and FEAT-022

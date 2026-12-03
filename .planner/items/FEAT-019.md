@@ -46,7 +46,7 @@ From round FEAT-019-plan.html:
 
 ## Evidence
 - Headless test on a copy of this project's data: 8 plans loaded (7 features and the project), sorted into their areas (Bugs + proof 1, Features 5, Everything else 1, the rest "No plans here yet"). The newest, FEAT-022, is open. 4 are marked built (FEAT-014, -016, -017, -018). Clicking a folded one opens it. History reads "the first plan page, 2 milestones, 6 plan changes". 0 script errors.
-  ![The Plan tab: the project's plan, then each area's approved plans](shots/FEAT-019/plan.png)
+  ![The Plan tab: the project's plan, then each area's approved plans](shots/FEAT-019/222418-plan.png)
 - `save-plan` read every plan page, including the hand-written first project plan (unquoted keys, backtick strings), through its JS-literal reader.
 - Older plan pages without decisions or tickets (FEAT-014, -016, -017) show what they settled, the lines, and the item's checklist instead.
 
