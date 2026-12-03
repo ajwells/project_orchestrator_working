@@ -9,6 +9,7 @@ suggest_area: triage
 suggest_priority: low
 suggest_type: bug
 suggest_why: It's the Claude strip at the top of the Tracker, which goes with Needs you and triage. It's really a bug: with 2+ tasks each one opens on click, with 1 it doesn't. Low: the item is one click away in the Board or Needs you, so it's an inconvenience, not a blocker.
+round: FEAT-020-discover.html
 ---
 
 ## Findings
@@ -22,3 +23,4 @@ suggest_why: It's the Claude strip at the top of the Tracker, which goes with Ne
 ## History
 - 2026-12-02 18:34 created by you (quick-add)
 - 2026-12-02 18:34 Claude triaged it (cause found; no fix made)
+- 2026-12-02 18:36 Claude made discovery round 1 (FEAT-020-discover): what's clickable, done-when
