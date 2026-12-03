@@ -2,12 +2,13 @@
 id: FEAT-019
 type: feature
 title: The Plan tab shows one living plan
-status: planned
+status: doing
 source: you
 created: 2026-12-02
 round: FEAT-019-plan.html
 area: features
 rank: 2
+branch: item/FEAT-019-living-plan
 ---
 
 ## What it is
@@ -50,3 +51,4 @@ From round FEAT-019-plan.html:
 - 2026-12-02 21:00 you confirmed the mockup (D-143) and chose Propose the plan; Claude made the plan page FEAT-019-plan (done-when: Claude's picks, the question was skipped)
 - 2026-12-02 21:01 planned through round FEAT-019-plan.html (you approved the plan): area features, 6 build line(s) as its checklist; no milestone change
 - 2026-12-02 21:01 you pressed Start
+- 2026-12-02 21:02 Claude started it on item/FEAT-019-living-plan (before FEAT-022: the Plan tab work doesn't need milestones gone first)
