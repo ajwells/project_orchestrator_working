@@ -37,6 +37,13 @@
   .qn { color: var(--warn); font-weight: 600; cursor: help; }
   .pbtn { cursor: pointer; background: none; font-family: var(--ui); } .pbtn:hover { color: var(--accent); border-color: var(--accent); }
   .pch { opacity: .7; margin-left: 2px; } .pch::before { content: "· "; }
+  /* FEAT-023: the settings menu */
+  .setw { position: relative; } .setbtn.on { color: var(--accent); border-color: var(--accent); }
+  .setpanel { position: absolute; right: 0; top: calc(100% + 6px); width: min(460px, 90vw); z-index: 8; background: var(--card); border: 1px solid var(--line);
+    border-radius: var(--radius); box-shadow: 0 10px 30px rgba(0,0,0,.18); padding: 14px 16px; text-align: left; }
+  .setsec { font: 600 11px var(--ui); letter-spacing: .06em; text-transform: uppercase; color: var(--muted); margin: 0 0 4px; }
+  .setrow { font-size: 13px; margin-bottom: 12px; display: flex; gap: 8px; align-items: baseline; flex-wrap: wrap; }
+  .setpanel .card2 { border: 0; padding: 0; margin: 0; background: none; } .setpanel .card2 h3 { font-size: 11px; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
   .pill { font-size: 12px; color: var(--muted); border: 1px solid var(--line); border-radius: 999px; padding: 2px 9px; white-space: nowrap; }
   .pill.off { color: var(--bad); border-color: var(--bad); background: var(--bad-soft); }
   .badge { background: var(--accent); color: #fff; border-radius: 999px; padding: 1px 8px; font-size: 12px; font-weight: 650; }
@@ -1593,6 +1600,30 @@
     if (order) h.read_order = order.join(", "); else delete h.read_order;
     await FS.write("project.md", writeDoc(h, P ? P.body : ""));
   }
+  /* FEAT-023: ⚙ Settings at the top right, on every tab: where the files come from, and what a new session reads first.
+     Closes on a click outside or Esc. Buttons that do something (Wrap up, usage, Needs you) stay where they are. */
+  function settingsMenu() {
+    const open = !!UI.settingsOpen;
+    return `<span class="setw"><button class="pill pbtn setbtn ${open ? "on" : ""}" data-settings aria-expanded="${open}" title="Settings">⚙ Settings</button>
+      ${open ? `<div class="setpanel" role="dialog" aria-label="Settings">
+        <div class="setsec">Files</div>
+        <div class="setrow">${FS.kind === "server" ? "Through the local server" : "Straight from the folder " + esc(FS.name)}
+          <button class="lnk" data-changefolder>${FS.kind === "server" ? "Use a folder instead…" : "Open another folder…"}</button></div>
+        ${readOrderCard()}
+      </div>` : ""}</span>`;
+  }
+  app.addEventListener("click", e => {
+    const b = e.target.closest("[data-settings]"); if (!b) return;
+    UI.settingsOpen = !UI.settingsOpen; saveUI(); render();
+  });
+  document.addEventListener("click", e => {
+    if (!UI.settingsOpen || e.target.closest(".setw")) return;
+    UI.settingsOpen = false; saveUI(); render();
+  });
+  document.addEventListener("keydown", e => {
+    if (e.key !== "Escape" || !UI.settingsOpen) return;
+    UI.settingsOpen = false; saveUI(); render();
+  });
   function readOrderCard() {
     const o = readOrder(), custom = !!(P && P.h.read_order) && o.join() !== RO_DEF.join();
     return `<div class="card2 ro"><div class="rbar"><h3 style="flex:1">What a new Claude session reads first</h3>
@@ -1697,7 +1728,7 @@
         ${planChangesCard()}` : ""}</div>`;
   }
   function planTab() {
-    return projectCard() + areaPlans() + historyCard() + readOrderCard();
+    return projectCard() + areaPlans() + historyCard();   /* FEAT-023: the reading order moved to ⚙ Settings */
   }
   /* ---------- Decisions tab (T4): grouped by area, filters, superseded links, a page per decision ---------- */
   const DSTAT = { accepted: "accepted", proposed: "waiting for OK", rejected: "rejected", superseded: "superseded" };
@@ -1876,7 +1907,7 @@
           <div class="tabs">${[["plan", "Plan"], ["tracker", "Tracker"], ["decisions", "Decisions"], ["ask", "Ask Claude"]].map(([k, t]) => `<button class="tab ${UI.tab === k ? "on" : ""}" data-tab="${k}">${t}</button>`).join("")}</div>
           <span class="sp"></span>${inbox + review ? `<button class="badge" data-view="needs" title="Waiting on you">needs you ${inbox + review}</button>` : ""}
           ${offline ? `<span class="pill off" title="Retrying every 2 seconds">${FS.kind === "server" ? "server offline · retrying" : "folder unavailable · retrying"}</span>`
-            : `<button class="pill pbtn" data-changefolder title="${FS.kind === "server" ? "Files go through the local server. Click to open a project folder instead" : "Files are read straight from the folder you picked. Click to open another project's folder"}">${FS.kind === "server" ? "files: server" : "📁 " + esc(FS.name)} <span class="pch">change</span></button>`}</div>
+            : ""}${settingsMenu()}</div>
         ${strip()}
         ${tr ? `<div class="views">${VIEWS.map(([k, t]) => `<button class="vt ${UI.view === k && !UI.item ? "on" : ""}" data-view="${k}">${t}${k === "needs" && inbox + review ? `<small>${inbox + review}</small>` : ""}</button>`).join("")}</div>` : `<div style="height:12px"></div>`}
       </div></div>

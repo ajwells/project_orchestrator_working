@@ -1,0 +1,35 @@
+{
+  "pb": {},
+  "pbfix": {},
+  "a": {},
+  "chips": {
+    "q1": [
+      "view"
+    ],
+    "q2": [
+      "date"
+    ],
+    "q3": [
+      "ID, type and title",
+      "When it was verified",
+      "Its area",
+      "A search box (ID, title, words in it)",
+      "Filters: bugs / features / tasks",
+      "Opens the item page (summary, evidence, history)",
+      "Dismissed items too, marked as dropped"
+    ],
+    "q4": [
+      "Every verified item is in it, and nothing open is",
+      "The roadmap still shows only open work",
+      "Searching finds an old item by ID or a word in its title",
+      "Verifying an item moves it there at once"
+    ]
+  },
+  "next": "ask",
+  "flag": {},
+  "fnote": {},
+  "rank": {},
+  "pairs": {},
+  "explain": {},
+  "xpending": {}
+}
