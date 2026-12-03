@@ -1,0 +1,15 @@
+---
+id: FEAT-025
+type: feature
+title: How to start another project planning round
+status: inbox
+source: you
+created: 2026-12-03
+suggest_area: features
+suggest_priority: medium
+suggest_why: The project's own plan was made once (the first plan page, 29 Nov) and nothing on the page lets you run it again to revise it. You asked the same thing in FEAT-019's round 5 (D-136). Now that the Plan tab shows the project's plan on top (FEAT-019), a way to re-run project planning, whose approval updates that top section, fits there. It's medium because it shapes everything after it, but nothing is blocked today. Features covers discovery and plan pages.
+---
+
+## History
+- 2026-12-03 08:08 created by you (quick-add)
+- 2026-12-03 08:10 Claude triaged it: suggests Features, medium
