@@ -201,3 +201,18 @@ That's a gap in the design: the tree is made, then dropped. It fits with what yo
 - **Drop them:** the plan page shows the tree only as part of the plan, and the Requirements view goes.
 
 If you'd like either one made into an item, or this project's 32 requirements saved now so you can see the view working, say so here.
+
+## you · 2026-12-02 21:04
+what are the 32 requirements currently
+
+## Claude · 2026-12-02 21:05
+They're the plan's requirement tree from the first project plan (track-plan-2): 32 lines in 6 groups. "open" and "deferred" mark the two that weren't settled then.
+
+- **R1 Items and files:** R1.1 everything in .planner/, in git · R1.2 bugs, features, tasks with repro, cause, evidence · R1.3 inbox → planned → doing → done → verified · R1.4 Markdown files with a small header · R1.5 inbox sources (quick-add, logs, screenshots, chat, Claude's finds, failing tests)
+- **R2 The Tracker page:** R2.1 three tabs · R2.2 opens on the roadmap, with Needs you, Board, Requirements, Activity · R2.3 Needs you order · R2.4 items open as a full page · R2.5 the Claude status strip · R2.6 drag-and-drop ordering · R2.7 works without Claude running · R2.8 a local server that outlives the session (open)
+- **R3 Handing work to Claude:** R3.1 the Claude buttons · R3.2 a branch per item · R3.3 one worker, parallel adds a worktree · R3.4 Claude suggests reorders, never does them · R3.5 queued requests wait for a session · R3.6 a progress note on the item
+- **R4 Review and proof:** R4.1 summary and evidence first, diff below · R4.2 Merge & done, a conflict aborts cleanly · R4.3 verified needs evidence you accept · R4.4 failing tests land in the inbox
+- **R5 Decisions and memory:** R5.1 one file per decision · R5.2 all decision kinds logged, Claude's wait for your OK · R5.3 Decisions tab grouped by area · R5.4 what a new session reads first · R5.5 round answers become decisions (deferred)
+- **R6 Tracking and the plan:** R6.1 features get a discovery round · R6.2 accepted features change the plan as a diff (being retired in FEAT-022) · R6.3 only you change links · R6.4 an existing project starts from its plan and TODO/FIXME comments
+
+Nearly all of these are built. With FEAT-019, which I'm building now, they'll show under the project's plan on the Plan tab, folded, since you kept requirements optional (D-130).
