@@ -32,3 +32,4 @@ From round FEAT-018-plan:
 - 2026-12-02 18:28 you answered round 5 (Propose the plan); Claude made the plan page FEAT-018-plan
 - 2026-12-02 18:30 renamed from "The Build stage on round pages shows the item's real progress" (the restart, as the plan page showed)
 - 2026-12-02 18:30 planned through round FEAT-018-plan (you approved the plan): area features, 4 build line(s) as its checklist; no milestone change
+- 2026-12-02 18:31 you pressed Start
