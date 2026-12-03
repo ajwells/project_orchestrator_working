@@ -1,0 +1,48 @@
+{
+ "kind": "feature",
+ "id": "FEAT-023",
+ "title": "move the settings to a settings menu in the top right of the page",
+ "area": "other",
+ "approved": "2026-12-03 07:43",
+ "page": "FEAT-023-plan.html",
+ "label": "The plan · FEAT-023: a settings menu at the top right (proposed without questions)",
+ "heard": [
+  "Your note: move the settings into a settings menu at the top right of the page.",
+  "Today there are two settings: the files source (a pill in the top bar) and \"What a new Claude session reads first\" (a card at the bottom of the Plan tab).",
+  "Buttons that do something (Wrap up, the usage bars, Needs you) aren't settings, so they stay where they are."
+ ],
+ "decisions": [
+  {
+   "text": "A ⚙ Settings menu at the top right, on every tab",
+   "ref": "your note"
+  },
+  {
+   "text": "It holds the files source and the session reading order",
+   "ref": "Claude's pick"
+  },
+  {
+   "text": "Actions (Wrap up, usage, Needs you) stay in the top bar and strip",
+   "ref": "Claude's pick"
+  }
+ ],
+ "example": {
+  "title": "The result: the menu open",
+  "html": "<div style=\"font:13px system-ui;max-width:520px;margin-left:auto\">\n<div style=\"display:flex;justify-content:flex-end;gap:8px;align-items:center;margin-bottom:6px\"><span style=\"opacity:.6\">needs you 1</span><span style=\"border:1px solid #7c8cff;border-radius:8px;padding:2px 10px\">⚙ Settings</span></div>\n<div style=\"border:1px solid #444;border-radius:10px;padding:12px 14px;background:rgba(255,255,255,.03)\">\n<div style=\"font-weight:600;font-size:11px;letter-spacing:.06em;opacity:.7\">FILES</div>\n<div style=\"margin:4px 0 10px\">Through the local server · <u>Use a folder instead…</u></div>\n<div style=\"font-weight:600;font-size:11px;letter-spacing:.06em;opacity:.7\">WHAT A NEW CLAUDE SESSION READS FIRST</div>\n<div style=\"margin:4px 0\">⋮⋮ 1 Queue · ⋮⋮ 2 The plan · ⋮⋮ 3 In progress · ⋮⋮ 4 Open decisions · … <span style=\"opacity:.6\">Reset</span></div>\n</div></div>"
+ },
+ "lines": [
+  "FEAT-023 becomes planned in the Everything else area, with the checklist below."
+ ],
+ "tickets": [
+  {
+   "id": "FEAT-023",
+   "title": "A settings menu at the top right of the page",
+   "area": "other",
+   "checklist": [
+    "A ⚙ Settings button at the top right of the page, on every tab; it opens a panel under it and closes on a click outside or Esc",
+    "In it, Files: where the page reads from (the local server or a folder), with the change button; the pill in the top bar goes",
+    "In it, What a new Claude session reads first: the drag-to-order list and Reset, moved from the bottom of the Plan tab",
+    "Done when: both settings work from the menu as they did before, they're gone from their old places, and the Plan tab ends with History"
+   ]
+  }
+ ]
+}
