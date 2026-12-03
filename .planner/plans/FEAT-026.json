@@ -1,0 +1,36 @@
+{
+ "kind": "feature",
+ "id": "FEAT-026",
+ "title": "reaname page project orchestrator",
+ "area": "other",
+ "approved": "2026-12-03 08:29",
+ "page": "FEAT-026-plan.html",
+ "label": "The plan · FEAT-026: this project is named Project Orchestrator",
+ "heard": [
+  "Rename this project to Project Orchestrator; FEAT-021 does the rest (skill, folder, address, tab title)."
+ ],
+ "decisions": [
+  {
+   "text": "The top left says Project Orchestrator: rename this project, one line",
+   "ref": "D-151"
+  }
+ ],
+ "example": {
+  "title": "The result: the top bar",
+  "html": "<div style=\"font:13px system-ui;display:flex;gap:18px;align-items:center\"><b style=\"font-size:17px\">Project Orchestrator</b><span style=\"opacity:.7\">Plan · Tracker · Decisions · Ask Claude</span><span style=\"margin-left:auto;font-size:12px;opacity:.8\"><span style=\"color:#3fa46a\">●</span> server &nbsp; ⚙ Settings</span></div>"
+ },
+ "lines": [
+  "FEAT-026 becomes planned in Everything else, built right after FEAT-021 merges (it edits the file FEAT-021 moves)."
+ ],
+ "tickets": [
+  {
+   "id": "FEAT-026",
+   "title": "Name this project Project Orchestrator",
+   "area": "other",
+   "checklist": [
+    "Set name: Project Orchestrator in this project's project.md (after FEAT-021 merges, that's .orchestrator/project.md)",
+    "Done when: the top left of every tab says Project Orchestrator, the browser tab says it too, and a new session's start note says \"project: Project Orchestrator\""
+   ]
+  }
+ ]
+}
