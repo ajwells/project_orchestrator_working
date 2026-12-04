@@ -1,11 +1,11 @@
 ---
 id: TASK-034
 type: task
-title: Move the skill to D:/claude/project_orchestrator; make that where the skill is updated; remove the old copy
+title: Mirror the skill into its own repo at D:/claude/project_orchestrator, refreshed after each merge
 status: inbox
 source: you
 created: 2026-12-03
-round: TASK-034-discover-2.html
+round: TASK-034-discover-3.html
 ---
 
 ## Your request
@@ -15,3 +15,4 @@ round: TASK-034-discover-2.html
 - 2026-12-03 18:09 created by Claude from your Ask Claude message
 - 2026-12-03 18:09 Claude made a short round (TASK-034-discover): where the tracker lives, the folder's shape, git history
 - 2026-12-03 18:14 you answered round 1 (tracker stays here, plugin layout, fresh history: D-161..D-163; a copy here is fine if both stay in step); Claude made round 2 (TASK-034-discover-2)
+- 2026-12-03 18:16 you answered round 2 (edit and run here; the new repo is refreshed after each Merge & done: D-164, D-165); Claude made round 3 (TASK-034-discover-3) and retitled it
