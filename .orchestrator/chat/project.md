@@ -281,3 +281,12 @@ things are going to get lost that is unacceptable
 
 ## you · 2026-12-03 18:07
 project_orchestrator skill should live in D:/claude/project_orchestrator. Move the skill there and make sure that is used to make updates to the skill. Remove the old skill as well if we aren't using it
+
+## Claude · 2026-12-03 18:09
+On moving the skill to D:/claude/project_orchestrator: I've made it **TASK-034**, with a short round on its card. One part changes how everything works, so I'm asking before moving anything: **does this project's tracker move with the skill?**
+- If it does, everything keeps working as today.
+- If only the skill moves, Merge & done, worktrees and reviews first need teaching to work across two repos.
+
+The round also asks about the folder's layout and git history. Nothing has moved yet.
+
+On "things are going to get lost": I checked every item. BUG-025 (verified 1 Dec, never merged) was one more of my misses, and it's merged now, together with BUG-036. The other 44 verified items all have their merge commits on main, and nothing is left in the queue.
