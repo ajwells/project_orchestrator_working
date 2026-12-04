@@ -1,0 +1,34 @@
+{
+  "pb": {},
+  "pbfix": {},
+  "a": {},
+  "chips": {
+    "q1": [
+      "plantab"
+    ],
+    "q2": [
+      "current"
+    ],
+    "q3": [
+      "The Plan tab's top shows the new plan",
+      "The old plan stays in History, with its date",
+      "New requirements become inbox items to triage",
+      "A decision is logged for each change",
+      "Open items the change touches get a note"
+    ],
+    "q4": [
+      "I can start a revision from the page",
+      "The round starts from today's plan",
+      "Approving updates the Plan tab at once",
+      "The old plan is still readable"
+    ]
+  },
+  "next": "ask",
+  "flag": {},
+  "fnote": {},
+  "rank": {},
+  "pairs": {},
+  "explain": {},
+  "xpending": {},
+  "sentAt": 1796342090964
+}
