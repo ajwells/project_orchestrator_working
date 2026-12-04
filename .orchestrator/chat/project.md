@@ -278,3 +278,6 @@ Want me to do that? Add it as an item (or press **Make it an item** below), or j
 
 ## you · 2026-12-03 18:04
 things are going to get lost that is unacceptable
+
+## you · 2026-12-03 18:07
+project_orchestrator skill should live in D:/claude/project_orchestrator. Move the skill there and make sure that is used to make updates to the skill. Remove the old skill as well if we aren't using it
