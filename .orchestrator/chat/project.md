@@ -258,3 +258,20 @@ I should have, and I should have told you I wasn't. What happened:
 
 ## Claude · 2026-12-03 18:01
 One more thing: it wasn't only FEAT-021. At 17:53 you pressed Merge & done on BUG-036, FEAT-024 and FEAT-026 in the same second. I read only the newest of those three presses, so I merged FEAT-026 and missed the other two. Both are merged now: FEAT-024 (the **Done** view, live on your next refresh) and BUG-036 (Send waits for a next step). From now on I handle every press that arrives, not only the newest.
+
+## you · 2026-12-03 18:03
+were you supposed to make the skill a git repo?
+
+## you · 2026-12-03 18:03
+also why are you not merging code after I say merge and accept
+
+## Claude · 2026-12-03 18:04
+Partly. FEAT-021's plan decided the shared skill lives in **a separate repo with only the skill, laid out as a plugin** (D-132). The approved plan also said "nothing is pushed anywhere: you create the GitHub repo and push when you're ready."
+
+What FEAT-021 built is the **command that fills that repo**, not the repo itself:
+- `py tools/build_package.py --out <folder>` writes the plugin manifest, the marketplace file, the skill, and the README with its screenshots. It refuses to include any project data, and it keeps a `.git` folder that's already there, so `<folder>` can be the repo's clone.
+- I ran it once, into a scratch folder, to test it (14 files). No real repo folder was made, `git init` wasn't run anywhere, and nothing was pushed. This repo has no remote either.
+
+So reading the plan strictly, a local repo for the package was never set up. Making one is one step: build into a new folder next to this repo (say `D:\claude\project-orchestrator`), `git init`, and commit, with nothing pushed. Before it goes public, though, the README's screenshots show this project's own item titles, and `<github-user>` needs your GitHub name.
+
+Want me to do that? Add it as an item (or press **Make it an item** below), or just tell me here.
