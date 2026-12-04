@@ -347,6 +347,10 @@
   .rank li.dragging { cursor: grabbing; border-color: var(--accent); box-shadow: 0 6px 18px rgba(0,0,0,.25); position: relative; z-index: 2; }
   .rank.sorting li:not(.dragging) { transition: transform .12s; }
   .rank .grip { color: var(--muted); font-size: 13px; letter-spacing: -3px; padding-right: 3px; }
+  /* BUG-036: Send waits for a next step */
+  #send.off { opacity: .45; cursor: not-allowed; }
+  .next.nudge { animation: nudge 1.4s ease-out; border-radius: 12px; }
+  @keyframes nudge { 0%, 60% { box-shadow: 0 0 0 3px var(--accent, #7c8cff); } 100% { box-shadow: 0 0 0 0 transparent; } }
 </style>
 </head>
 <body>
@@ -660,6 +664,10 @@
   function summary() {
     const pv = $("#pv"); if (pv) pv.textContent = text();
     $("#st").textContent = `${answered()} of ${ROUND.questions.length} ${ROUND.plan ? "decided · skipping keeps my pick" : "answered · skipping is fine"}`;
+    /* BUG-036: Send waits for a next step; without one Claude has nothing to do and the page would look stuck */
+    const sb = $("#send"), need = NEXT.length && !S.next;
+    if (sb && sb.textContent === "Send to Claude") { sb.classList.toggle("off", !!need); sb.title = need ? "Pick a next step first (under What next?)" : ""; }
+    if (!need) { const n = document.querySelector(".next.nudge"); n && n.classList.remove("nudge"); }
   }
 
   let live = false;
@@ -671,7 +679,12 @@
   }
   else $("#send").hidden = true;
   $("#send").onclick = async () => {
-    const b = $("#send"); b.disabled = true; b.textContent = "Sending…";
+    const b = $("#send");
+    if (NEXT.length && !S.next) {   /* BUG-036 */
+      const n = document.querySelector(".next"); if (n) { n.classList.remove("nudge"); void n.offsetWidth; n.classList.add("nudge"); n.scrollIntoView({ behavior: "smooth", block: "center" }); }
+      msg("Pick a next step first", "err"); return;
+    }
+    msg("", "ok"); b.disabled = true; b.textContent = "Sending…";
     try {
       const r = await fetch("/__feedback", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ board: ROUND.id, text: text(), state: S }) });
       if (!r.ok) throw new Error(r.status);
@@ -690,7 +703,7 @@
   function drawThink(st) {
     if (!st || st.state === "none" || thClosed) { TH.hidden = true; document.body.classList.remove("thinking-dim"); return; }
     const done = st.state === "ready" || st.state === "done", log = st.log || [], t0 = log.length ? log[0].t : Date.now() / 1000;
-    const head = done ? `<span class="ok">✓</span>${st.state === "ready" ? "Next round is ready" : "Claude has replied"}`
+    const head = done ? `<span class="ok">✓</span>${st.state === "ready" ? (st.next ? "Next round is ready" : esc((log[log.length - 1] || {}).m || "Done")) : "Claude has replied"}`
       : `<span class="spin"></span><span>${st.state === "sent" ? "Sent. Waiting for Claude to pick it up" : "Claude is thinking"}<span class="dotsx"></span></span>`;
     TH.className = "think" + (done ? " ready" : "");
     TH.innerHTML = `<div class="th">${head}<span class="el">${done ? "took " + ago(t0 + Date.now() / 1000 - log[log.length - 1].t) : ago(t0)}</span>${done ? `<button class="x" data-thx title="Hide">✕</button>` : ""}</div>

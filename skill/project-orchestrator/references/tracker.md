@@ -230,7 +230,8 @@ A new feature gets its own short round of questions before it's planned (BUG-023
    it shows no plan. Name the round's stages `Discover` → `Plan` (note: "you approve it"). No Build stage: building is tracked in the Tracker (FEAT-018).
    Always set `round:` on the item as soon as a round is ready, including a follow-up round (`<ID>-discover-2.html`, …): the newest round wins, and the page's "Open the discovery round" link and waiting line go by it.
 2. **When a discovery round is sent** (`feedback-<ID>-discover…`): handle it as any sent round (status messages
-   while you work). Then go by its `## Next step` line: only `PROPOSE THE PLAN` leads on; anything else means
+   while you work). Then go by its `## Next step` line: only `PROPOSE THE PLAN` leads on (no step picked: send the status "Nothing to do: no next step was picked. Pick one
+   and send again." with `--state ready`, and stop: BUG-036); anything else means
    another short round built on the answers.
    **Propose the plan → the plan page.** Build a short round `<ID>-plan` (page `<ID>-plan.html`; a revision is
    `<ID>-plan-2.html`, …) in the `Plan` stage, and set `round:` on the item to it (the item's link then reads
