@@ -290,3 +290,21 @@ On moving the skill to D:/claude/project_orchestrator: I've made it **TASK-034**
 The round also asks about the folder's layout and git history. Nothing has moved yet.
 
 On "things are going to get lost": I checked every item. BUG-025 (verified 1 Dec, never merged) was one more of my misses, and it's merged now, together with BUG-036. The other 44 verified items all have their merge commits on main, and nothing is left in the queue.
+
+## you · 2026-12-03 18:11
+again why are things not being merged and therefore getting lost, that defeats the whole purpose of the button
+
+## Claude · 2026-12-03 18:12
+Nothing you've pressed is unmerged right now. FEAT-021, FEAT-024, BUG-036, BUG-025 and FEAT-026 are all on main, and the page you're looking at is serving them (the Done view, the connection dot, the Send that waits).
+
+You're right that it defeats the button, though, and "I'll be more careful" isn't a fix. There are two real causes:
+1. The page marks an item **verified** the moment you press Merge & done, before anything is merged. So when I miss one, it looks finished and moves to Done.
+2. When several presses arrive together, I handled only the newest.
+
+I've filed **BUG-037** with a proposed fix:
+- The button sets "merging" instead of verified, until the merge has actually happened.
+- The top bar shows how many merges are still waiting.
+- Every new session is told about any unmerged presses.
+- The waiter reports every press, not just one.
+
+Press **Approve & start** on BUG-037 and I'll build it first.
