@@ -409,6 +409,9 @@
   const NEXT = [...(ROUND.nextOptions || [["ask", "Keep asking", "Another round of questions, based on these answers."],
                                           ["plan", "I'm ready: draft the plan", "Move on to requirements and a plan with what you know."]])]
     .sort((a, b) => nextRank(a[0]) - nextRank(b[0]));
+  /* BUG-025: "Keep asking" is the default, shown selected; only picking the plan option plans anything */
+  const DEF_NEXT = (NEXT.find(([k]) => k === "ask") || [])[0] || "";
+  if (!S.next) S.next = DEF_NEXT;
   const save = () => { localStorage.setItem(KEY, JSON.stringify(S)); summary(); };
   /* BUG-023: a plan page (after a discovery round's Propose the plan) carries ROUND.thePlan = { title?, lines: [...] }:
      exactly what Approve the plan writes. For a one-piece feature, the item planned with its checklist; for a big
@@ -600,7 +603,7 @@
     if (d.fl) { S.flag[d.fl] = !S.flag[d.fl]; save(); render(); if (S.flag[d.fl]) { const f = document.querySelector(`[data-fn="${d.fl}"]`); f && f.focus(); } return; }
     if (d.pb !== undefined) { S.pb[d.pb] = S.pb[d.pb] === d.v ? "" : d.v; }
     else if (d.q) { const c = S.chips[d.q] || []; S.chips[d.q] = "multi" in d ? (c.includes(d.v) ? c.filter(x => x !== d.v) : [...c, d.v]) : [d.v]; }
-    else if (d.next) { S.next = S.next === d.next ? "" : d.next; }
+    else if (d.next) { S.next = d.next; S.picked = true; }   /* BUG-025: a choice stays chosen; pick the other one to change it */
     else if (d.rk) {
       const q = ROUND.questions.find(x => x.id === d.rk), a = [...rankOf(q)], j = +d.j, k = j + +d.d;
       [a[j], a[k]] = [a[k], a[j]]; S.rank[d.rk] = a;
@@ -654,7 +657,7 @@
         (t.checklist || []).forEach(c => L.push(`${t.under ? "    " : "  "}- [ ] ${c}`)); }); }
       L.push(""); }
     const nx = NEXT.find(([k]) => k === S.next);
-    L.push(`## Next step: ${nx ? `${nx[1].toUpperCase()}: ${nx[2]}` : "(not chosen; ask the user before doing anything big)"}`);
+    L.push(`## Next step: ${nx ? `${nx[1].toUpperCase()}: ${nx[2]}${S.next === DEF_NEXT && !S.picked ? " (the default: nothing else was picked)" : ""}` : "(not chosen; ask the user before doing anything big)"}`);
     return L.join("\n");
   }
   const answered = () => ROUND.questions.filter(q => q.type === "options" ? (S.chips[q.id] || []).length || (S.a[q.id] || "").trim()
