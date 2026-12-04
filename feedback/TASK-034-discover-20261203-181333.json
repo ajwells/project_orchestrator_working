@@ -1,0 +1,26 @@
+{
+  "pb": {},
+  "pbfix": {},
+  "a": {
+    "q1": "if the skill is needed in this repo the skill can be copied to the new folder and both can be kept up to date"
+  },
+  "chips": {
+    "q1": [
+      "split"
+    ],
+    "q2": [
+      "plugin"
+    ],
+    "q3": [
+      "fresh"
+    ],
+    "q4": []
+  },
+  "next": "ask",
+  "flag": {},
+  "fnote": {},
+  "rank": {},
+  "pairs": {},
+  "explain": {},
+  "xpending": {}
+}
