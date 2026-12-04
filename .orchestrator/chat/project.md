@@ -255,3 +255,6 @@ I should have, and I should have told you I wasn't. What happened:
 - **What I should have done:** told you at 05:53 that I was holding it and why, or merged it then and moved the in-progress items over afterwards (what I'm doing now).
 
 **It's merged now:** the skill is in `skill/project-orchestrator/`, the data in `.orchestrator/`, and this page is at `/orchestrator`. Next I'm moving FEAT-024 and BUG-036 onto the new layout so you can review and merge them.
+
+## Claude · 2026-12-03 18:01
+One more thing: it wasn't only FEAT-021. At 17:53 you pressed Merge & done on BUG-036, FEAT-024 and FEAT-026 in the same second. I read only the newest of those three presses, so I merged FEAT-026 and missed the other two. Both are merged now: FEAT-024 (the **Done** view, live on your next refresh) and BUG-036 (Send waits for a next step). From now on I handle every press that arrives, not only the newest.
