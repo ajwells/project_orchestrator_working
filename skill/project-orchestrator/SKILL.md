@@ -97,7 +97,7 @@ Then do what the user chose:
 
 Finish with `--state ready --next <page>.html` (the page opens the next one by itself)
 or `--state done` (your answer is in the terminal).
-**No next step picked** (`## Next step: (not chosen…)`, from a page older than BUG-036): don't start anything,
+**No next step picked** (`## Next step: (not chosen…)`, from an older page): on a discovery round it means Keep asking (BUG-025); on a plan page don't start anything,
 but always close the send so the page doesn't sit on "reading": `serve_board.py status --out <feedback> --board <board>
 --state ready --message "Nothing to do: no next step was picked. Pick one and send again."`
 
