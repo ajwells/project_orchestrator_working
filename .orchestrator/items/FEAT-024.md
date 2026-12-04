@@ -49,3 +49,4 @@ From round FEAT-024-plan.html:
 - 2026-12-03 08:40 Claude built it; done, waiting for your review
 - 2026-12-03 17:53 you verified it
 - 2026-12-03 18:05 Claude replayed it onto the project-orchestrator layout after FEAT-021 merged, on item/FEAT-024-done-view-v2 (rechecked headless, 0 script errors)
+- 2026-12-03 18:01 merged to main by Claude (you pressed Merge & done at 17:53; Claude missed the press until now)
