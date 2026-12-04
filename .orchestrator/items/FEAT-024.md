@@ -7,7 +7,8 @@ source: you
 created: 2026-12-03
 round: FEAT-024-plan.html
 area: other
-branch: item/FEAT-024-done-view
+branch: item/FEAT-024-done-view-v2
+worktree: D:\claude\planning_skill-worktrees\FEAT-024
 ---
 
 ## What gets built
@@ -47,3 +48,4 @@ From round FEAT-024-plan.html:
 - 2026-12-03 08:33 Claude started it (approved plan) on item/FEAT-024-done-view
 - 2026-12-03 08:40 Claude built it; done, waiting for your review
 - 2026-12-03 17:53 you verified it
+- 2026-12-03 18:05 Claude replayed it onto the project-orchestrator layout after FEAT-021 merged, on item/FEAT-024-done-view-v2 (rechecked headless, 0 script errors)
