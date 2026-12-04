@@ -1,0 +1,74 @@
+{
+ "kind": "feature",
+ "id": "FEAT-025",
+ "title": "How to start another project planning round",
+ "area": "features",
+ "approved": "2026-12-03 18:10",
+ "page": "FEAT-025-plan.html",
+ "label": "The plan · FEAT-025: revise the project's plan",
+ "heard": [
+  "A Revise the plan button on the project's plan card; the round starts from today's plan, every line keep / change / drop, plus add.",
+  "Claude marks suggested edits first, with why; the vision can change too.",
+  "Approving updates the Plan tab at once; old versions stay readable in History; dropped requirements' open items are yours to keep or dismiss."
+ ],
+ "decisions": [
+  {
+   "text": "A Revise the plan button on the project's plan card",
+   "ref": "D-152"
+  },
+  {
+   "text": "The round starts from today's plan",
+   "ref": "D-153"
+  },
+  {
+   "text": "On approval: new plan on top, old in History, new requirements to the inbox, a decision per change, notes on touched items",
+   "ref": "D-154"
+  },
+  {
+   "text": "Done when: the four lines you picked",
+   "ref": "D-155"
+  },
+  {
+   "text": "Every line with keep / change / drop, plus add",
+   "ref": "D-156"
+  },
+  {
+   "text": "Open items under a dropped requirement: you keep or dismiss each",
+   "ref": "D-157"
+  },
+  {
+   "text": "History keeps each version in full, with what changed",
+   "ref": "D-158"
+  },
+  {
+   "text": "Claude suggests edits first, each with why",
+   "ref": "D-159"
+  },
+  {
+   "text": "The vision can change like any line",
+   "ref": "D-160"
+  }
+ ],
+ "example": {
+  "title": "The result: the revision round, and the Plan tab after",
+  "html": "<div style=\"font:13px system-ui\"><div style=\"font-weight:600;font-size:11px;opacity:.7;margin-bottom:4px\">DEFAULTS · 7</div><div style=\"display:flex;gap:8px;align-items:baseline;font-size:12.5px;padding:4px 0;border-bottom:1px solid rgba(128,128,128,.25)\"><b style=\"font-family:monospace;color:#7c8cff;width:42px\">D2</b><span style=\"flex:1\">The page gets data from the server's JSON API and re-renders live</span><span style=\"border:1px solid #555;border-radius:999px;padding:1px 9px;font-size:11.5px;background:#2a3a7a;border-color:#7c8cff\">keep</span><span style=\"border:1px solid #555;border-radius:999px;padding:1px 9px;font-size:11.5px;opacity:.6\">change</span><span style=\"border:1px solid #555;border-radius:999px;padding:1px 9px;font-size:11.5px;opacity:.6\">drop</span></div><div style=\"display:flex;gap:8px;align-items:baseline;font-size:12.5px;padding:4px 0;border-bottom:1px solid rgba(128,128,128,.25)\"><b style=\"font-family:monospace;color:#7c8cff;width:42px\">D5</b><span style=\"flex:1\">Work is grouped into milestones<div style=\"font-size:11.5px;opacity:.7\">suggested: FEAT-022 dropped milestones; work is grouped by area</div></span><span style=\"border:1px solid #555;border-radius:999px;padding:1px 9px;font-size:11.5px;opacity:.6\">keep</span><span style=\"border:1px solid #555;border-radius:999px;padding:1px 9px;font-size:11.5px;background:#2a3a7a;border-color:#7c8cff\">change</span><span style=\"border:1px solid #555;border-radius:999px;padding:1px 9px;font-size:11.5px;opacity:.6\">drop</span></div><div style=\"display:flex;gap:8px;align-items:baseline;font-size:12.5px;padding:4px 0;border-bottom:1px solid rgba(128,128,128,.25)\"><b style=\"font-family:monospace;color:#7c8cff;width:42px\">D6</b><span style=\"flex:1\">A Board view with columns<div style=\"font-size:11.5px;opacity:.7\">suggested: TASK-033 removed the Board</div></span><span style=\"border:1px solid #555;border-radius:999px;padding:1px 9px;font-size:11.5px;opacity:.6\">keep</span><span style=\"border:1px solid #555;border-radius:999px;padding:1px 9px;font-size:11.5px;opacity:.6\">change</span><span style=\"border:1px solid #555;border-radius:999px;padding:1px 9px;font-size:11.5px;background:#2a3a7a;border-color:#7c8cff\">drop</span></div><div style=\"font-size:12px;opacity:.75;margin:4px 0 10px\">+ add a default</div><div style=\"font-weight:600;font-size:11px;opacity:.7;margin-bottom:4px\">ON THE PLAN TAB, AFTER APPROVING</div><div style=\"font-size:12.5px\">The plan · approved 3 Dec · <u>Revise the plan</u></div><div style=\"font-size:12px;opacity:.75;margin-top:4px\">▸ History: plan of 29 Nov · replaced 3 Dec: 1 default changed, 1 dropped, 2 requirements added</div></div>"
+ },
+ "lines": [
+  "FEAT-025 becomes planned in the Features area, with the checklist below."
+ ],
+ "tickets": [
+  {
+   "id": "FEAT-025",
+   "title": "Revise the project's plan from the Plan tab",
+   "area": "features",
+   "checklist": [
+    "A \"Revise the plan\" button on the project's plan card at the top of the Plan tab; pressing it asks Claude for a revision round",
+    "The revision round lists every line of today's plan (the vision, defaults, risks and requirements) with keep / change / drop, and \"add\" under each section",
+    "It opens with Claude's suggested edits already marked (from what's been built since the plan was approved), each with why; you accept or undo each",
+    "The revised plan page shows the new plan; if a dropped requirement still has open items, it lists them and you pick keep or dismiss for each before approving",
+    "Approving: the Plan tab's top shows the new plan at once; the old version stays in History, folded, with its date and a one-line summary of what changed; new requirements become inbox items; each change is logged as a decision; open items the change touches get a note",
+    "Done when: you can start a revision from the page; the round starts from today's plan; approving updates the Plan tab at once; every old version is still readable"
+   ]
+  }
+ ]
+}
