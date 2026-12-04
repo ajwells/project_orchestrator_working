@@ -275,3 +275,6 @@ What FEAT-021 built is the **command that fills that repo**, not the repo itself
 So reading the plan strictly, a local repo for the package was never set up. Making one is one step: build into a new folder next to this repo (say `D:\claude\project-orchestrator`), `git init`, and commit, with nothing pushed. Before it goes public, though, the README's screenshots show this project's own item titles, and `<github-user>` needs your GitHub name.
 
 Want me to do that? Add it as an item (or press **Make it an item** below), or just tell me here.
+
+## you · 2026-12-03 18:04
+things are going to get lost that is unacceptable
